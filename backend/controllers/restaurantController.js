@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import Restaurant from "../models/Restaurant.js";
 import RestaurantReview from "../models/RestaurantReview.js";
 import { deleteFileFromS3ByKey, listS3FolderObjects, uploadFileToS3 } from "../config/s3Config.js";
+import { isSpecialAccessUser } from "./compayControllers.js";
 
 const REQUIRED_COLUMNS = [
   "Business ID",
@@ -553,9 +554,14 @@ export const uploadRestaurantLogo = async (req, res, next) => {
 
 export const getRestaurants = async (req, res, next) => {
   try {
-    const { destination, category, month } = req.query;
-    // Public listings must only surface restaurants explicitly marked active.
-    const query = { isActive: true };
+    const { destination, category, month, userId } = req.query;
+    // Same visibility rule as company listings: isPublic:true is visible to
+    // everyone regardless of isActive; isActive:true alone is visible only
+    // to Wono staff with special access, not to the general public.
+    const canSeeNonPublic = await isSpecialAccessUser(userId);
+    const query = canSeeNonPublic
+      ? { $or: [{ isActive: true }, { isPublic: true }] }
+      : { isPublic: true };
 
     if (destination) {
       query.destination = {
@@ -588,8 +594,10 @@ export const getRestaurantsByDestination = async (req, res, next) => {
       return res.status(400).json({ message: "Destination is required." });
     }
 
+    // Admin-only lookup (WoNoMasterPanel's Destinations Data table) — unlike
+    // getRestaurants, this must also return inactive restaurants so staff
+    // can still see and re-enable them instead of losing them from the list.
     const restaurants = await Restaurant.find({
-      isActive: true,
       destination: {
         $regex: `^${buildExactDestinationPattern(destination)}$`,
         $options: "i",
@@ -845,7 +853,9 @@ export const updateRestaurant = async (req, res, next) => {
 export const updateRestaurantStatus = async (req, res, next) => {
   try {
     const { restaurantId } = req.params;
-    const { isActive } = req.body || {};
+    // isActive: visible to Wono staff with access. isPublic: visible to
+    // everyone, same two-flag model as company listings.
+    const { isActive, isPublic } = req.body || {};
 
     if (!mongoose.isValidObjectId(restaurantId)) {
       return res.status(400).json({
@@ -853,15 +863,19 @@ export const updateRestaurantStatus = async (req, res, next) => {
       });
     }
 
-    if (typeof isActive !== "boolean") {
+    const update = {};
+    if (typeof isActive === "boolean") update.isActive = isActive;
+    if (typeof isPublic === "boolean") update.isPublic = isPublic;
+
+    if (Object.keys(update).length === 0) {
       return res.status(400).json({
-        message: "isActive must be a boolean value.",
+        message: "isActive or isPublic must be a boolean value.",
       });
     }
 
     const restaurant = await Restaurant.findByIdAndUpdate(
       restaurantId,
-      { isActive },
+      update,
       { new: true, runValidators: true },
     );
 
@@ -870,7 +884,7 @@ export const updateRestaurantStatus = async (req, res, next) => {
     }
 
     return res.status(200).json({
-      message: `Restaurant status updated to ${isActive ? "active" : "inactive"}`,
+      message: "Restaurant status updated successfully",
       restaurant,
     });
   } catch (error) {
