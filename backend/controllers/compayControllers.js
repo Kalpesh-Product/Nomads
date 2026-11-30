@@ -66,7 +66,7 @@ const buildCompanyLookupKey = ({
 // just the extra countries/states getUniqueDataLocations already gives them.
 // Resolved from userId (not a client-supplied email) so this can't be spoofed
 // by just claiming to be special in the request.
-const isSpecialAccessUser = async (userId) => {
+export const isSpecialAccessUser = async (userId) => {
   if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return false;
   const user = await NomadUser.findById(userId).select("email").lean();
   const email = String(user?.email || "").toLowerCase().trim();
