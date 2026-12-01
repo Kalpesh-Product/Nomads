@@ -34,6 +34,7 @@ import {
   applyToCompanyJob,
   getCompanyCountries,
   getCompanyOgData,
+  getProductSeoData,
   getCompanySharePage,
   getAmenitiesMap,
   getListingFieldOptions,
@@ -82,6 +83,7 @@ router.get("/get-single-company-data", getCompanyData);
 router.get("/get-listings/:companyId", getListings);
 router.get("/get-company-data/:companyName", getCompany); //check company from admin panel before adding website link after creating website.
 router.get("/og-data", getCompanyOgData);
+router.get("/product-seo-data", getProductSeoData);
 router.get("/share-listing", getCompanySharePage);
 router.get("/company-locations", getUniqueDataLocations);
 router.patch("/update-company", upload.any(), editCompany);

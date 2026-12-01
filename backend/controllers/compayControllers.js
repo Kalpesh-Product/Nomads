@@ -15,6 +15,7 @@ import {
   renderListingSharePage,
 } from "../utils/listingSharePage.js";
 import { fixedAmenitiesMap } from "../config/amenitiesMap.js";
+import { getProductSeoEntry } from "../utils/productSeoLookup.js";
 
 // Fields the growing "type it and it becomes an option for the next host"
 // dropdown is allowed to read distinct values from — whitelisted so the
@@ -1614,6 +1615,27 @@ export const getCompanyOgData = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const getProductSeoData = (req, res) => {
+  const { companyName, companyType } = req.query;
+
+  if (!companyName) {
+    return res.status(400).json({ error: "companyName is required" });
+  }
+
+  const entry = getProductSeoEntry(companyName, companyType);
+
+  if (!entry) {
+    return res.status(404).json({ message: "SEO data not found" });
+  }
+
+  return res.status(200).json({
+    title: entry.title,
+    description: entry.description,
+    keywords: entry.keywords,
+    link: entry.link,
+  });
 };
 
 export const getCompanySharePage = async (req, res, next) => {
