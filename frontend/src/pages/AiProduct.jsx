@@ -65,7 +65,7 @@ import {
 } from "../utils/listingShareUrl.js";
 import { navigateBackWithinApp } from "../utils/navigationHistory.js";
 import Seo from "../components/Seo.jsx";
-import { getProductSeoDetailsByPath } from "../constants/productSeoDetails.js";
+import { api } from "../utils/axios";
 
 dayjs.extend(relativeTime);
 
@@ -810,17 +810,24 @@ const AiProduct = () => {
     companyType: companyDetails?.companyType || type,
     canonicalUrl: canonicalListingUrl,
   });
-  const productSeoFallbackPath =
-    companyDetails?.companyName && companyDetails?.companyType
-      ? `/listings/${encodeURIComponent(
-          companyDetails.companyName,
-        )}?companyType=${encodeURIComponent(companyDetails.companyType)}`
-      : undefined;
   const productSeoImage = companyDetails?.images?.[0]?.url;
-  const productSeoDetails = getProductSeoDetailsByPath(
-    `${location.pathname}${location.search}`,
-    productSeoFallbackPath,
-  );
+  const { data: productSeoDetails } = useQuery({
+    queryKey: [
+      "productSeoData",
+      companyDetails?.companyName,
+      companyDetails?.companyType,
+    ],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        companyName: companyDetails.companyName,
+        companyType: companyDetails.companyType || "",
+      });
+      const response = await api.get(`company/product-seo-data?${params}`);
+      return response?.data;
+    },
+    enabled: !!companyDetails?.companyName,
+    staleTime: 60 * 60 * 1000,
+  });
 
   const shareTitle =
     companyDetails?.companyTitle || companyDetails?.companyName
