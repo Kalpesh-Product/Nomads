@@ -2,14 +2,35 @@ import { Router } from "express";
 import upload from "../config/multerConfig.js";
 import {
   createVisaSupport,
+  createVisaSupportCase,
+  getEligibleVisaPartners,
+  getVisaSupportCase,
+  listMyPartnerServiceCases,
   getVisaSupportPartnerById,
   getVisaSupportPartners,
   getVisaSupportRequests,
   importVisaSupportPartnersCsv,
   updateVisaSupportPartner,
+  selectVisaPartner,
+  decideVisaSupportQuote,
+  submitVisaSupportDocument,
 } from "../controllers/visaSupportController.js";
+import { verifyJwt } from "../middlewares/verifyJwt.js";
 
 const router = Router();
+
+router.post("/cases", verifyJwt, createVisaSupportCase);
+router.get("/cases", verifyJwt, listMyPartnerServiceCases);
+router.get("/cases/:caseRef", verifyJwt, getVisaSupportCase);
+router.get("/cases/:caseRef/eligible-partners", verifyJwt, getEligibleVisaPartners);
+router.post("/cases/:caseRef/select-partner", verifyJwt, selectVisaPartner);
+router.post("/cases/:caseRef/quote-decision", verifyJwt, decideVisaSupportQuote);
+router.post(
+  "/cases/:caseRef/document-requests/:requestId/submit",
+  verifyJwt,
+  upload.single("document"),
+  submitVisaSupportDocument,
+);
 
 router.get("/partners", getVisaSupportPartners);
 router.get("/partners/:partnerId", getVisaSupportPartnerById);

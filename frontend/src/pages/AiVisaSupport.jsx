@@ -14,6 +14,7 @@ import axios from "../utils/axios";
 import Container from "../components/Container";
 import { aiDestinationCards } from "../constants/aiDestinationCards";
 import useAuth from "../hooks/useAuth";
+import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import {
   getCountryNameFromSelectedDestination,
   readSelectedDestination,
@@ -34,6 +35,8 @@ const defaultValues = {
   nationality: "",
   travellingCountry: "",
   travellingState: "",
+  travelDate: "",
+  travellers: 1,
   email: "",
   contactCode: "",
   contactNumber: "",
@@ -93,6 +96,7 @@ const AiVisaSupport = () => {
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { auth } = useAuth();
+  const axiosPrivate = useAxiosPrivate();
   const isLoggedIn = Boolean(auth?.user);
   const navigate = useNavigate();
   const location = useLocation();
@@ -226,6 +230,8 @@ const AiVisaSupport = () => {
           formValues.travellingCountry,
           formValues.travellingState,
         ),
+        travelDate: formValues.travelDate,
+        travellers: Number(formValues.travellers),
         email: formValues.email,
         contactCode: formValues.contactCode,
         contactNumber: formValues.contactNumber,
@@ -233,13 +239,21 @@ const AiVisaSupport = () => {
         sheetName: "AI_Visa_Support",
       };
 
-      const response = await axios.post(
-        "forms/add-new-b2c-form-submission",
-        payload,
-      );
+      if (isLoggedIn) {
+        const clientRequestId = globalThis.crypto?.randomUUID?.() || `visa-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const response = await axiosPrivate.post("visa-support/cases", { ...payload, clientRequestId });
+        return response.data;
+      }
+
+      const response = await axios.post("forms/add-new-b2c-form-submission", payload);
       return response.data;
     },
-    onSuccess: async (_, formValues) => {
+    onSuccess: async (result, formValues) => {
+      if (isLoggedIn && result?.data?.caseRef) {
+        reset(defaultValues);
+        navigate(`/visa-support/case/${result.data.caseRef}`);
+        return;
+      }
       const Swal = await loadSweetAlert();
       await Swal.fire({
         title: "Visa Support Request Submitted!",
@@ -723,6 +737,50 @@ const AiVisaSupport = () => {
                     )}
                   />
                 </Box>
+
+                <Controller
+                  name="travelDate"
+                  control={control}
+                  rules={{ required: "Travel date is required" }}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      fullWidth
+                      label="Travel Date"
+                      variant="standard"
+                      type="date"
+                      error={!!fieldState.error}
+                      helperText={fieldState.error?.message}
+                      InputLabelProps={{ shrink: true, sx: floatingLabelSx }}
+                      inputProps={{
+                        min: new Date().toISOString().slice(0, 10),
+                      }}
+                    />
+                  )}
+                />
+
+                <Controller
+                  name="travellers"
+                  control={control}
+                  rules={{
+                    required: "Number of people travelling is required",
+                    min: { value: 1, message: "At least one traveller is required" },
+                    max: { value: 50, message: "Please enter 50 travellers or fewer" },
+                  }}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      fullWidth
+                      label="No. of People Travelling"
+                      variant="standard"
+                      type="number"
+                      error={!!fieldState.error}
+                      helperText={fieldState.error?.message}
+                      InputLabelProps={{ sx: floatingLabelSx }}
+                      inputProps={{ min: 1, max: 50, inputMode: "numeric" }}
+                    />
+                  )}
+                />
 
                 <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
                   <Controller

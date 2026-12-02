@@ -136,6 +136,8 @@ const AiVisaSupport = lazyPage(() => import("./pages/AiVisaSupport"));
 const AiVisaSupportThankYou = lazyPage(() =>
   import("./pages/AiVisaSupportThankYou"),
 );
+const AiVisaSupportCase = lazyPage(() => import("./pages/AiVisaSupportCase"));
+const AiValueAddedRequests = lazyPage(() => import("./pages/AiValueAddedRequests"));
 const AiOverallActivationSupport = lazyPage(() =>
   import("./pages/AiOverallActivationSupport"),
 );
@@ -335,6 +337,7 @@ if (tenant === "main") {
               element: <AiImageGallery />,
             },
             { path: "visa-support", element: <AiVisaSupport /> },
+            { path: "visa-support/case/:caseRef", element: <AiVisaSupportCase /> },
             {
               path: "visa-support/thank-you",
               element: <AiVisaSupportThankYou />,
@@ -356,6 +359,7 @@ if (tenant === "main") {
               element: withDatePickerProvider(<AiWorkation />),
             },
             { path: "profile", element: <AiProfile /> },
+            { path: "value-added-requests", element: <AiValueAddedRequests /> },
             {
               path: "contributions",
               element: <AiContributionsHubTwo />,
@@ -660,6 +664,7 @@ if (tenant === "main") {
               element: <AiImageGallery />,
             },
             { path: "visa-support", element: <AiVisaSupport /> },
+            { path: "visa-support/case/:caseRef", element: <AiVisaSupportCase /> },
             {
               path: "visa-support/thank-you",
               element: <AiVisaSupportThankYou />,
@@ -681,6 +686,7 @@ if (tenant === "main") {
               element: withDatePickerProvider(<AiWorkation />),
             },
             { path: "profile", element: <AiProfile /> },
+            { path: "value-added-requests", element: <AiValueAddedRequests /> },
             {
               path: "become-a-contributor",
               element: <AiBecomeContributor />,

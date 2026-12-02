@@ -128,6 +128,7 @@ const profileItems = [
   { label: "userFullName", icon: HiOutlineUserCircle, tab: "profile" },
   { label: "Favorites", icon: HiOutlineHeart, tab: "favorites" },
   { label: "Reviews", icon: MdRateReview, tab: "reviews" },
+  { label: "Value Added Requests", icon: FaHandsHelping, path: "/value-added-requests" },
   { label: "Change Password", icon: HiOutlineKey, tab: "password" },
 ];
 
@@ -383,8 +384,12 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   useEffect(() => {
     const normalizedPath = location.pathname.replace(/\/$/, "") || "/";
     const isAiHomePage = normalizedPath === "/";
+    const isPartnerRequestPage =
+      normalizedPath === "/value-added-requests" ||
+      normalizedPath.startsWith("/visa-support/case/");
     const isProfilePage =
       normalizedPath === "/profile" ||
+      isPartnerRequestPage ||
       contributionProfilePaths.some(
         (path) => normalizedPath === path || normalizedPath.startsWith(`${path}/`),
       );
@@ -585,9 +590,11 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
     if (!item.path) return item;
 
     const normalizedItemPath = item.path.replace(/\/$/, "");
+    const isVisaCasePage = normalizedPath.startsWith("/visa-support/case/");
     const isActivePath =
-      normalizedPath === normalizedItemPath ||
-      normalizedPath.startsWith(`${normalizedItemPath}/`);
+      !isVisaCasePage &&
+      (normalizedPath === normalizedItemPath ||
+        normalizedPath.startsWith(`${normalizedItemPath}/`));
 
     return {
       ...item,
@@ -606,7 +613,8 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
     active:
       item.path &&
       (normalizedPath === item.path ||
-        normalizedPath.startsWith(`${item.path}/`)),
+        normalizedPath.startsWith(`${item.path}/`) ||
+        (item.path === "/value-added-requests" && normalizedPath.startsWith("/visa-support/case/"))),
   }));
   const contributionProfileItemsWithActivePath =
     visibleContributionProfileItems.map((item) => ({

@@ -1,8 +1,11 @@
 import { Readable } from "stream";
+import crypto from "crypto";
 import csvParser from "csv-parser";
 import * as yup from "yup";
 import VisaSupport from "../models/VisaSupport.js";
 import VisaSupportPartner from "../models/VisaSupportPartner.js";
+import { requestPartnersPanelCase } from "../utils/partnerPanelCases.js";
+import { uploadFileToS3 } from "../config/s3Config.js";
 
 const visaSupportSchema = yup.object({
   visaType: yup.string().trim().required("Visa type is required"),
@@ -19,6 +22,18 @@ const visaSupportSchema = yup.object({
     .required("Email is required"),
   contactCode: yup.string().trim().required("Contact code is required"),
   contactNumber: yup.string().trim().required("Contact number is required"),
+  travelDate: yup
+    .date()
+    .typeError("Please provide a valid travel date")
+    .min(new Date(new Date().setHours(0, 0, 0, 0)), "Travel date cannot be in the past")
+    .required("Travel date is required"),
+  travellers: yup
+    .number()
+    .typeError("Number of people travelling is required")
+    .integer("Number of people travelling must be a whole number")
+    .min(1, "At least one traveller is required")
+    .max(50, "Please enter 50 travellers or fewer")
+    .required("Number of people travelling is required"),
   comments: yup.string().trim().default(""),
 });
 
@@ -165,6 +180,198 @@ export const createVisaSupport = async (req, res, next) => {
       return res.status(400).json({ message: error.errors[0] });
     }
 
+    return next(error);
+  }
+};
+
+const authenticatedNomadId = (req) => String(req.userData?._id || "").trim();
+
+export const createVisaSupportCase = async (req, res, next) => {
+  let localRequest;
+  try {
+    const payload = await visaSupportSchema.validate(req.body, {
+      abortEarly: false,
+      stripUnknown: true,
+    });
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+
+    const clientRequestId = String(req.body?.clientRequestId || crypto.randomUUID()).trim();
+    localRequest = await VisaSupport.findOneAndUpdate(
+      { clientRequestId, nomadUser: nomadUserId },
+      {
+        $setOnInsert: {
+          ...payload,
+          nomadUser: nomadUserId,
+          clientRequestId,
+          integrationStatus: "pending",
+        },
+      },
+      { new: true, upsert: true, runValidators: true },
+    );
+
+    if (localRequest.caseRef && localRequest.integrationStatus === "synced") {
+      const existing = await requestPartnersPanelCase(`/cases/integrations/nomads/${localRequest.caseRef}`, {
+        query: { nomadUserId },
+      });
+      return res.status(200).json({
+        message: "Visa support case already exists",
+        data: existing.data,
+        localRequest,
+        idempotent: true,
+      });
+    }
+
+    const canonical = await requestPartnersPanelCase("/cases/integrations/nomads", {
+      method: "POST",
+      body: {
+        service: "visaPartner",
+        nomadUserId,
+        clientRequestId,
+        legacyNomadsRequestId: String(localRequest._id),
+        clientSnapshot: {
+          fullName: payload.fullName,
+          email: payload.email,
+          contactCode: payload.contactCode,
+          contactNumber: payload.contactNumber,
+          nationality: payload.nationality,
+        },
+        requestDetails: {
+          visaType: payload.visaType,
+          originCountry: payload.nationality,
+          travellingCountry: payload.travellingCountry,
+          travelDate: payload.travelDate,
+          travellers: payload.travellers,
+          comments: payload.comments,
+        },
+      },
+    });
+
+    localRequest.caseRef = canonical.data.caseRef;
+    localRequest.caseStatus = canonical.data.status;
+    localRequest.integrationStatus = "synced";
+    localRequest.integrationError = "";
+    await localRequest.save();
+
+    return res.status(canonical.idempotent ? 200 : 201).json({
+      message: "Visa support case submitted successfully",
+      data: canonical.data,
+      localRequest,
+      idempotent: Boolean(canonical.idempotent),
+    });
+  } catch (error) {
+    if (localRequest) {
+      localRequest.integrationStatus = "failed";
+      localRequest.integrationError = String(error?.message || "Partner case sync failed").slice(0, 500);
+      await localRequest.save().catch(() => undefined);
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.errors[0] });
+    }
+    return next(error);
+  }
+};
+
+export const listMyPartnerServiceCases = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase("/cases/integrations/nomads", {
+      query: { nomadUserId, service: req.query?.service },
+    });
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getVisaSupportCase = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    const payload = await requestPartnersPanelCase(`/cases/integrations/nomads/${req.params.caseRef}`, {
+      query: { nomadUserId },
+    });
+    await VisaSupport.updateOne(
+      { caseRef: req.params.caseRef, nomadUser: nomadUserId },
+      { $set: { caseStatus: payload.data.status, integrationStatus: "synced", integrationError: "" } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getEligibleVisaPartners = async (req, res, next) => {
+  try {
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/eligible-partners`,
+      { query: { nomadUserId: authenticatedNomadId(req) } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const selectVisaPartner = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/select-partner`,
+      { method: "POST", body: { nomadUserId, partnerId: req.body?.partnerId } },
+    );
+    await VisaSupport.updateOne(
+      { caseRef: req.params.caseRef, nomadUser: nomadUserId },
+      { $set: { caseStatus: payload.data.status } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const decideVisaSupportQuote = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/quote-decision`,
+      {
+        method: "POST",
+        body: {
+          nomadUserId,
+          decision: req.body?.decision,
+          reason: req.body?.reason,
+        },
+      },
+    );
+    await VisaSupport.updateOne(
+      { caseRef: req.params.caseRef, nomadUser: nomadUserId },
+      { $set: { caseStatus: payload.data.status } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const submitVisaSupportDocument = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    if (!req.file) return res.status(400).json({ message: "Select a file to upload." });
+
+    const route = `visa-support/${req.params.caseRef}/${req.params.requestId}/${Date.now()}-${req.file.originalname}`;
+    const uploaded = await uploadFileToS3(route, req.file);
+
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/document-requests/${req.params.requestId}/submit`,
+      {
+        method: "POST",
+        body: { nomadUserId, fileUrl: uploaded.url, fileName: req.file.originalname },
+      },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
     return next(error);
   }
 };
