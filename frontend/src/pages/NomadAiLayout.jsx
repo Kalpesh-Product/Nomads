@@ -212,6 +212,21 @@ const NomadAiLayout = () => {
     location.pathname.startsWith("/events/");
 
   const routeBreadcrumbs = (() => {
+    if (location.pathname.startsWith("/visa-support/case/")) {
+      const caseReference = location.pathname.split("/").filter(Boolean).at(-1);
+      return [
+        {
+          label: "Value Added Requests",
+          onClick: () => navigate("/value-added-requests"),
+        },
+        {
+          label: caseReference ? decodeURIComponent(caseReference) : "Visa Support Request",
+          onClick: null,
+          truncate: true,
+        },
+      ];
+    }
+
     if (
       location.pathname === "/world-rankings" ||
       location.pathname === "/verticals" ||

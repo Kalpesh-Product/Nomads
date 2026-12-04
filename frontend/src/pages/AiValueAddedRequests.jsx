@@ -5,12 +5,15 @@ import {
   HiArrowRight,
   HiOutlineCheckCircle,
   HiOutlineClock,
+  HiOutlineDocumentText,
   HiOutlineGlobeAlt,
   HiOutlineLocationMarker,
   HiOutlinePlus,
   HiOutlineRefresh,
+  HiOutlineUserGroup,
   HiOutlineViewGrid,
 } from "react-icons/hi";
+import Container from "../components/Container";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 
@@ -68,6 +71,24 @@ const STATUS_CONFIG = {
   completed: { label: "Completed", tone: "border-emerald-200 bg-emerald-50 text-emerald-700", waiting: "Completed" },
   cancelled: { label: "Cancelled", tone: "border-slate-200 bg-slate-50 text-slate-600", waiting: "Closed" },
 };
+
+const REQUEST_FLOW_STEPS = [
+  {
+    label: "Select a service",
+    description: "Tell us what support you need.",
+    icon: HiOutlineDocumentText,
+  },
+  {
+    label: "Choose a partner",
+    description: "Compare matching verified partners.",
+    icon: HiOutlineUserGroup,
+  },
+  {
+    label: "Review and track",
+    description: "Follow quotes, payments, and progress.",
+    icon: HiOutlineCheckCircle,
+  },
+];
 
 const formatDate = (value) => {
   const date = new Date(value);
@@ -143,71 +164,89 @@ const AiValueAddedRequests = () => {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[80rem] px-4 py-2 md:px-8 lg:px-8">
-      <div className="mt-6 border-t border-black/10 pt-6">
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.8fr)]">
-          <div className="relative overflow-hidden rounded-lg border border-sky-100 bg-white p-6 shadow-[0_16px_45px_rgba(15,23,42,0.07)]">
-            <div className="absolute right-0 top-0 h-40 w-40 rounded-bl-full bg-sky-100/70" />
-            <div className="relative z-10 max-w-3xl">
-              <span className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-primary-blue">
-                <HiOutlineViewGrid size={15} /> Value Added Services
-              </span>
-              <h1 className="mt-4 text-2xl font-bold text-black md:text-3xl">
-                Your service requests, {firstName}
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-black/65">
-                Choose a partner, follow confirmations, review upcoming quotes, and track every service request from one place.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2">
+    <main className="w-full text-slate-900">
+      <Container padding={false} className="w-full">
+      <div className="mt-6 pb-10">
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,0.8fr)]">
+            <div className="relative overflow-hidden rounded-2xl border border-sky-200 bg-[#EDF8FF] p-5 sm:p-7">
+              <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-sky-200/45" />
+              <div className="relative flex h-full flex-col">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary-blue ring-1 ring-sky-100">
+                    <HiOutlineViewGrid size={22} aria-hidden="true" />
+                  </div>
+                  <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">Value Added Requests</h1>
+                </div>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+                  Hi {firstName}, track partner selection, quotes, payments, and service progress from one clear workspace.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
                 {Object.entries(SERVICE_CONFIG).map(([service, config]) => (
                   <button
                     key={service}
                     type="button"
                     onClick={() => navigate(config.startPath)}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary-blue px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-500"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-primary-blue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2"
                   >
                     <HiOutlinePlus size={15} /> {config.shortLabel}
                   </button>
                 ))}
               </div>
+                <div className="mt-auto pt-8">
+                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">How your request moves</p>
+                  <div className="mt-3 grid gap-4 border-t border-sky-200 pt-4 sm:grid-cols-3 sm:gap-0">
+                    {REQUEST_FLOW_STEPS.map(({ label, description, icon }, index) => (
+                      <div key={label} className={`flex items-start gap-3 sm:px-4 ${index === 0 ? "sm:pl-0" : ""} ${index < REQUEST_FLOW_STEPS.length - 1 ? "sm:border-r sm:border-sky-200" : "sm:pr-0"}`}>
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-primary-blue ring-1 ring-sky-100">
+                          {React.createElement(icon, { size: 18, "aria-hidden": true })}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-800">{label}</p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {[
-              ["Total Requests", requests.length, HiOutlineViewGrid, "bg-sky-50 text-sky-700"],
-              ["Needs Action", needingAction, HiOutlineClock, "bg-amber-50 text-amber-700"],
-              ["Active", active, HiOutlineRefresh, "bg-blue-50 text-blue-700"],
-              ["Completed", completed, HiOutlineCheckCircle, "bg-emerald-50 text-emerald-700"],
-            ].map(([label, value, Icon, tone]) => (
-              <div key={label} className="rounded-lg border border-black/10 bg-white p-4 shadow-[0_12px_34px_rgba(15,23,42,0.05)]">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-full ${tone}`}>{React.createElement(Icon, { size: 20 })}</div>
-                <p className="mt-4 text-2xl font-bold text-black">{value}</p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-black/45">{label}</p>
+              ["Total Requests", requests.length, "Across all services", HiOutlineViewGrid, "bg-sky-50 text-sky-700"],
+              ["Needs Action", needingAction, "Waiting for your response", HiOutlineClock, "bg-amber-50 text-amber-700"],
+              ["Active", active, "Currently moving forward", HiOutlineRefresh, "bg-blue-50 text-blue-700"],
+              ["Completed", completed, "Successfully finished", HiOutlineCheckCircle, "bg-emerald-50 text-emerald-700"],
+            ].map(([label, value, helper, Icon, tone]) => (
+              <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>{React.createElement(Icon, { size: 20, "aria-hidden": true })}</div>
+                <p className="mt-3 text-2xl font-bold text-slate-950">{value}</p>
+                <p className="mt-1 text-xs font-semibold text-slate-500">{label}</p>
+                <p className="mt-1 text-[11px] leading-4 text-slate-400">{helper}</p>
               </div>
             ))}
           </div>
-        </section>
+          </section>
 
-        <section className="mt-6 rounded-lg border border-black/10 bg-white shadow-[0_12px_34px_rgba(15,23,42,0.05)]">
-          <div className="flex flex-col gap-4 border-b border-black/10 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 className="text-lg font-semibold text-black">My Requests</h2><p className="mt-1 text-xs text-black/55">Open a request to select a partner or continue its current step.</p></div>
-            <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
-              <button type="button" onClick={() => setServiceFilter("all")} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${serviceFilter === "all" ? "bg-primary-blue text-white" : "border border-black/10 text-black/60"}`}>All</button>
+          <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div><h2 className="text-xl font-semibold text-slate-950">My Requests</h2><p className="mt-1 text-sm text-slate-500">Open a request to see its current step and the action required from you.</p></div>
+            {/* <button type="button" onClick={() => void refetch()} disabled={isFetching} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-primary-blue hover:text-primary-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:opacity-50 sm:w-auto"><HiOutlineRefresh className={isFetching ? "animate-spin" : ""} aria-hidden="true" />{isFetching ? "Refreshing" : "Refresh"}</button> */}
+          </div>
+          <div className="flex flex-wrap gap-2 border-b border-slate-100 px-5 py-4 sm:px-6">
+              <button type="button" onClick={() => setServiceFilter("all")} aria-pressed={serviceFilter === "all"} className={`min-h-10 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${serviceFilter === "all" ? "bg-primary-blue text-white" : "border border-slate-200 text-slate-600 hover:border-sky-300"}`}>All ({requests.length})</button>
               {Object.entries(SERVICE_CONFIG).map(([service, config]) => (
-                <button key={service} type="button" onClick={() => setServiceFilter(service)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${serviceFilter === service ? "bg-primary-blue text-white" : "border border-black/10 text-black/60"}`}>{config.shortLabel}</button>
+                <button key={service} type="button" onClick={() => setServiceFilter(service)} aria-pressed={serviceFilter === service} className={`min-h-10 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${serviceFilter === service ? "bg-primary-blue text-white" : "border border-slate-200 text-slate-600 hover:border-sky-300"}`}>{config.shortLabel} ({requests.filter((request) => request.service === service).length})</button>
               ))}
-              <button type="button" onClick={() => void refetch()} disabled={isFetching} aria-label="Refresh requests" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-black/10 text-black/50 hover:text-primary-blue disabled:opacity-50"><HiOutlineRefresh className={isFetching ? "animate-spin" : ""} /></button>
-            </div>
           </div>
 
-          <div className="p-5">
+          <div className="p-4 sm:p-6">
             {isLoading ? (
               <div className="rounded-lg border border-dotted p-10 text-center text-sm text-black/50">Loading your service requests...</div>
             ) : isError ? (
               <div className="rounded-lg border border-dotted border-rose-200 bg-rose-50 p-10 text-center text-sm text-rose-600">Could not load your requests. Please refresh and try again.</div>
             ) : visibleRequests.length ? (
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4 xl:grid-cols-2">
                 {visibleRequests.map((request) => {
                   const service = SERVICE_CONFIG[request.service] || SERVICE_CONFIG.visaPartner;
                   const status = STATUS_CONFIG[request.status] || { waiting: "In review" };
@@ -219,21 +258,18 @@ const AiValueAddedRequests = () => {
                       : "View Request";
 
                   return (
-                    <article key={request._id || request.caseRef} className="overflow-hidden rounded-lg border border-black/10 bg-white transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-lg">
-                      <div className={`h-1.5 bg-gradient-to-r ${service.gradient}`} />
-                      <div className="p-5">
-                        <div className="flex items-start justify-between gap-4">
-                          <div><p className="text-xs font-semibold uppercase tracking-wide text-black/45">{service.label}</p><h3 className="mt-1 text-base font-bold text-black">{request.caseRef}</h3></div>
+                    <article key={request._id || request.caseRef} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-sky-300 sm:p-6">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div><span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${service.soft}`}>{service.label}</span><h3 className="mt-3 text-lg font-bold text-slate-950">{request.caseRef}</h3><p className="mt-1 text-xs text-slate-400">Updated {formatDate(request.updatedAt || request.createdAt)}</p></div>
                           <StatusChip status={request.status} />
                         </div>
-                        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-xs">
-                          <div><p className="text-black/40">Destination</p><p className="mt-1 flex items-center gap-1 font-semibold text-black/75"><HiOutlineLocationMarker className="shrink-0 text-primary-blue" /> <span className="truncate">{requestDestination(request)}</span></p></div>
-                          <div><p className="text-black/40">Visa / Service type</p><p className="mt-1 truncate font-semibold text-black/75">{request.requestDetails?.visaType || service.label}</p></div>
-                          <div><p className="text-black/40">Partner</p><p className="mt-1 truncate font-semibold text-black/75">{partnerName || "Not selected"}</p></div>
-                          <div><p className="text-black/40">Waiting on</p><p className="mt-1 font-semibold text-black/75">{status.waiting}</p></div>
-                        </div>
-                        <div className="mt-4 flex items-center justify-between gap-3"><p className="text-xs text-black/45">Updated {formatDate(request.updatedAt || request.createdAt)}</p><button type="button" onClick={() => openRequest(request)} className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-blue">{actionLabel}<HiArrowRight size={14} /></button></div>
-                      </div>
+                        <dl className="mt-5 grid gap-4 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
+                          <div><dt className="text-xs text-slate-400">Destination</dt><dd className="mt-1 flex items-start gap-1.5 font-semibold text-slate-700"><HiOutlineLocationMarker className="mt-0.5 shrink-0 text-primary-blue" aria-hidden="true" /> <span className="break-words">{requestDestination(request)}</span></dd></div>
+                          <div><dt className="text-xs text-slate-400">Visa / Service type</dt><dd className="mt-1 break-words font-semibold text-slate-700">{request.requestDetails?.visaType || service.label}</dd></div>
+                          <div><dt className="text-xs text-slate-400">Partner</dt><dd className="mt-1 break-words font-semibold text-slate-700">{partnerName || "Not selected"}</dd></div>
+                          <div><dt className="text-xs text-slate-400">Waiting on</dt><dd className="mt-1 font-semibold text-slate-700">{status.waiting}</dd></div>
+                        </dl>
+                        <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-slate-500">Next: {actionLabel}</p><button type="button" onClick={() => openRequest(request)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-primary-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue focus-visible:ring-offset-2 sm:w-auto">{actionLabel}<HiArrowRight size={15} aria-hidden="true" /></button></div>
                     </article>
                   );
                 })}
@@ -247,8 +283,9 @@ const AiValueAddedRequests = () => {
               </div>
             )}
           </div>
-        </section>
+          </section>
       </div>
+      </Container>
     </main>
   );
 };

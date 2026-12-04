@@ -14,6 +14,10 @@ import {
   selectVisaPartner,
   decideVisaSupportQuote,
   submitVisaSupportDocument,
+  createVisaSupportPaymentLink,
+  startVisaApplicationIntake,
+  saveVisaApplicationIntake,
+  submitVisaApplicationIntake,
 } from "../controllers/visaSupportController.js";
 import { verifyJwt } from "../middlewares/verifyJwt.js";
 
@@ -25,6 +29,10 @@ router.get("/cases/:caseRef", verifyJwt, getVisaSupportCase);
 router.get("/cases/:caseRef/eligible-partners", verifyJwt, getEligibleVisaPartners);
 router.post("/cases/:caseRef/select-partner", verifyJwt, selectVisaPartner);
 router.post("/cases/:caseRef/quote-decision", verifyJwt, decideVisaSupportQuote);
+router.post("/cases/:caseRef/payment-link", verifyJwt, createVisaSupportPaymentLink);
+router.post("/cases/:caseRef/applications/start", verifyJwt, startVisaApplicationIntake);
+router.patch("/cases/:caseRef/applications/:applicationRef", verifyJwt, saveVisaApplicationIntake);
+router.post("/cases/:caseRef/applications/:applicationRef/submit", verifyJwt, submitVisaApplicationIntake);
 router.post(
   "/cases/:caseRef/document-requests/:requestId/submit",
   verifyJwt,

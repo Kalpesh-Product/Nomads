@@ -354,6 +354,66 @@ export const decideVisaSupportQuote = async (req, res, next) => {
   }
 };
 
+export const createVisaSupportPaymentLink = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/payment-link`,
+      { method: "POST", body: { nomadUserId } },
+    );
+    await VisaSupport.updateOne(
+      { caseRef: req.params.caseRef, nomadUser: nomadUserId },
+      { $set: { caseStatus: payload.data.status } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const startVisaApplicationIntake = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/applications/start`,
+      { method: "POST", body: { nomadUserId } },
+    );
+    return res.status(payload?.idempotent ? 200 : 201).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const saveVisaApplicationIntake = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/applications/${req.params.applicationRef}`,
+      { method: "PATCH", body: { ...req.body, nomadUserId } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const submitVisaApplicationIntake = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/applications/${req.params.applicationRef}/submit`,
+      { method: "POST", body: { nomadUserId } },
+    );
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const submitVisaSupportDocument = async (req, res, next) => {
   try {
     const nomadUserId = authenticatedNomadId(req);
