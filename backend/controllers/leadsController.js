@@ -127,6 +127,9 @@ export const createWebsiteLead = async (req, res, next) => {
       source: resolvedSource,
       productType: resolvedProductType,
       verticalType: resolvedProductType,
+      // Only an explicit vertical — resolvedProductType is a package/product
+      // name ("7-Day Focus"), never a vertical.
+      vertical: String(vertical || "").trim(),
       // Website builder specific fields
       workspaceId: workspaceId || "",
       packageName: resolvedPackageName,

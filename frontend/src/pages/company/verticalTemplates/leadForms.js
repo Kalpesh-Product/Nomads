@@ -182,13 +182,26 @@ export const getLeadFormDefinition = (kind, ctx = {}) => {
         const minCheckout = ctx.minCheckoutDate || ctx.date || ctx.today;
         return {
             ...base,
+            // A workation package is sold by consultation — not a room-night and
+            // not a desk tenancy. `base` already carries the profile's
+            // "Workation Enquiry", but kept explicit here so a template that
+            // forgets to forward inquiryType still lands the right one instead of
+            // the package name (which HostPanel would file as a co-working
+            // enquiry — "ready to onboard as a tenant").
+            ...(kind === "workation" ? { inquiryType: "Workation Enquiry" } : {}),
             fields: [
                 ...contactFields(),
                 { key: "startDate", label: "Check-in", type: "date", required: true, target: "form", half: true, min: ctx.today },
                 { key: "endDate", label: "Check-out", type: "date", required: true, target: "form", half: true, min: minCheckout },
                 {
                     key: "people",
-                    label: kind === "hostel" && ctx.roomKind === "private" ? "Guests" : kind === "hostel" ? "Number of beds required" : "Guests",
+                    label: kind === "workation"
+                        ? "Guests"
+                        : kind === "hostel" && ctx.roomKind === "private"
+                            ? "Guests"
+                            : kind === "hostel"
+                                ? "Number of beds required"
+                                : "Guests",
                     type: "number",
                     required: true,
                     target: "form",
