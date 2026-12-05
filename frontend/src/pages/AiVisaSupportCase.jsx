@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
-import { FiBriefcase, FiCheck, FiClock, FiFile, FiGlobe, FiMapPin, FiStar, FiUploadCloud } from "react-icons/fi";
+import { useParams, useSearchParams } from "react-router-dom";
+import { FiAlertTriangle, FiBriefcase, FiCheck, FiCheckCircle, FiClock, FiExternalLink, FiFile, FiGlobe, FiLoader, FiMail, FiMapPin, FiPhone, FiStar, FiUploadCloud } from "react-icons/fi";
 import Container from "../components/Container";
 import VisaClientIntakeForm, { VisaClientIntakeSubmitted } from "../components/VisaClientIntakeForm";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
@@ -139,23 +139,101 @@ const DeadlineCountdown = ({ dueAt, title, description }) => {
   );
 };
 
+const formatMoney = (amount, currency) => {
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: String(currency || "USD").toUpperCase(),
+    }).format(Number(amount || 0));
+  } catch {
+    return `${String(currency || "USD").toUpperCase()} ${Number(amount || 0).toLocaleString()}`;
+  }
+};
+
+const VisaPaymentResult = ({ record, invoiceUrl, timedOut, onRetry, onContinue }) => {
+  const confirmed = ["payment_confirmed", "in_progress", "completed"].includes(record?.status);
+  const paymentEvent = [...(record?.timeline || [])].reverse().find((event) => event.event === "payment_confirmed");
+  const amount = paymentEvent?.metadata?.amount
+    ?? record?.quoteVersions?.find((quote) => String(quote._id) === String(record?.acceptedQuoteVersionId))?.clientTotalAmount
+    ?? record?.quoteVersions?.at?.(-1)?.clientTotalAmount;
+  const currency = paymentEvent?.metadata?.currency ?? record?.quoteVersions?.at?.(-1)?.currency ?? "USD";
+
+  return (
+    <main className="w-full text-slate-900">
+      <Container padding={false} className="w-full">
+        <div className="flex min-h-[70vh] items-center justify-center py-10">
+          <section className="w-full max-w-2xl overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-[0_18px_45px_rgba(30,61,115,0.12)]">
+            <div className={`px-6 py-9 text-center sm:px-10 ${confirmed ? "bg-emerald-50" : timedOut ? "bg-amber-50" : "bg-[#EDF8FF]"}`}>
+              <span className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white ${confirmed ? "text-emerald-600" : timedOut ? "text-amber-600" : "text-primary-blue"}`}>
+                {confirmed ? <FiCheckCircle size={34} aria-hidden="true" /> : timedOut ? <FiAlertTriangle size={32} aria-hidden="true" /> : <FiLoader size={32} className="animate-spin" aria-hidden="true" />}
+              </span>
+              <h1 className="mt-5 text-2xl font-bold text-slate-950 sm:text-3xl">
+                {confirmed ? "Payment successful" : timedOut ? "Payment confirmation is taking longer" : "Confirming your payment"}
+              </h1>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                {confirmed
+                  ? "Your Visa Support service is active. Complete one application form for each traveller so your partner can begin document review."
+                  : timedOut
+                    ? "Your payment may still be processing. You will receive an email when it is confirmed, and you can safely check again."
+                    : "We are waiting for secure confirmation from the payment provider. This usually takes only a few seconds."}
+              </p>
+            </div>
+
+            <div className="p-6 sm:p-8">
+              {confirmed ? (
+                <>
+                  <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 px-4 text-sm">
+                    <div className="flex items-center justify-between gap-4 py-3"><dt className="text-slate-500">Case</dt><dd className="font-semibold text-slate-800">{record.caseRef}</dd></div>
+                    <div className="flex items-center justify-between gap-4 py-3"><dt className="text-slate-500">Partner</dt><dd className="text-right font-semibold text-slate-800">{record?.partnerSnapshot?.companyName || "Visa Support partner"}</dd></div>
+                    {amount ? <div className="flex items-center justify-between gap-4 py-3"><dt className="text-slate-500">Amount paid</dt><dd className="font-semibold text-slate-800">{formatMoney(amount, currency)}</dd></div> : null}
+                  </dl>
+                  <div className="mt-5 rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+                    <p className="font-semibold">What happens next</p>
+                    <p className="mt-1 text-blue-800">You submit the traveller details first. Your partner then reviews them, requests the destination-specific documents, and updates the application status while completing official work outside WONO.</p>
+                  </div>
+                  <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    {invoiceUrl ? <a href={invoiceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary-blue bg-white px-5 text-sm font-semibold text-primary-blue hover:bg-blue-50">View invoice <FiExternalLink aria-hidden="true" /></a> : null}
+                    <button type="button" onClick={onContinue} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue">Continue to application</button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center">
+                  <p className="text-sm text-slate-600">Please keep this page open while the confirmation completes.</p>
+                  {timedOut ? <button type="button" onClick={onRetry} className="mt-5 min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700">Check again</button> : <div className="mx-auto mt-5 h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100"><div className="h-full w-2/3 animate-pulse rounded-full bg-primary-blue" /></div>}
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </Container>
+    </main>
+  );
+};
+
 const AiVisaSupportCase = () => {
   const { caseRef } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const client = useAxiosPrivate();
   const [record, setRecord] = useState(null);
   const [partners, setPartners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selecting, setSelecting] = useState("");
   const [quoteFeedback, setQuoteFeedback] = useState("");
+  const [counterAmount, setCounterAmount] = useState("");
+  const [showNegotiation, setShowNegotiation] = useState(false);
   const [decidingQuote, setDecidingQuote] = useState("");
   const [uploadingDocumentId, setUploadingDocumentId] = useState("");
   const [payingQuote, setPayingQuote] = useState(false);
   const [startingApplications, setStartingApplications] = useState(false);
   const [savingApplicationRef, setSavingApplicationRef] = useState("");
   const [submittingApplicationRef, setSubmittingApplicationRef] = useState("");
+  const [paymentConfirmationTimedOut, setPaymentConfirmationTimedOut] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewText, setReviewText] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await client.get(`visa-support/cases/${caseRef}`);
       setRecord(data?.data || null);
@@ -168,11 +246,17 @@ const AiVisaSupportCase = () => {
     } catch (error) {
       void showErrorAlert(error?.response?.data?.message || "Could not load your Visa Support request.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [caseRef, client]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!record?.serviceReview) return;
+    setReviewRating(Number(record.serviceReview.rating || 0));
+    setReviewText(record.serviceReview.review || "");
+  }, [record?.serviceReview]);
 
   useEffect(() => {
     if (record?.status !== "awaiting_partner" || !record?.partnerResponseDueAt) return undefined;
@@ -188,19 +272,92 @@ const AiVisaSupportCase = () => {
     return () => window.clearTimeout(timer);
   }, [load, record?.quoteDueAt, record?.status]);
 
+  useEffect(() => {
+    if (record?.status !== "negotiating" || record?.waitingOn !== "partner") return undefined;
+    const timer = window.setInterval(() => void load(), 20_000);
+    return () => window.clearInterval(timer);
+  }, [load, record?.status, record?.waitingOn]);
+
+  const returnedFromPayment = searchParams.get("payment") === "result";
+  const paymentConfirmed = ["payment_confirmed", "in_progress", "completed"].includes(record?.status);
+
+  useEffect(() => {
+    if (!returnedFromPayment || paymentConfirmed || paymentConfirmationTimedOut) return undefined;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - startedAt >= 90_000) {
+        setPaymentConfirmationTimedOut(true);
+        window.clearInterval(timer);
+        return;
+      }
+      void load({ silent: true });
+    }, 2_500);
+    return () => window.clearInterval(timer);
+  }, [load, paymentConfirmationTimedOut, paymentConfirmed, returnedFromPayment]);
+
+  useEffect(() => {
+    if (!returnedFromPayment || paymentConfirmed || paymentConfirmationTimedOut) return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [paymentConfirmationTimedOut, paymentConfirmed, returnedFromPayment]);
+
   const selectedCompany = record?.partnerSnapshot?.companyName || "your selected partner";
   const copy = useMemo(() => {
     const base = statusCopy[record?.status] || ["Visa Support request", "Track each step of your request here."];
     if (record?.status === "partner_declined" && record?.partnerDecision?.reason) {
       return [base[0], `${selectedCompany} declined: ${record.partnerDecision.reason}`];
     }
+    if (record?.status === "negotiating" && record?.waitingOn === "client") {
+      return ["Your partner sent a revised offer", "Review the new amount, accept and pay, or continue negotiating."];
+    }
+    if (record?.status === "negotiating" && record?.waitingOn === "partner") {
+      return ["Counter-offer sent", "Your partner is reviewing your proposed professional service fee."];
+    }
     return base;
-  }, [record?.status, record?.partnerDecision, selectedCompany]);
+  }, [record?.status, record?.waitingOn, record?.partnerDecision, selectedCompany]);
   const latestQuote = record?.quoteVersions?.at?.(-1) || record?.quoteVersions?.[record?.quoteVersions?.length - 1];
+  const activePartnerOffer = useMemo(
+    () => [...(record?.negotiationOffers || [])]
+      .reverse()
+      .find((offer) => offer.proposedBy === "partner" && offer.status === "pending"),
+    [record?.negotiationOffers],
+  );
+  const activeServiceFee = Number(activePartnerOffer?.amount ?? latestQuote?.serviceFee ?? latestQuote?.amount ?? 0);
+  const displayedQuote = useMemo(() => {
+    if (!latestQuote || !activePartnerOffer) return latestQuote;
+    const serviceFee = Number(activePartnerOffer.amount || 0);
+    const governmentFee = Number(latestQuote.governmentFee || 0);
+    const otherCharges = Number(latestQuote.otherCharges || 0);
+    const discount = Number(latestQuote.discount || 0);
+    const taxRate = Number(latestQuote.taxRate || 0);
+    const subtotal = Math.max(0, serviceFee + governmentFee + otherCharges - discount);
+    const taxAmount = Number(((subtotal * taxRate) / 100).toFixed(2));
+    const totalAmount = Number((subtotal + taxAmount).toFixed(2));
+    const platformFeePercent = Number(latestQuote.platformFeePercent || 0);
+    const platformFeeAmount = Number(((totalAmount * platformFeePercent) / 100).toFixed(2));
+    return {
+      ...latestQuote,
+      serviceFee,
+      subtotal,
+      taxAmount,
+      totalAmount,
+      platformFeeAmount,
+      clientTotalAmount: Number((totalAmount + platformFeeAmount).toFixed(2)),
+    };
+  }, [activePartnerOffer, latestQuote]);
   const progressUpdates = useMemo(
     () => (record?.timeline || []).filter((event) => ["progress_update", "payment_confirmed", "case_completed"].includes(event.event)).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [record?.timeline],
   );
+  const paymentEvent = useMemo(
+    () => [...(record?.timeline || [])].reverse().find((event) => event.event === "payment_confirmed"),
+    [record?.timeline],
+  );
+  const invoiceUrl = paymentEvent?.metadata?.invoiceUrl || paymentEvent?.metadata?.invoicePdfUrl || "";
 
   const selectPartner = async (partnerId) => {
     setSelecting(partnerId);
@@ -217,19 +374,43 @@ const AiVisaSupportCase = () => {
   };
 
   const decideQuote = async (decision) => {
-    if (decision === "declined" && !quoteFeedback.trim()) {
-      void showErrorAlert("Tell the partner what should change in the revised quote.");
+    const numericCounter = Number(counterAmount);
+    if (decision === "countered" && (!Number.isFinite(numericCounter) || numericCounter <= 0 || numericCounter >= activeServiceFee)) {
+      void showErrorAlert(`Enter a counter-offer lower than ${latestQuote?.currency || "USD"} ${activeServiceFee.toLocaleString()}.`);
       return;
     }
     setDecidingQuote(decision);
     try {
       const { data } = await client.post(`visa-support/cases/${caseRef}/quote-decision`, {
         decision,
-        reason: decision === "declined" ? quoteFeedback.trim() : "",
+        reason: quoteFeedback.trim(),
+        counterAmount: decision === "countered" ? numericCounter : undefined,
       });
       setRecord(data?.data || null);
       setQuoteFeedback("");
-      await showSuccessAlert(data?.message || (decision === "accepted" ? "Quote approved." : "Revision requested."));
+      setCounterAmount("");
+      setShowNegotiation(false);
+
+      if (decision === "accepted") {
+        setPayingQuote(true);
+        try {
+          const paymentResponse = await client.post(`visa-support/cases/${caseRef}/payment-link`);
+          if (paymentResponse.data?.paymentLinkUrl) {
+            window.location.href = paymentResponse.data.paymentLinkUrl;
+            return;
+          }
+          setRecord(paymentResponse.data?.data || data?.data || null);
+        } catch (paymentError) {
+          void showErrorAlert(paymentError?.response?.data?.message || "Quote accepted, but payment could not start. Use Pay Now to continue.");
+          return;
+        } finally {
+          setPayingQuote(false);
+        }
+      }
+
+      await showSuccessAlert(
+        data?.message || (decision === "countered" ? "Counter-offer sent." : decision === "cancelled" ? "Quote declined." : "Quote approved."),
+      );
     } catch (error) {
       void showErrorAlert(error?.response?.data?.message || "Could not update this quote.");
     } finally {
@@ -311,8 +492,51 @@ const AiVisaSupportCase = () => {
     }
   };
 
+  const submitReview = async () => {
+    if (!reviewRating) {
+      void showErrorAlert("Choose a star rating before submitting your review.");
+      return;
+    }
+    if (reviewText.trim().length < 10) {
+      void showErrorAlert("Share at least 10 characters about your experience.");
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const { data } = await client.post(`visa-support/cases/${caseRef}/review`, {
+        rating: reviewRating,
+        review: reviewText.trim(),
+      });
+      setRecord(data?.data || null);
+      await showSuccessAlert(data?.message || "Your review was shared with the partner.");
+    } catch (error) {
+      void showErrorAlert(error?.response?.data?.message || "Could not submit your review.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   if (loading) {
     return <div className="flex min-h-[60vh] items-center justify-center text-slate-500">Loading your request...</div>;
+  }
+
+  if (returnedFromPayment) {
+    return (
+      <VisaPaymentResult
+        record={record}
+        invoiceUrl={invoiceUrl}
+        timedOut={paymentConfirmationTimedOut}
+        onRetry={() => {
+          setPaymentConfirmationTimedOut(false);
+          void load({ silent: true });
+        }}
+        onContinue={() => {
+          const next = new URLSearchParams(searchParams);
+          next.delete("payment");
+          setSearchParams(next, { replace: true });
+        }}
+      />
+    );
   }
 
   const currentStep = getCurrentStep(record?.status);
@@ -386,27 +610,120 @@ const AiVisaSupportCase = () => {
               })}
             </ol>
             {record?.status === "awaiting_partner" ? <DeadlineCountdown dueAt={record?.partnerResponseDueAt} title="Awaiting partner response" description="If the partner does not respond before the deadline, you can choose another partner." /> : null}
-            {["accepted_awaiting_quote", "negotiating"].includes(record?.status) ? <DeadlineCountdown dueAt={record?.quoteDueAt} title="Awaiting partner's quote" description="If the partner does not send a quote before the deadline, you can choose another partner." /> : null}
+            {["accepted_awaiting_quote", "negotiating"].includes(record?.status) && record?.waitingOn === "partner" ? <DeadlineCountdown dueAt={record?.quoteDueAt} title={record?.status === "negotiating" ? "Awaiting partner response" : "Awaiting partner's quote"} description={record?.status === "negotiating" ? "Your partner is reviewing the counter-offer before this response window ends." : "If the partner does not send a quote before the deadline, you can choose another partner."} /> : null}
           </section>
 
           {latestQuote ? (
             <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex flex-col gap-4 border-b border-sky-100 bg-[#EDF8FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-blue">Quote version {latestQuote.version}</p><h2 className="mt-1 text-2xl font-semibold">{selectedCompany}</h2><p className="mt-1 text-sm text-slate-500">Valid until {new Date(latestQuote.validUntil).toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" })}</p>{quoteStatusCopy[latestQuote.status] ? <span className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-medium ${quoteStatusCopy[latestQuote.status].className}`}>{quoteStatusCopy[latestQuote.status].label}</span> : null}</div>
-                <div className="w-full rounded-xl bg-primary-blue px-5 py-4 text-white sm:w-auto sm:min-w-48"><p className="text-xs text-white/70">Total to pay</p><p className="mt-1 break-words text-2xl font-semibold">{latestQuote.currency} {(latestQuote.clientTotalAmount ?? latestQuote.totalAmount ?? latestQuote.amount).toLocaleString()}</p></div>
+                <div className="w-full rounded-xl bg-primary-blue px-5 py-4 text-white sm:w-auto sm:min-w-48"><p className="text-xs text-white/70">{activePartnerOffer ? "Revised total" : "Total to pay"}</p><p className="mt-1 break-words text-2xl font-semibold">{displayedQuote.currency} {(displayedQuote.clientTotalAmount ?? displayedQuote.totalAmount ?? displayedQuote.amount).toLocaleString()}</p></div>
               </div>
               <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
-                <div><h3 className="text-sm font-semibold">Fee breakdown</h3><div className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4 text-sm"><div className="flex justify-between py-3"><span className="text-slate-500">Professional service fee</span><span>{latestQuote.currency} {(latestQuote.serviceFee ?? latestQuote.amount).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Government / embassy fee</span><span>{latestQuote.currency} {(latestQuote.governmentFee || 0).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Other charges</span><span>{latestQuote.currency} {(latestQuote.otherCharges || 0).toLocaleString()}</span></div>{latestQuote.discount ? <div className="flex justify-between py-3 text-emerald-700"><span>Discount</span><span>− {latestQuote.currency} {latestQuote.discount.toLocaleString()}</span></div> : null}<div className="flex justify-between py-3"><span className="text-slate-500">Tax ({latestQuote.taxRate || 0}%)</span><span>{latestQuote.currency} {(latestQuote.taxAmount || 0).toLocaleString()}</span></div>{latestQuote.platformFeeAmount ? <div className="flex justify-between py-3"><span className="text-slate-500">WONO platform fee ({latestQuote.platformFeePercent}%)</span><span>{latestQuote.currency} {latestQuote.platformFeeAmount.toLocaleString()}</span></div> : null}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Expected timeline</p><p className="mt-1 text-sm font-semibold">{latestQuote.expectedTimeline}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Payment terms</p><p className="mt-1 text-sm leading-5">{latestQuote.paymentTerms || "Shared after approval"}</p></div></div></div>
+                <div><h3 className="text-sm font-semibold">Fee breakdown</h3><div className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4 text-sm"><div className="flex justify-between py-3"><span className="text-slate-500">Professional service fee</span><span>{displayedQuote.currency} {(displayedQuote.serviceFee ?? displayedQuote.amount).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Government / embassy fee</span><span>{displayedQuote.currency} {(displayedQuote.governmentFee || 0).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Other charges</span><span>{displayedQuote.currency} {(displayedQuote.otherCharges || 0).toLocaleString()}</span></div>{displayedQuote.discount ? <div className="flex justify-between py-3 text-emerald-700"><span>Discount</span><span>− {displayedQuote.currency} {displayedQuote.discount.toLocaleString()}</span></div> : null}<div className="flex justify-between py-3"><span className="text-slate-500">Tax ({displayedQuote.taxRate || 0}%)</span><span>{displayedQuote.currency} {(displayedQuote.taxAmount || 0).toLocaleString()}</span></div>{displayedQuote.platformFeeAmount ? <div className="flex justify-between py-3"><span className="text-slate-500">WONO platform fee ({displayedQuote.platformFeePercent}%)</span><span>{displayedQuote.currency} {displayedQuote.platformFeeAmount.toLocaleString()}</span></div> : null}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Expected timeline</p><p className="mt-1 text-sm font-semibold">{displayedQuote.expectedTimeline}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Payment terms</p><p className="mt-1 text-sm leading-5">{displayedQuote.paymentTerms || "Shared after approval"}</p></div></div></div>
                 <div className="space-y-5"><div><h3 className="text-sm font-semibold">Included services</h3><div className="mt-3 space-y-2">{latestQuote.inclusions?.map((item) => <p key={item} className="flex items-start gap-2 text-sm text-slate-600"><FiCheck className="mt-0.5 shrink-0 text-emerald-600" />{item}</p>)}</div></div>{latestQuote.exclusions?.length ? <div><h3 className="text-sm font-semibold">Not included</h3><div className="mt-3 space-y-2">{latestQuote.exclusions.map((item) => <p key={item} className="flex items-start gap-2 text-sm text-slate-500"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />{item}</p>)}</div></div> : null}{latestQuote.notes ? <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4"><p className="text-xs font-semibold text-primary-blue">Partner note</p><p className="mt-2 text-sm leading-6 text-slate-600">{latestQuote.notes}</p></div> : null}</div>
               </div>
-              {record?.status === "quote_received" ? <div className="border-t border-slate-100 bg-slate-50 p-5 sm:p-6"><label className="text-xs font-semibold text-slate-600">Need a change?<textarea value={quoteFeedback} onChange={(event) => setQuoteFeedback(event.target.value)} placeholder="Describe the changes you need before asking for a revised quote." className="mt-2 min-h-24 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal outline-none focus:border-primary-blue focus:ring-2 focus:ring-blue-100" /></label><div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" disabled={Boolean(decidingQuote)} onClick={() => void decideQuote("declined")} className="min-h-11 w-full rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 disabled:opacity-50 sm:w-auto">{decidingQuote === "declined" ? "Sending..." : "Request Revision"}</button><button type="button" disabled={Boolean(decidingQuote)} onClick={() => void decideQuote("accepted")} className="min-h-11 w-full rounded-full bg-primary-blue px-6 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">{decidingQuote === "accepted" ? "Approving..." : "Approve Quote"}</button></div></div> : null}
+              {["quote_received", "negotiating"].includes(record?.status) && record?.waitingOn === "client" ? (
+                <div className="border-t border-slate-100 bg-slate-50 p-5 sm:p-6">
+                  {activePartnerOffer ? (
+                    <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                      <p className="text-sm font-semibold text-blue-900">Your partner revised the professional service fee</p>
+                      <p className="mt-1 text-sm text-blue-700">
+                        New offer: {activePartnerOffer.currency} {activePartnerOffer.amount.toLocaleString()}
+                        {activePartnerOffer.message ? ` · ${activePartnerOffer.message}` : ""}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {showNegotiation ? (
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-800">Send a lower counter-offer</h3>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            Your counter changes only the professional service fee. Government fees, taxes and platform charges are recalculated separately.
+                          </p>
+                        </div>
+                        <p className="shrink-0 text-xs text-slate-500">Current fee: {latestQuote.currency} {activeServiceFee.toLocaleString()}</p>
+                      </div>
+                      <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,220px)_1fr]">
+                        <label className="text-xs font-semibold text-slate-600">
+                          Your offer
+                          <div className="mt-2 flex min-h-11 overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-primary-blue focus-within:ring-2 focus-within:ring-blue-100">
+                            <span className="flex items-center border-r border-slate-200 px-3 text-sm text-slate-500">{latestQuote.currency}</span>
+                            <input
+                              type="number"
+                              min="0.01"
+                              max={Math.max(0.01, activeServiceFee - 0.01)}
+                              step="0.01"
+                              value={counterAmount}
+                              onChange={(event) => setCounterAmount(event.target.value)}
+                              placeholder={`Below ${activeServiceFee.toLocaleString()}`}
+                              className="min-w-0 flex-1 px-3 text-sm font-normal outline-none"
+                            />
+                          </div>
+                        </label>
+                        <label className="text-xs font-semibold text-slate-600">
+                          Message to partner <span className="font-normal text-slate-400">(optional)</span>
+                          <input
+                            value={quoteFeedback}
+                            onChange={(event) => setQuoteFeedback(event.target.value)}
+                            placeholder="Add context for your offer"
+                            className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-primary-blue focus:ring-2 focus:ring-blue-100"
+                          />
+                        </label>
+                      </div>
+                      <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        <button type="button" disabled={Boolean(decidingQuote)} onClick={() => setShowNegotiation(false)} className="min-h-11 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 disabled:opacity-50">Back</button>
+                        <button type="button" disabled={Boolean(decidingQuote)} onClick={() => void decideQuote("countered")} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white disabled:opacity-50">{decidingQuote === "countered" ? "Sending..." : "Send Counter-offer"}</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">Choose how you want to continue</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-500">Accept and pay securely, propose a lower service fee, or decline this quote.</p>
+                      </div>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <button type="button" disabled={Boolean(decidingQuote) || payingQuote} onClick={() => void decideQuote("cancelled")} className="min-h-11 rounded-full border border-rose-200 bg-white px-5 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">{decidingQuote === "cancelled" ? "Declining..." : "Decline"}</button>
+                        <button type="button" disabled={Boolean(decidingQuote) || payingQuote} onClick={() => setShowNegotiation(true)} className="min-h-11 rounded-full border border-primary-blue bg-white px-5 text-sm font-semibold text-primary-blue hover:bg-blue-50 disabled:opacity-50">Negotiate</button>
+                        <button type="button" disabled={Boolean(decidingQuote) || payingQuote} onClick={() => void decideQuote("accepted")} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{decidingQuote === "accepted" || payingQuote ? "Opening payment..." : "Accept & Pay"}</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : null}
               {["quote_accepted", "payment_pending"].includes(record?.status) ? (
                 <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-slate-600">Pay securely by card to confirm your Visa Support service. Your partner starts processing as soon as payment is received.</p>
                   <button type="button" disabled={payingQuote} onClick={() => void payQuote()} className="min-h-11 w-full shrink-0 rounded-full bg-emerald-600 px-6 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">{payingQuote ? "Redirecting..." : "Pay Now"}</button>
                 </div>
               ) : null}
-              {record?.status === "payment_confirmed" ? <div className="border-t border-slate-100 bg-emerald-50 px-6 py-5 text-sm font-medium text-emerald-700">Payment received — your partner has been notified and is processing your application.</div> : null}
+              {record?.status === "payment_confirmed" ? (
+                <div className="flex flex-col gap-3 border-t border-emerald-100 bg-emerald-50 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm font-medium text-emerald-700">Payment received — complete the traveller forms below so your partner can begin document review.</p>
+                  {invoiceUrl ? <a href={invoiceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">View invoice <FiExternalLink aria-hidden="true" /></a> : null}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {["payment_confirmed", "in_progress", "completed"].includes(record?.status) && record?.partnerSnapshot ? (
+            <section className="mt-6 overflow-hidden rounded-2xl border border-blue-200 bg-white">
+              <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 items-start gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary-blue"><FiBriefcase size={21} aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-semibold text-slate-950">Your connected Visa Support partner</h2>
+                    <p className="mt-1 break-words text-sm font-semibold text-slate-800">{record.partnerSnapshot.companyName || record.partnerSnapshot.fullName}</p>
+                    <p className="mt-1 text-sm text-slate-500">{record.partnerSnapshot.fullName}</p>
+                  </div>
+                </div>
+                <div className="grid min-w-0 gap-2 text-sm sm:grid-cols-2 lg:min-w-[430px]">
+                  <a href={`mailto:${record.partnerSnapshot.email}`} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 px-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50"><FiMail className="shrink-0 text-primary-blue" aria-hidden="true" /><span className="truncate">{record.partnerSnapshot.email || "Email unavailable"}</span></a>
+                  <a href={record.partnerSnapshot.contactNumber ? `tel:${record.partnerSnapshot.contactCode || ""}${record.partnerSnapshot.contactNumber}` : undefined} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-slate-200 px-4 text-slate-700 hover:border-blue-300 hover:bg-blue-50"><FiPhone className="shrink-0 text-primary-blue" aria-hidden="true" /><span className="truncate">{[record.partnerSnapshot.contactCode, record.partnerSnapshot.contactNumber].filter(Boolean).join(" ") || "Phone unavailable"}</span></a>
+                </div>
+              </div>
             </section>
           ) : null}
 
@@ -462,6 +779,30 @@ const AiVisaSupportCase = () => {
                     onUpload={uploadDocument}
                   />
                 ))}
+              </div>
+            </section>
+          ) : null}
+
+          {record?.status === "completed" ? (
+            <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="border-b border-amber-100 bg-amber-50 p-5 sm:p-6">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-amber-500"><FiStar size={20} aria-hidden="true" /></span>
+                  <div><h2 className="text-xl font-semibold text-slate-950">Rate your partner service</h2><p className="mt-1 text-sm leading-6 text-amber-900/70">Your feedback is linked to this completed case and helps other clients choose confidently.</p></div>
+                </div>
+              </div>
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Partner service rating">
+                  {[1, 2, 3, 4, 5].map((rating) => (
+                    <button key={rating} type="button" role="radio" aria-checked={reviewRating === rating} aria-label={`${rating} star${rating === 1 ? "" : "s"}`} onClick={() => setReviewRating(rating)} className={`flex h-11 w-11 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${rating <= reviewRating ? "border-amber-300 bg-amber-50 text-amber-500" : "border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400"}`}><FiStar className={rating <= reviewRating ? "fill-current" : ""} size={20} aria-hidden="true" /></button>
+                  ))}
+                </div>
+                <label className="mt-5 block text-sm font-semibold text-slate-800" htmlFor="partner-service-review">Tell us about your experience</label>
+                <textarea id="partner-service-review" value={reviewText} onChange={(event) => setReviewText(event.target.value)} maxLength={1500} rows={4} placeholder="How clearly did the partner communicate, manage documents, and support your application?" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xs text-slate-500">{reviewText.length}/1500 characters{record.serviceReview ? " · You can update your review." : ""}</p>
+                  <button type="button" disabled={submittingReview || !reviewRating || reviewText.trim().length < 10} onClick={() => void submitReview()} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:cursor-not-allowed disabled:opacity-50">{submittingReview ? "Saving review..." : record.serviceReview ? "Update Review" : "Submit Review"}</button>
+                </div>
               </div>
             </section>
           ) : null}

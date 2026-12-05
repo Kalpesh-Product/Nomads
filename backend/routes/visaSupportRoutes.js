@@ -18,6 +18,7 @@ import {
   startVisaApplicationIntake,
   saveVisaApplicationIntake,
   submitVisaApplicationIntake,
+  submitVisaSupportReview,
 } from "../controllers/visaSupportController.js";
 import { verifyJwt } from "../middlewares/verifyJwt.js";
 
@@ -33,6 +34,7 @@ router.post("/cases/:caseRef/payment-link", verifyJwt, createVisaSupportPaymentL
 router.post("/cases/:caseRef/applications/start", verifyJwt, startVisaApplicationIntake);
 router.patch("/cases/:caseRef/applications/:applicationRef", verifyJwt, saveVisaApplicationIntake);
 router.post("/cases/:caseRef/applications/:applicationRef/submit", verifyJwt, submitVisaApplicationIntake);
+router.post("/cases/:caseRef/review", verifyJwt, submitVisaSupportReview);
 router.post(
   "/cases/:caseRef/document-requests/:requestId/submit",
   verifyJwt,

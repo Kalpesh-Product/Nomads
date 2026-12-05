@@ -341,6 +341,7 @@ export const decideVisaSupportQuote = async (req, res, next) => {
           nomadUserId,
           decision: req.body?.decision,
           reason: req.body?.reason,
+          counterAmount: req.body?.counterAmount,
         },
       },
     );
@@ -431,6 +432,27 @@ export const submitVisaSupportDocument = async (req, res, next) => {
       },
     );
     return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const submitVisaSupportReview = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/review`,
+      {
+        method: "POST",
+        body: {
+          nomadUserId,
+          rating: req.body?.rating,
+          review: req.body?.review,
+        },
+      },
+    );
+    return res.status(payload?.data?.serviceReview?.submittedAt === payload?.data?.serviceReview?.updatedAt ? 201 : 200).json(payload);
   } catch (error) {
     return next(error);
   }
