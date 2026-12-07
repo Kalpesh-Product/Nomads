@@ -137,6 +137,7 @@ const AiVisaSupportThankYou = lazyPage(() =>
   import("./pages/AiVisaSupportThankYou"),
 );
 const AiVisaSupportCase = lazyPage(() => import("./pages/AiVisaSupportCase"));
+const AiVisaPaymentSuccess = lazyPage(() => import("./pages/AiVisaPaymentSuccess"));
 const AiValueAddedRequests = lazyPage(() => import("./pages/AiValueAddedRequests"));
 const AiOverallActivationSupport = lazyPage(() =>
   import("./pages/AiOverallActivationSupport"),
@@ -338,6 +339,7 @@ if (tenant === "main") {
             },
             { path: "visa-support", element: <AiVisaSupport /> },
             { path: "visa-support/case/:caseRef", element: <AiVisaSupportCase /> },
+            { path: "visa-support/payment-success/:caseRef", element: <AiVisaPaymentSuccess /> },
             {
               path: "visa-support/thank-you",
               element: <AiVisaSupportThankYou />,

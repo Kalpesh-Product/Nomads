@@ -5,7 +5,7 @@ import * as yup from "yup";
 import VisaSupport from "../models/VisaSupport.js";
 import VisaSupportPartner from "../models/VisaSupportPartner.js";
 import { requestPartnersPanelCase } from "../utils/partnerPanelCases.js";
-import { uploadFileToS3 } from "../config/s3Config.js";
+import { deleteFileFromS3ByUrl, uploadFileToS3 } from "../config/s3Config.js";
 
 const visaSupportSchema = yup.object({
   visaType: yup.string().trim().required("Visa type is required"),
@@ -361,7 +361,13 @@ export const createVisaSupportPaymentLink = async (req, res, next) => {
     if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
     const payload = await requestPartnersPanelCase(
       `/cases/integrations/nomads/${req.params.caseRef}/payment-link`,
-      { method: "POST", body: { nomadUserId } },
+      {
+        method: "POST",
+        body: {
+          nomadUserId,
+          returnBaseUrl: req.body?.returnBaseUrl,
+        },
+      },
     );
     await VisaSupport.updateOne(
       { caseRef: req.params.caseRef, nomadUser: nomadUserId },
@@ -415,7 +421,7 @@ export const submitVisaApplicationIntake = async (req, res, next) => {
   }
 };
 
-export const submitVisaSupportDocument = async (req, res, next) => {
+export const uploadVisaSupportDocument = async (req, res, next) => {
   try {
     const nomadUserId = authenticatedNomadId(req);
     if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
@@ -425,11 +431,43 @@ export const submitVisaSupportDocument = async (req, res, next) => {
     const uploaded = await uploadFileToS3(route, req.file);
 
     const payload = await requestPartnersPanelCase(
-      `/cases/integrations/nomads/${req.params.caseRef}/document-requests/${req.params.requestId}/submit`,
+      `/cases/integrations/nomads/${req.params.caseRef}/document-requests/${req.params.requestId}/upload`,
       {
         method: "POST",
         body: { nomadUserId, fileUrl: uploaded.url, fileName: req.file.originalname },
       },
+    );
+    if (payload?.replacedFileUrl && payload.replacedFileUrl !== uploaded.url) {
+      await deleteFileFromS3ByUrl(payload.replacedFileUrl).catch(() => undefined);
+    }
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const removeVisaSupportDocumentDraft = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/document-requests/${req.params.requestId}/upload`,
+      { method: "DELETE", body: { nomadUserId } },
+    );
+    if (payload?.removedFileUrl) await deleteFileFromS3ByUrl(payload.removedFileUrl).catch(() => undefined);
+    return res.status(200).json(payload);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const submitVisaSupportDocument = async (req, res, next) => {
+  try {
+    const nomadUserId = authenticatedNomadId(req);
+    if (!nomadUserId) return res.status(401).json({ message: "Unauthorized" });
+    const payload = await requestPartnersPanelCase(
+      `/cases/integrations/nomads/${req.params.caseRef}/document-requests/${req.params.requestId}/submit`,
+      { method: "POST", body: { nomadUserId } },
     );
     return res.status(200).json(payload);
   } catch (error) {

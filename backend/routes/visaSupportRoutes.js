@@ -13,6 +13,8 @@ import {
   updateVisaSupportPartner,
   selectVisaPartner,
   decideVisaSupportQuote,
+  uploadVisaSupportDocument,
+  removeVisaSupportDocumentDraft,
   submitVisaSupportDocument,
   createVisaSupportPaymentLink,
   startVisaApplicationIntake,
@@ -36,11 +38,13 @@ router.patch("/cases/:caseRef/applications/:applicationRef", verifyJwt, saveVisa
 router.post("/cases/:caseRef/applications/:applicationRef/submit", verifyJwt, submitVisaApplicationIntake);
 router.post("/cases/:caseRef/review", verifyJwt, submitVisaSupportReview);
 router.post(
-  "/cases/:caseRef/document-requests/:requestId/submit",
+  "/cases/:caseRef/document-requests/:requestId/upload",
   verifyJwt,
   upload.single("document"),
-  submitVisaSupportDocument,
+  uploadVisaSupportDocument,
 );
+router.delete("/cases/:caseRef/document-requests/:requestId/upload", verifyJwt, removeVisaSupportDocumentDraft);
+router.post("/cases/:caseRef/document-requests/:requestId/submit", verifyJwt, submitVisaSupportDocument);
 
 router.get("/partners", getVisaSupportPartners);
 router.get("/partners/:partnerId", getVisaSupportPartnerById);

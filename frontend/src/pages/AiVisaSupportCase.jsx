@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { FiAlertTriangle, FiBriefcase, FiCheck, FiCheckCircle, FiClock, FiExternalLink, FiFile, FiGlobe, FiLoader, FiMail, FiMapPin, FiPhone, FiStar, FiUploadCloud } from "react-icons/fi";
+import { FiAlertTriangle, FiBriefcase, FiCheck, FiCheckCircle, FiClock, FiExternalLink, FiFile, FiGlobe, FiLoader, FiMail, FiMapPin, FiPhone, FiSend, FiStar, FiTrash2, FiUploadCloud } from "react-icons/fi";
 import Container from "../components/Container";
 import VisaClientIntakeForm, { VisaClientIntakeSubmitted } from "../components/VisaClientIntakeForm";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
@@ -9,6 +9,7 @@ import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 const documentStatusCopy = {
   requested: { label: "Upload required", className: "bg-amber-50 text-amber-700 border-amber-200" },
   reupload_requested: { label: "Re-upload needed", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  uploaded: { label: "Draft · not submitted", className: "bg-violet-50 text-violet-700 border-violet-200" },
   submitted: { label: "Submitted · awaiting review", className: "bg-blue-50 text-blue-700 border-blue-200" },
   approved: { label: "Approved", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
 };
@@ -33,10 +34,14 @@ const quoteStatusCopy = {
   superseded: { label: "Replaced by a newer version", className: "bg-slate-50 text-slate-500 border-slate-200" },
 };
 
-const DocumentRequestRow = ({ document, onUpload, uploading }) => {
+const MAX_DOCUMENT_SIZE = 5 * 1024 * 1024;
+const ALLOWED_DOCUMENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+const DocumentRequestRow = ({ document, onUpload, onSubmit, onRemove, uploading, uploadProgress, submitting }) => {
   const fileInputRef = useRef(null);
   const statusInfo = documentStatusCopy[document.status] || documentStatusCopy.requested;
-  const canUpload = document.status === "requested" || document.status === "reupload_requested";
+  const isDraft = document.status === "uploaded";
+  const canUpload = document.status === "requested" || document.status === "reupload_requested" || isDraft;
 
   return (
     <div className="flex flex-col gap-4 border-b border-slate-100 px-4 py-5 last:border-b-0 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
@@ -68,10 +73,12 @@ const DocumentRequestRow = ({ document, onUpload, uploading }) => {
               onClick={() => fileInputRef.current?.click()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary-blue px-4 text-xs font-semibold text-primary-blue transition hover:bg-primary-blue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:opacity-50"
             >
-              <FiUploadCloud size={13} /> {uploading ? "Uploading..." : "Upload"}
+              <FiUploadCloud size={13} /> {uploading ? `Uploading ${uploadProgress || 0}%` : isDraft ? "Replace" : "Upload"}
             </button>
           </>
         ) : null}
+        {isDraft ? <button type="button" disabled={uploading || submitting} onClick={() => void onRemove(document._id)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rose-200 bg-white px-4 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"><FiTrash2 size={13} /> Remove</button> : null}
+        {isDraft ? <button type="button" disabled={uploading || submitting} onClick={() => void onSubmit(document._id)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-blue px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"><FiSend size={13} /> {submitting ? "Submitting..." : "Submit document"}</button> : null}
       </div>
     </div>
   );
@@ -94,12 +101,24 @@ const statusCopy = {
   cancelled: ["Case cancelled", "Your partner cancelled this case. Contact WONO support if you'd like to restart with a different partner."],
 };
 
-const CASE_STEPS = ["Request", "Partner", "Quote", "Payment & processing"];
+const CASE_STEPS = ["Request", "Partner", "Quote", "Payment", "Application form", "Documents", "Processing", "Completed"];
 
-const getCurrentStep = (status) => {
+const getCurrentStep = (record) => {
+  const status = record?.status;
+  if (status === "completed") return 7;
   if (["partner_selection", "partner_declined", "partner_response_expired", "quote_response_expired", "awaiting_partner"].includes(status)) return 1;
   if (["accepted_awaiting_quote", "quote_received", "negotiating", "quote_declined"].includes(status)) return 2;
-  if (["quote_accepted", "payment_pending", "payment_confirmed", "in_progress", "completed"].includes(status)) return 3;
+  if (["quote_accepted", "payment_pending"].includes(status)) return 3;
+  if (["payment_confirmed", "in_progress"].includes(status)) {
+    const applications = record?.visaApplications || [];
+    if (!applications.length || applications.some((application) => application?.clientIntake?.status !== "submitted")) return 4;
+    const processingStatuses = new Set(["ready_to_submit", "appointment_scheduled", "submitted", "under_review", "approved", "rejected", "withdrawn", "completed"]);
+    if (applications.some((application) => processingStatuses.has(application.status))) return 6;
+    const documents = record?.documentRequests || [];
+    const documentsOutstanding = documents.some((document) => document.status !== "approved");
+    if (!documents.length || documentsOutstanding) return 5;
+    return 6;
+  }
   return 0;
 };
 
@@ -223,6 +242,9 @@ const AiVisaSupportCase = () => {
   const [showNegotiation, setShowNegotiation] = useState(false);
   const [decidingQuote, setDecidingQuote] = useState("");
   const [uploadingDocumentId, setUploadingDocumentId] = useState("");
+  const [documentUploadProgress, setDocumentUploadProgress] = useState({});
+  const [submittingDocumentId, setSubmittingDocumentId] = useState("");
+  const [showApplications, setShowApplications] = useState(false);
   const [payingQuote, setPayingQuote] = useState(false);
   const [startingApplications, setStartingApplications] = useState(false);
   const [savingApplicationRef, setSavingApplicationRef] = useState("");
@@ -358,12 +380,26 @@ const AiVisaSupportCase = () => {
     [record?.timeline],
   );
   const invoiceUrl = paymentEvent?.metadata?.invoiceUrl || paymentEvent?.metadata?.invoicePdfUrl || "";
+  const paidQuoteAmount = Number(paymentEvent?.metadata?.amount || displayedQuote?.clientTotalAmount || displayedQuote?.totalAmount || displayedQuote?.amount || 0);
+  const paidQuoteCurrency = String(paymentEvent?.metadata?.currency || displayedQuote?.currency || "USD").toUpperCase();
+  const applicationsStarted = Boolean(record?.visaApplications?.length);
+  const applicationSectionOpen = showApplications || applicationsStarted;
+
+  const applyCaseMutation = useCallback((nextRecord) => {
+    if (!nextRecord) return;
+    setRecord((current) => ({
+      ...current,
+      ...nextRecord,
+      visaApplications: nextRecord.visaApplications ?? current?.visaApplications ?? [],
+      documentRequests: nextRecord.documentRequests ?? current?.documentRequests ?? [],
+    }));
+  }, []);
 
   const selectPartner = async (partnerId) => {
     setSelecting(partnerId);
     try {
       const { data } = await client.post(`visa-support/cases/${caseRef}/select-partner`, { partnerId });
-      setRecord(data?.data || null);
+      applyCaseMutation(data?.data);
       setPartners([]);
       await showSuccessAlert(`${data?.data?.partnerSnapshot?.companyName || "The partner"} is now reviewing your request.`, { title: "Partner selected" });
     } catch (error) {
@@ -386,7 +422,7 @@ const AiVisaSupportCase = () => {
         reason: quoteFeedback.trim(),
         counterAmount: decision === "countered" ? numericCounter : undefined,
       });
-      setRecord(data?.data || null);
+      applyCaseMutation(data?.data);
       setQuoteFeedback("");
       setCounterAmount("");
       setShowNegotiation(false);
@@ -419,15 +455,60 @@ const AiVisaSupportCase = () => {
   };
 
   const uploadDocument = async (requestId, file) => {
+    if (!ALLOWED_DOCUMENT_TYPES.has(file.type)) {
+      void showErrorAlert("Upload a JPG, PNG, WEBP or PDF document.");
+      return;
+    }
+    if (file.size > MAX_DOCUMENT_SIZE) {
+      void showErrorAlert("This file is larger than 5 MB. Choose a smaller file and try again.");
+      return;
+    }
     setUploadingDocumentId(requestId);
+    setDocumentUploadProgress((current) => ({ ...current, [requestId]: 0 }));
     try {
       const formData = new FormData();
-      formData.append("document", file);
-      const { data } = await client.post(`visa-support/cases/${caseRef}/document-requests/${requestId}/submit`, formData);
-      setRecord(data?.data || null);
-      await showSuccessAlert(data?.message || "Document uploaded.");
+      formData.append("document", file, file.name);
+      const { data } = await client.post(`visa-support/cases/${caseRef}/document-requests/${requestId}/upload`, formData, {
+        onUploadProgress: (event) => {
+          if (!event.total) return;
+          setDocumentUploadProgress((current) => ({ ...current, [requestId]: Math.round((event.loaded / event.total) * 100) }));
+        },
+      });
+      applyCaseMutation(data?.data);
+      await showSuccessAlert(data?.message || "Document saved as a draft. Review it before submitting.");
     } catch (error) {
       void showErrorAlert(error?.response?.data?.message || "Could not upload this document.");
+    } finally {
+      setUploadingDocumentId("");
+      setDocumentUploadProgress((current) => {
+        const next = { ...current };
+        delete next[requestId];
+        return next;
+      });
+    }
+  };
+
+  const submitDocument = async (requestId) => {
+    setSubmittingDocumentId(requestId);
+    try {
+      const { data } = await client.post(`visa-support/cases/${caseRef}/document-requests/${requestId}/submit`);
+      applyCaseMutation(data?.data);
+      await showSuccessAlert(data?.message || "Document submitted to your partner.");
+    } catch (error) {
+      void showErrorAlert(error?.response?.data?.message || "Could not submit this document.");
+    } finally {
+      setSubmittingDocumentId("");
+    }
+  };
+
+  const removeDocument = async (requestId) => {
+    setUploadingDocumentId(requestId);
+    try {
+      const { data } = await client.delete(`visa-support/cases/${caseRef}/document-requests/${requestId}/upload`);
+      applyCaseMutation(data?.data);
+      await showSuccessAlert(data?.message || "Draft document removed.");
+    } catch (error) {
+      void showErrorAlert(error?.response?.data?.message || "Could not remove this draft document.");
     } finally {
       setUploadingDocumentId("");
     }
@@ -436,7 +517,9 @@ const AiVisaSupportCase = () => {
   const payQuote = async () => {
     setPayingQuote(true);
     try {
-      const { data } = await client.post(`visa-support/cases/${caseRef}/payment-link`);
+      const { data } = await client.post(`visa-support/cases/${caseRef}/payment-link`, {
+        returnBaseUrl: window.location.origin,
+      });
       if (data?.paymentLinkUrl) {
         window.location.href = data.paymentLinkUrl;
       } else {
@@ -454,6 +537,7 @@ const AiVisaSupportCase = () => {
     try {
       const { data } = await client.post(`visa-support/cases/${caseRef}/applications/start`);
       setRecord(data?.data || null);
+      setShowApplications(true);
       await showSuccessAlert(data?.message || "Your Visa application details are ready.");
     } catch (error) {
       void showErrorAlert(error?.response?.data?.message || "Could not open the Visa application details.");
@@ -493,6 +577,10 @@ const AiVisaSupportCase = () => {
   };
 
   const submitReview = async () => {
+    if (record?.serviceReview) {
+      void showErrorAlert("This review has already been submitted and cannot be changed.");
+      return;
+    }
     if (!reviewRating) {
       void showErrorAlert("Choose a star rating before submitting your review.");
       return;
@@ -539,7 +627,7 @@ const AiVisaSupportCase = () => {
     );
   }
 
-  const currentStep = getCurrentStep(record?.status);
+  const currentStep = getCurrentStep(record);
   const statusLabel = String(record?.status || "pending").replaceAll("_", " ");
 
   return (
@@ -587,37 +675,41 @@ const AiVisaSupportCase = () => {
             </div>
           </section>
 
-          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
               <div>
                 <h2 className="text-lg font-semibold text-slate-950">Request progress</h2>
-                <p className="mt-1 text-sm text-slate-500">Follow the four stages from partner selection to processing.</p>
+                <p className="mt-1 text-sm text-slate-500">Track the request, payment, traveller form, documents and Visa processing in one place.</p>
               </div>
               <p className="text-sm font-semibold text-primary-blue">Step {Math.min(currentStep + 1, CASE_STEPS.length)} of {CASE_STEPS.length}</p>
             </div>
-            <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {CASE_STEPS.map((step, index) => {
-                const isComplete = index < currentStep || record?.status === "completed";
-                const isCurrent = index === currentStep && record?.status !== "completed";
-                return (
-                  <li key={step} className={`flex min-h-16 items-center gap-3 rounded-xl border p-3 ${isCurrent ? "border-primary-blue bg-blue-50" : isComplete ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-50"}`}>
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isCurrent ? "bg-primary-blue text-white" : isComplete ? "bg-emerald-600 text-white" : "bg-white text-slate-400"}`}>
-                      {isComplete ? <FiCheck aria-hidden="true" /> : index + 1}
-                    </span>
-                    <span className={`text-sm font-semibold ${isCurrent ? "text-primary-blue" : isComplete ? "text-emerald-700" : "text-slate-500"}`}>{step}</span>
-                  </li>
-                );
-              })}
-            </ol>
-            {record?.status === "awaiting_partner" ? <DeadlineCountdown dueAt={record?.partnerResponseDueAt} title="Awaiting partner response" description="If the partner does not respond before the deadline, you can choose another partner." /> : null}
-            {["accepted_awaiting_quote", "negotiating"].includes(record?.status) && record?.waitingOn === "partner" ? <DeadlineCountdown dueAt={record?.quoteDueAt} title={record?.status === "negotiating" ? "Awaiting partner response" : "Awaiting partner's quote"} description={record?.status === "negotiating" ? "Your partner is reviewing the counter-offer before this response window ends." : "If the partner does not send a quote before the deadline, you can choose another partner."} /> : null}
+            <div className="overflow-x-auto px-5 py-6 sm:px-6">
+              <ol className="flex min-w-[920px] items-start" aria-label="Visa Support progress">
+                {CASE_STEPS.map((step, index) => {
+                  const isComplete = index < currentStep || (record?.status === "completed" && index === currentStep);
+                  const isCurrent = index === currentStep && record?.status !== "completed";
+                  return (
+                    <li key={step} className="relative flex min-w-0 flex-1 flex-col items-center px-2 text-center">
+                      {index > 0 ? <span className={`absolute right-1/2 top-[17px] h-0.5 w-full ${index <= currentStep ? "bg-emerald-500" : "bg-slate-200"}`} aria-hidden="true" /> : null}
+                      <span className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold ${isCurrent ? "border-primary-blue bg-primary-blue text-white shadow-sm" : isComplete ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-200 bg-white text-slate-400"}`}>{isComplete ? <FiCheck aria-hidden="true" /> : index + 1}</span>
+                      <span className={`mt-3 max-w-[112px] text-xs font-semibold leading-4 ${isCurrent ? "text-primary-blue" : isComplete ? "text-emerald-700" : "text-slate-500"}`}>{step}</span>
+                      {isCurrent ? <span className="mt-1 text-[11px] font-medium text-blue-500">Current stage</span> : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <div className="px-5 pb-5 sm:px-6">
+              {record?.status === "awaiting_partner" ? <DeadlineCountdown dueAt={record?.partnerResponseDueAt} title="Awaiting partner response" description="If the partner does not respond before the deadline, you can choose another partner." /> : null}
+              {["accepted_awaiting_quote", "negotiating"].includes(record?.status) && record?.waitingOn === "partner" ? <DeadlineCountdown dueAt={record?.quoteDueAt} title={record?.status === "negotiating" ? "Awaiting partner response" : "Awaiting partner's quote"} description={record?.status === "negotiating" ? "Your partner is reviewing the counter-offer before this response window ends." : "If the partner does not send a quote before the deadline, you can choose another partner."} /> : null}
+            </div>
           </section>
 
           {latestQuote ? (
             <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex flex-col gap-4 border-b border-sky-100 bg-[#EDF8FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-blue">Quote version {latestQuote.version}</p><h2 className="mt-1 text-2xl font-semibold">{selectedCompany}</h2><p className="mt-1 text-sm text-slate-500">Valid until {new Date(latestQuote.validUntil).toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" })}</p>{quoteStatusCopy[latestQuote.status] ? <span className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-medium ${quoteStatusCopy[latestQuote.status].className}`}>{quoteStatusCopy[latestQuote.status].label}</span> : null}</div>
-                <div className="w-full rounded-xl bg-primary-blue px-5 py-4 text-white sm:w-auto sm:min-w-48"><p className="text-xs text-white/70">{activePartnerOffer ? "Revised total" : "Total to pay"}</p><p className="mt-1 break-words text-2xl font-semibold">{displayedQuote.currency} {(displayedQuote.clientTotalAmount ?? displayedQuote.totalAmount ?? displayedQuote.amount).toLocaleString()}</p></div>
+                <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-blue">Quote version {latestQuote.version}</p><h2 className="mt-1 text-2xl font-semibold">{selectedCompany}</h2><p className="mt-1 text-sm text-slate-500">Valid until {new Date(latestQuote.validUntil).toLocaleDateString("en", { day: "2-digit", month: "short", year: "numeric" })}</p>{paymentConfirmed ? <span className="mt-2 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Quote paid</span> : quoteStatusCopy[latestQuote.status] ? <span className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-medium ${quoteStatusCopy[latestQuote.status].className}`}>{quoteStatusCopy[latestQuote.status].label}</span> : null}</div>
+                <div className="w-full rounded-xl bg-primary-blue px-5 py-4 text-white sm:w-auto sm:min-w-48"><p className="text-xs text-white/70">{paymentConfirmed ? "Quote amount paid" : activePartnerOffer ? "Revised total" : "Total to pay"}</p><p className="mt-1 break-words text-2xl font-semibold">{paymentConfirmed ? `${paidQuoteCurrency} ${paidQuoteAmount.toLocaleString()}` : `${displayedQuote.currency} ${(displayedQuote.clientTotalAmount ?? displayedQuote.totalAmount ?? displayedQuote.amount).toLocaleString()}`}</p></div>
               </div>
               <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
                 <div><h3 className="text-sm font-semibold">Fee breakdown</h3><div className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4 text-sm"><div className="flex justify-between py-3"><span className="text-slate-500">Professional service fee</span><span>{displayedQuote.currency} {(displayedQuote.serviceFee ?? displayedQuote.amount).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Government / embassy fee</span><span>{displayedQuote.currency} {(displayedQuote.governmentFee || 0).toLocaleString()}</span></div><div className="flex justify-between py-3"><span className="text-slate-500">Other charges</span><span>{displayedQuote.currency} {(displayedQuote.otherCharges || 0).toLocaleString()}</span></div>{displayedQuote.discount ? <div className="flex justify-between py-3 text-emerald-700"><span>Discount</span><span>− {displayedQuote.currency} {displayedQuote.discount.toLocaleString()}</span></div> : null}<div className="flex justify-between py-3"><span className="text-slate-500">Tax ({displayedQuote.taxRate || 0}%)</span><span>{displayedQuote.currency} {(displayedQuote.taxAmount || 0).toLocaleString()}</span></div>{displayedQuote.platformFeeAmount ? <div className="flex justify-between py-3"><span className="text-slate-500">WONO platform fee ({displayedQuote.platformFeePercent}%)</span><span>{displayedQuote.currency} {displayedQuote.platformFeeAmount.toLocaleString()}</span></div> : null}</div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Expected timeline</p><p className="mt-1 text-sm font-semibold">{displayedQuote.expectedTimeline}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-400">Payment terms</p><p className="mt-1 text-sm leading-5">{displayedQuote.paymentTerms || "Shared after approval"}</p></div></div></div>
@@ -699,10 +791,10 @@ const AiVisaSupportCase = () => {
                   <button type="button" disabled={payingQuote} onClick={() => void payQuote()} className="min-h-11 w-full shrink-0 rounded-full bg-emerald-600 px-6 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">{payingQuote ? "Redirecting..." : "Pay Now"}</button>
                 </div>
               ) : null}
-              {record?.status === "payment_confirmed" ? (
+              {["payment_confirmed", "in_progress", "completed"].includes(record?.status) ? (
                 <div className="flex flex-col gap-3 border-t border-emerald-100 bg-emerald-50 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm font-medium text-emerald-700">Payment received — complete the traveller forms below so your partner can begin document review.</p>
-                  {invoiceUrl ? <a href={invoiceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">View invoice <FiExternalLink aria-hidden="true" /></a> : null}
+                  {invoiceUrl ? <a href={invoiceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-100">View payment invoice <FiExternalLink aria-hidden="true" /></a> : <span className="text-xs text-emerald-700/70">The invoice link will appear here after Stripe finishes generating it.</span>}
                 </div>
               ) : null}
             </section>
@@ -744,7 +836,7 @@ const AiVisaSupportCase = () => {
             </section>
           ) : null}
 
-          {["payment_confirmed", "in_progress"].includes(record?.status) && !record?.visaApplications?.length ? (
+          {["payment_confirmed", "in_progress"].includes(record?.status) && !applicationSectionOpen ? (
             <section className="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:p-6">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary-blue"><FiFile size={20} aria-hidden="true" /></span><div><h2 className="text-xl font-semibold text-slate-950">Complete your Visa application details</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Add the passport and travel details for every traveller. Your partner will review them and confirm the final destination-specific documents before authority submission.</p></div></div>
@@ -753,34 +845,17 @@ const AiVisaSupportCase = () => {
             </section>
           ) : null}
 
-          {record?.visaApplications?.length ? (
+          {record?.visaApplications?.length && applicationSectionOpen ? (
             <div className="mt-6 space-y-5">
               <div><h2 className="text-2xl font-semibold text-slate-950">Visa applications</h2><p className="mt-1 text-sm text-slate-500">Complete and submit one application for each traveller.</p></div>
-              {record.visaApplications.map((application) => {
+              {record.visaApplications.map((application, applicationIndex) => {
+                const applicationDocuments = (record?.documentRequests || []).filter((document) => document.applicationRef ? document.applicationRef === application.applicationRef : applicationIndex === 0);
+                const documentsContent = applicationDocuments.length ? <div><div className="mb-3"><h3 className="text-base font-semibold text-slate-900">Documents requested by your partner</h3><p className="mt-1 text-sm leading-6 text-slate-500">Upload JPG, PNG, WEBP or PDF files up to 5 MB. You can replace or remove a draft before submitting it for partner review.</p></div><div className="overflow-hidden rounded-xl border border-slate-200">{applicationDocuments.map((document) => <DocumentRequestRow key={document._id} document={document} uploading={uploadingDocumentId === document._id} uploadProgress={documentUploadProgress[document._id]} submitting={submittingDocumentId === document._id} onUpload={uploadDocument} onSubmit={submitDocument} onRemove={removeDocument} />)}</div></div> : null;
                 const intakeSubmitted = application?.clientIntake?.status === "submitted";
-                if (intakeSubmitted) return <VisaClientIntakeSubmitted key={`${application.applicationRef}-${application.updatedAt || "submitted"}`} application={application} />;
-                return <VisaClientIntakeForm key={`${application.applicationRef}-${application.updatedAt || "draft"}`} application={application} saving={savingApplicationRef === application.applicationRef} submitting={submittingApplicationRef === application.applicationRef} onSave={(draft) => saveApplication(application.applicationRef, draft)} onSubmit={(draft) => submitApplication(application.applicationRef, draft)} />;
+                if (intakeSubmitted) return <VisaClientIntakeSubmitted key={`${application.applicationRef}-${application.updatedAt || "submitted"}`} application={application} documentsContent={documentsContent} />;
+                return <VisaClientIntakeForm key={application.applicationRef} application={application} saving={savingApplicationRef === application.applicationRef} submitting={submittingApplicationRef === application.applicationRef} onSave={(draft, notify = true) => saveApplication(application.applicationRef, draft, notify)} onSubmit={(draft) => submitApplication(application.applicationRef, draft)} />;
               })}
             </div>
-          ) : null}
-
-          {record?.documentRequests?.length ? (
-            <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="border-b border-sky-100 bg-[#EDF8FF] p-5 sm:p-6">
-                <h2 className="text-xl font-semibold">Documents requested</h2>
-                <p className="mt-1 text-sm text-slate-500">Upload each document securely. Your partner is notified as soon as a file is submitted.</p>
-              </div>
-              <div>
-                {record.documentRequests.map((document) => (
-                  <DocumentRequestRow
-                    key={document._id}
-                    document={document}
-                    uploading={uploadingDocumentId === document._id}
-                    onUpload={uploadDocument}
-                  />
-                ))}
-              </div>
-            </section>
           ) : null}
 
           {record?.status === "completed" ? (
@@ -794,14 +869,14 @@ const AiVisaSupportCase = () => {
               <div className="p-5 sm:p-6">
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Partner service rating">
                   {[1, 2, 3, 4, 5].map((rating) => (
-                    <button key={rating} type="button" role="radio" aria-checked={reviewRating === rating} aria-label={`${rating} star${rating === 1 ? "" : "s"}`} onClick={() => setReviewRating(rating)} className={`flex h-11 w-11 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue ${rating <= reviewRating ? "border-amber-300 bg-amber-50 text-amber-500" : "border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400"}`}><FiStar className={rating <= reviewRating ? "fill-current" : ""} size={20} aria-hidden="true" /></button>
+                    <button key={rating} type="button" role="radio" disabled={Boolean(record.serviceReview)} aria-checked={reviewRating === rating} aria-label={`${rating} star${rating === 1 ? "" : "s"}`} onClick={() => setReviewRating(rating)} className={`flex h-11 w-11 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:cursor-not-allowed ${rating <= reviewRating ? "border-amber-300 bg-amber-50 text-amber-500" : "border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400"}`}><FiStar className={rating <= reviewRating ? "fill-current" : ""} size={20} aria-hidden="true" /></button>
                   ))}
                 </div>
                 <label className="mt-5 block text-sm font-semibold text-slate-800" htmlFor="partner-service-review">Tell us about your experience</label>
-                <textarea id="partner-service-review" value={reviewText} onChange={(event) => setReviewText(event.target.value)} maxLength={1500} rows={4} placeholder="How clearly did the partner communicate, manage documents, and support your application?" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary-blue focus:ring-2 focus:ring-blue-100" />
+                <textarea id="partner-service-review" value={reviewText} disabled={Boolean(record.serviceReview)} onChange={(event) => setReviewText(event.target.value)} maxLength={1500} rows={4} placeholder="How clearly did the partner communicate, manage documents, and support your application?" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-base leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary-blue focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50" />
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-slate-500">{reviewText.length}/1500 characters{record.serviceReview ? " · You can update your review." : ""}</p>
-                  <button type="button" disabled={submittingReview || !reviewRating || reviewText.trim().length < 10} onClick={() => void submitReview()} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:cursor-not-allowed disabled:opacity-50">{submittingReview ? "Saving review..." : record.serviceReview ? "Update Review" : "Submit Review"}</button>
+                  <p className="text-xs text-slate-500">{reviewText.length}/1500 characters{record.serviceReview ? " · Submitted reviews cannot be changed." : ""}</p>
+                  {record.serviceReview ? <span className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 text-sm font-semibold text-emerald-700"><FiCheckCircle /> Review submitted</span> : <button type="button" disabled={submittingReview || !reviewRating || reviewText.trim().length < 10} onClick={() => void submitReview()} className="min-h-11 rounded-full bg-primary-blue px-6 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue disabled:cursor-not-allowed disabled:opacity-50">{submittingReview ? "Submitting review..." : "Submit Review"}</button>}
                 </div>
               </div>
             </section>
