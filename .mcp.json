@@ -4,7 +4,7 @@
       "type": "stdio",
       "command": "node",
       "args": [
-        "D:\\wono\\Nomads\\backend\\mcp\\visaRuleMcpServer.js"
+        "C:\\Pranav\\WoNo\\Nomads\\backend\\mcp\\visaRuleMcpServer.js"
       ]
     }
   }

@@ -60,6 +60,7 @@ import adminVerifyClickRoutes from "./routes/adminVerifyClickRoutes.js";
 import hostModuleCatalogRoutes from "./routes/hostModuleCatalogRoutes.js";
 import adminHostModuleCatalogRoutes from "./routes/adminHostModuleCatalogRoutes.js";
 import { verifyAdminApiKey } from "./middlewares/verifyAdminApiKey.js";
+import mcpRouter from "./mcp/mcpRouter.js";
 
 const app = express();
 config({ override: true });
@@ -110,6 +111,7 @@ app.use(
 );
 app.use("/api/host-modules", hostModuleCatalogRoutes);
 app.use("/api/admin/host-modules", verifyAdminApiKey, adminHostModuleCatalogRoutes);
+app.use("/mcp", mcpRouter);
 
 
 app.use("/api/news", newsRoutes);
