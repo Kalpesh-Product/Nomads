@@ -482,11 +482,12 @@ const AiListings = ({ forceListView = false }) => {
     refetchOnWindowFocus: false,
   });
   const { data: destinationRestaurantsData = [] } = useQuery({
-    queryKey: ["ai-restaurants-availability", destinationAvailability],
+    queryKey: ["ai-restaurants-availability", destinationAvailability, userId],
     queryFn: async () => {
       const response = await axios.get("/restaurants", {
         params: {
           destination: destinationAvailability,
+          userId,
         },
       });
 
@@ -495,13 +496,10 @@ const AiListings = ({ forceListView = false }) => {
     enabled: !!destinationAvailability,
     refetchOnWindowFocus: false,
   });
-  const activeDestinationRestaurantsData = useMemo(
-    () =>
-      destinationRestaurantsData.filter(
-        (restaurant) => restaurant.isActive === true,
-      ),
-    [destinationRestaurantsData],
-  );
+  // The backend already applies the visibility rule (isPublic:true for
+  // everyone, isActive:true alone for special-access users only) — no
+  // client-side isActive filtering on top of that.
+  const activeDestinationRestaurantsData = destinationRestaurantsData;
   const { data: destinationNewsData = [] } = useQuery({
     queryKey: ["ai-news-availability", destinationAvailability],
     queryFn: async () => {
@@ -1066,11 +1064,12 @@ const AiListings = ({ forceListView = false }) => {
   });
   const { data: restaurantsData = [], isPending: isRestaurantsLoading } =
     useQuery({
-      queryKey: ["ai-restaurants", eventDestination],
+      queryKey: ["ai-restaurants", eventDestination, userId],
       queryFn: async () => {
         const response = await axios.get("/restaurants", {
           params: {
             destination: eventDestination,
+            userId,
           },
         });
 
@@ -1150,7 +1149,6 @@ const AiListings = ({ forceListView = false }) => {
   const restaurants = useMemo(
     () =>
       restaurantsData
-        .filter((restaurant) => restaurant.isActive === true)
         .map((restaurant) => {
           const title =
             restaurant.restaurantName ||

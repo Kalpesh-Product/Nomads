@@ -658,11 +658,12 @@ const AiGlobalListingsList = () => {
     refetchOnWindowFocus: false,
   });
   const { data: restaurantsData } = useQuery({
-    queryKey: ["ai-restaurants", contentDestination],
+    queryKey: ["ai-restaurants", contentDestination, userId],
     queryFn: async () => {
       const response = await axios.get("/restaurants", {
         params: {
           destination: contentDestination,
+          userId,
         },
       });
 
@@ -745,7 +746,6 @@ const AiGlobalListingsList = () => {
   const popularLocationRestaurants = useMemo(
     () =>
       (Array.isArray(restaurantsData) ? restaurantsData : [])
-        .filter((restaurant) => restaurant.isActive === true)
         .map((restaurant) => {
           const title =
             restaurant.restaurantName ||

@@ -529,11 +529,12 @@ const AiGlobalListingsMap = () => {
     refetchOnWindowFocus: false,
   });
   const { data: destinationRestaurantsData = [] } = useQuery({
-    queryKey: ["ai-restaurants-availability", destinationAvailability],
+    queryKey: ["ai-restaurants-availability", destinationAvailability, userId],
     queryFn: async () => {
       const response = await axios.get("/restaurants", {
         params: {
           destination: destinationAvailability,
+          userId,
         },
       });
 
@@ -542,13 +543,10 @@ const AiGlobalListingsMap = () => {
     enabled: !!destinationAvailability,
     refetchOnWindowFocus: false,
   });
-  const activeDestinationRestaurants = useMemo(
-    () =>
-      destinationRestaurantsData.filter(
-        (restaurant) => restaurant.isActive === true,
-      ),
-    [destinationRestaurantsData],
-  );
+  // The backend already applies the visibility rule (isPublic:true for
+  // everyone, isActive:true alone for special-access users only) — no
+  // client-side isActive filtering on top of that.
+  const activeDestinationRestaurants = destinationRestaurantsData;
   const { data: destinationNewsData = [] } = useQuery({
     queryKey: ["ai-news-availability", destinationAvailability],
     queryFn: async () => {
