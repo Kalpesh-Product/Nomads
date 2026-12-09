@@ -78,6 +78,10 @@ const userSchema = new mongoose.Schema(
     favoriteNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
     favoritePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
     favoriteEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
+    likeBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
+    likeNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
+    likePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
+    likeEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
     isBlogger: {
       type: Boolean,
       default: false,

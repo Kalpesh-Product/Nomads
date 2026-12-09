@@ -17,6 +17,7 @@ import {
   HiOutlineViewGrid,
   HiOutlineCog,
   HiOutlineHeart,
+  HiOutlineBookmark,
   HiOutlineUserCircle,
   HiOutlineKey,
   HiOutlineLink,
@@ -126,7 +127,8 @@ const loggedOutPrompt = {
 
 const profileItems = [
   { label: "userFullName", icon: HiOutlineUserCircle, tab: "profile" },
-  { label: "Favorites", icon: HiOutlineHeart, tab: "favorites" },
+  { label: "Saved", icon: HiOutlineBookmark, tab: "favorites" },
+  { label: "Liked", icon: HiOutlineHeart, tab: "liked" },
   { label: "Reviews", icon: MdRateReview, tab: "reviews" },
   { label: "Change Password", icon: HiOutlineKey, tab: "password" },
 ];

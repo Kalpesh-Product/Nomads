@@ -50,6 +50,7 @@ import restaurantPocRoutes from "./routes/restaurantPocRoutes.js";
 import eventReviewRoutes from "./routes/eventReviewRoutes.js";
 import placeReviewRoutes from "./routes/placeReviewRoutes.js";
 import contentCommentRoutes from "./routes/contentCommentRoutes.js";
+import contentShareRoutes from "./routes/contentShareRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
 import leadsRoutes from "./routes/leadsRoutes.js";
 import specialAccessRoutes from "./routes/specialAccessRoutes.js";
@@ -126,6 +127,7 @@ app.use("/api/restaurant-pocs", restaurantPocRoutes);
 app.use("/api/event-reviews", eventReviewRoutes);
 app.use("/api/place-reviews", placeReviewRoutes);
 app.use("/api/content-comments", contentCommentRoutes);
+app.use("/api/content-shares", contentShareRoutes);
 
 app.all("/*splat", (req, res) => {
   if (req.accepts("html")) {

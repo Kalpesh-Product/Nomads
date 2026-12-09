@@ -12,6 +12,8 @@ import useLogout from "../hooks/useLogout";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Favorites from "./Favorites";
+import ContentLikes from "../components/ContentLikes";
+import Container from "../components/Container";
 import Reviews from "./Reviews";
 import { CircularProgress } from "@mui/material";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
@@ -121,7 +123,7 @@ const AiProfile = () => {
 
   const initialTab = searchParams.get("tab") || "profile";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const seoTab = ["profile", "favorites", "reviews", "password"].includes(
+  const seoTab = ["profile", "favorites", "liked", "reviews", "password"].includes(
     activeTab,
   )
     ? activeTab
@@ -706,6 +708,13 @@ const AiProfile = () => {
           useAiListingsRoute
           showRemoveFavoriteIcons
         />
+      )}
+      {activeTab === "liked" && (
+        <Container padding={false}>
+          <div className="min-h-screen rounded-xl bg-white p-6">
+            <ContentLikes />
+          </div>
+        </Container>
       )}
       {activeTab === "reviews" && <Reviews />}
     </div>

@@ -911,7 +911,22 @@ export const getCompaniesData = async (req, res, next) => {
     }));
 
     // -----------------------------
-    // 6. User likes (unchanged logic)
+    // 6. Like counts (one aggregate for every listing on this page)
+    // -----------------------------
+    const companyIds = companyData.map((c) => c._id);
+    const likeCounts = await NomadUser.aggregate([
+      { $unwind: "$likes" },
+      { $match: { likes: { $in: companyIds } } },
+      { $group: { _id: "$likes", count: { $sum: 1 } } },
+    ]);
+    const likeCountMap = new Map(likeCounts.map((row) => [row._id.toString(), row.count]));
+    companyData = companyData.map((d) => ({
+      ...d,
+      likeCount: likeCountMap.get(d._id.toString()) || 0,
+    }));
+
+    // -----------------------------
+    // 7. User likes (unchanged logic)
     // -----------------------------
 
     if (!companyData) {
@@ -923,13 +938,15 @@ export const getCompaniesData = async (req, res, next) => {
         return res.status(400).json({ message: "Invalid user id provided" });
       }
 
-      const user = await NomadUser.findById(userId).lean().select("likes");
+      const user = await NomadUser.findById(userId).lean().select("likes saves");
 
       const likedSet = new Set((user?.likes || []).map((id) => id.toString()));
+      const savedSet = new Set((user?.saves || []).map((id) => id.toString()));
 
       companyData = companyData.map((d) => ({
         ...d,
         isLiked: likedSet.has(d._id.toString()),
+        isSaved: savedSet.has(d._id.toString()),
       }));
     }
 
@@ -1063,15 +1080,29 @@ export const getCompaniesDataNomads = async (req, res, next) => {
       ...computeEffectiveVerification(c),
     }));
 
+    const nomadsCompanyIds = companyData.map((c) => c._id);
+    const nomadsLikeCounts = await NomadUser.aggregate([
+      { $unwind: "$likes" },
+      { $match: { likes: { $in: nomadsCompanyIds } } },
+      { $group: { _id: "$likes", count: { $sum: 1 } } },
+    ]);
+    const nomadsLikeCountMap = new Map(nomadsLikeCounts.map((row) => [row._id.toString(), row.count]));
+    companyData = companyData.map((c) => ({
+      ...c,
+      likeCount: nomadsLikeCountMap.get(c._id.toString()) || 0,
+    }));
+
     // Add likes
     if (userId && mongoose.Types.ObjectId.isValid(userId)) {
-      const user = await NomadUser.findById(userId).lean().select("likes");
+      const user = await NomadUser.findById(userId).lean().select("likes saves");
 
       const likedSet = new Set((user?.likes || []).map((id) => id.toString()));
+      const savedSet = new Set((user?.saves || []).map((id) => id.toString()));
 
       companyData = companyData.map((c) => ({
         ...c,
         isLiked: likedSet.has(c._id.toString()),
+        isSaved: savedSet.has(c._id.toString()),
       }));
     }
 
@@ -1358,6 +1389,8 @@ export const getCompanyData = async (req, res, next) => {
     }
 
     let companyData = { ...company, ...computeEffectiveVerification(company) };
+    companyData.likeCount = await NomadUser.countDocuments({ likes: company._id });
+    companyData.saveCount = await NomadUser.countDocuments({ saves: company._id });
 
     if (userId) {
       if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -1369,8 +1402,11 @@ export const getCompanyData = async (req, res, next) => {
       const isLiked = user.likes.some(
         (like) => like.toString() === companyData._id.toString(),
       );
+      const isSaved = user.saves.some(
+        (saved) => saved.toString() === companyData._id.toString(),
+      );
 
-      companyData = { ...companyData, isLiked };
+      companyData = { ...companyData, isLiked, isSaved };
     }
 
     // Use the actual ObjectId of the found company

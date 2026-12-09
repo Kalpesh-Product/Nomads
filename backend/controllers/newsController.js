@@ -129,7 +129,11 @@ export const getNews = async (req, res, next) => {
       };
     }
 
-    const news = await News.find(query).sort({ date: -1 });
+    const news = await News.aggregate([
+      { $match: query },
+      { $addFields: { engagementScore: { $add: [{ $ifNull: ["$likeCount", 0] }, { $ifNull: ["$shareCount", 0] }] } } },
+      { $sort: { engagementScore: -1, date: -1 } },
+    ]);
 
     return res.status(200).json(news);
   } catch (error) {

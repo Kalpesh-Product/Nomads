@@ -3,11 +3,19 @@ import { FiShare2 } from "react-icons/fi";
 import { FaFacebookF, FaLinkedinIn, FaTwitter, FaWhatsapp } from "react-icons/fa";
 import DetailIconButton from "./DetailIconButton";
 import TransparentModal from "./TransparentModal";
+import axios from "../utils/axios";
 
-export default function ContentShareButton({ title, url, kind }) {
+export default function ContentShareButton({ title, url, kind, contentId, onShared }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+
+  const recordShare = () => {
+    if (!contentId) return;
+    axios.post(`/content-shares/${kind}/${contentId}`)
+      .then(({ data }) => onShared?.(data.shareCount))
+      .catch(() => {});
+  };
   const shareTitle = `View ${title} on Nomads by WONO`;
   const platforms = [
     { label: "WhatsApp", icon: FaWhatsapp, color: "text-[#25D366]", href: `https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${url}`)}` },
@@ -21,6 +29,7 @@ export default function ContentShareButton({ title, url, kind }) {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setError("");
+      recordShare();
     } catch {
       setError("Select the link above to copy it manually.");
     }
@@ -44,7 +53,7 @@ export default function ContentShareButton({ title, url, kind }) {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {platforms.map(({ label, icon: Icon, color, href }) => (
-              <a key={label} href={href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex flex-col items-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50">
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" onClick={() => { setOpen(false); recordShare(); }} className="flex flex-col items-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">{createElement(Icon, { className: color, size: 18 })}</span>
                 <span>{label}</span>
               </a>

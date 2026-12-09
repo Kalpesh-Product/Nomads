@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AiFillHeart } from "react-icons/ai";
+import { BsBookmarkFill } from "react-icons/bs";
 import { IoClose } from "react-icons/io5";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
 import Container from "../components/Container";
 import ListingCard from "../components/ListingCard";
-import ContentFavorites from "../components/ContentFavorites";
+import ContentSaves from "../components/ContentSaves";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert } from "../utils/alerts";
@@ -28,16 +29,16 @@ const Favorites = ({
   const [showAllDestinations, setShowAllDestinations] = useState(false);
 
   const {
-    data: likedListings = [],
+    data: savedListings = [],
     isLoading,
     isError,
     error,
     refetch,
   } = useQuery({
-    queryKey: ["userLikes", userId],
+    queryKey: ["userSaves", userId],
     queryFn: async () => {
       if (!userId) return [];
-      const res = await axiosPrivate.get(`/user/likes/${userId}`);
+      const res = await axiosPrivate.get(`/user/saves/${userId}`);
       return Array.isArray(res.data) ? res.data : [];
     },
     enabled: !!userId,
@@ -160,8 +161,8 @@ const Favorites = ({
   );
 
   const visibleListings = showAllListings
-    ? likedListings
-    : likedListings.slice(0, INITIAL_PREVIEW_COUNT);
+    ? savedListings
+    : savedListings.slice(0, INITIAL_PREVIEW_COUNT);
   const visibleDestinations = showAllDestinations
     ? favoriteDestinationCards
     : favoriteDestinationCards.slice(0, INITIAL_PREVIEW_COUNT);
@@ -170,7 +171,7 @@ const Favorites = ({
     return (
       <Container padding={false}>
         <div className="min-h-screen py-8 text-center text-red-500">
-          {error?.response?.data?.message || "Failed to load favorites."}
+          {error?.response?.data?.message || "Failed to load saved items."}
         </div>
       </Container>
     );
@@ -306,8 +307,8 @@ const Favorites = ({
 
         <div>
           <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
-            <span>Favorite Listings</span>
-            <AiFillHeart className="text-[#ff5757]" size={24} />
+            <span>Saved Listings</span>
+            <BsBookmarkFill className="text-primary-blue" size={20} />
           </h2>
 
           {isLoading ? (
@@ -317,7 +318,7 @@ const Favorites = ({
               {visibleListings.map((item) => (
                 <ListingCard
                   key={item._id}
-                  item={{ ...item, isLiked: true }}
+                  item={{ ...item, isSaved: true }}
                   showVertical
                   showRemoveFavoriteIcon={showRemoveFavoriteIcons}
                   handleNavigation={() =>
@@ -338,11 +339,11 @@ const Favorites = ({
             </div>
           ) : (
             <div className="rounded-lg border border-dotted p-6 text-center text-gray-500">
-              You haven't liked any listings yet.
+              You haven't saved any listings yet.
             </div>
           )}
 
-          {likedListings.length > INITIAL_PREVIEW_COUNT && (
+          {savedListings.length > INITIAL_PREVIEW_COUNT && (
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
@@ -354,7 +355,7 @@ const Favorites = ({
             </div>
           )}
         </div>
-        <ContentFavorites showRemoveFavoriteIcons={showRemoveFavoriteIcons} />
+        <ContentSaves showRemoveFavoriteIcons={showRemoveFavoriteIcons} />
       </div>
     </Container>
   );

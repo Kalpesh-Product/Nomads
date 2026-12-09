@@ -30,6 +30,7 @@ import MuiModal from "../components/Modal";
 import Map from "../components/Map";
 import LeafWrapper from "../components/LeafWrapper";
 import { IoIosHeart, IoIosHeartEmpty } from "react-icons/io";
+import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
 import DetailIconButton from "../components/DetailIconButton";
 import { FiShare2 } from "react-icons/fi";
 import { ArrowLeft, Globe } from "lucide-react";
@@ -1022,13 +1023,19 @@ const AiProduct = () => {
   };
 
   const [heartClicked, setHeartClicked] = useState(null);
+  const [savedClicked, setSavedClicked] = useState(null);
+  const [isLikePopping, setIsLikePopping] = useState(false);
+  const [isSavePopping, setIsSavePopping] = useState(false);
 
   useEffect(() => {
     if (!companyDetails) return;
     if (heartClicked === null) {
       setHeartClicked(companyDetails?.isLiked || false);
     }
-  }, [companyDetails, heartClicked]);
+    if (savedClicked === null) {
+      setSavedClicked(companyDetails?.isSaved || false);
+    }
+  }, [companyDetails, heartClicked, savedClicked]);
 
   const { mutate: toggleLike } = useMutation({
     mutationFn: async (isLikedNow) => {
@@ -1039,8 +1046,26 @@ const AiProduct = () => {
       });
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries(["userLikes"]);
+      queryClient.invalidateQueries(["globallistings"]);
+    },
+    onError: (error) => {
+      showErrorAlert(error.response?.data?.message || "Something went wrong");
+    },
+  });
+
+  const { mutate: toggleSave } = useMutation({
+    mutationFn: async (isSavedNow) => {
+      const response = await axiosPrivate.patch(`/user/save`, {
+        listingId: companyDetails?._id,
+        userId,
+        isSaved: isSavedNow,
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(["userSaves"]);
       queryClient.invalidateQueries(["globallistings"]);
     },
     onError: (error) => {
@@ -1349,16 +1374,12 @@ const AiProduct = () => {
                     </div>
 
                     {companyDetails?.websiteTemplateLink && (
-                      <div>
-                        <a
-                          href={companyDetails?.websiteTemplateLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-small underline text-primary-blue"
-                        >
-                          View Website
-                        </a>
-                      </div>
+                      <DetailIconButton
+                        aria-label="Visit website"
+                        onClick={() => window.open(companyDetails.websiteTemplateLink, "_blank", "noopener,noreferrer")}
+                      >
+                        <Globe size={22} className="text-primary-blue" />
+                      </DetailIconButton>
                     )}
 
                     <DetailIconButton
@@ -1370,15 +1391,47 @@ const AiProduct = () => {
                           return;
                         }
                         const newLiked = !heartClicked;
+                        if (newLiked) setIsLikePopping(true);
                         setHeartClicked(newLiked);
                         toggleLike(newLiked);
                       }}
                     >
-                      {heartClicked ? (
-                        <IoIosHeart className="text-[#ff5757]" size={22} />
-                      ) : (
-                        <IoIosHeartEmpty size={22} />
-                      )}
+                      <span
+                        className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
+                        onAnimationEnd={() => setIsLikePopping(false)}
+                      >
+                        {heartClicked ? (
+                          <IoIosHeart className="text-[#ff5757]" size={22} />
+                        ) : (
+                          <IoIosHeartEmpty size={22} />
+                        )}
+                      </span>
+                    </DetailIconButton>
+
+                    <DetailIconButton
+                      aria-label={savedClicked ? "Remove from saved" : "Save"}
+                      aria-pressed={!!savedClicked}
+                      onClick={() => {
+                        if (!userId) {
+                          navigate("/login");
+                          return;
+                        }
+                        const newSaved = !savedClicked;
+                        if (newSaved) setIsSavePopping(true);
+                        setSavedClicked(newSaved);
+                        toggleSave(newSaved);
+                      }}
+                    >
+                      <span
+                        className={isSavePopping ? "like-pop inline-flex" : "inline-flex"}
+                        onAnimationEnd={() => setIsSavePopping(false)}
+                      >
+                        {savedClicked ? (
+                          <BsBookmarkFill className="text-primary-blue" size={20} />
+                        ) : (
+                          <BsBookmark size={20} />
+                        )}
+                      </span>
                     </DetailIconButton>
                   </div>
                 </div>
@@ -2369,15 +2422,47 @@ const AiProduct = () => {
                           return;
                         }
                         const newLiked = !heartClicked;
+                        if (newLiked) setIsLikePopping(true);
                         setHeartClicked(newLiked);
                         toggleLike(newLiked);
                       }}
                     >
-                      {heartClicked ? (
-                        <IoIosHeart className="text-[#ff5757]" size={22} />
-                      ) : (
-                        <IoIosHeartEmpty size={22} />
-                      )}
+                      <span
+                        className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
+                        onAnimationEnd={() => setIsLikePopping(false)}
+                      >
+                        {heartClicked ? (
+                          <IoIosHeart className="text-[#ff5757]" size={22} />
+                        ) : (
+                          <IoIosHeartEmpty size={22} />
+                        )}
+                      </span>
+                    </DetailIconButton>
+
+                    <DetailIconButton
+                      aria-label={savedClicked ? "Remove from saved" : "Save"}
+                      aria-pressed={!!savedClicked}
+                      onClick={() => {
+                        if (!userId) {
+                          navigate("/login");
+                          return;
+                        }
+                        const newSaved = !savedClicked;
+                        if (newSaved) setIsSavePopping(true);
+                        setSavedClicked(newSaved);
+                        toggleSave(newSaved);
+                      }}
+                    >
+                      <span
+                        className={isSavePopping ? "like-pop inline-flex" : "inline-flex"}
+                        onAnimationEnd={() => setIsSavePopping(false)}
+                      >
+                        {savedClicked ? (
+                          <BsBookmarkFill className="text-primary-blue" size={20} />
+                        ) : (
+                          <BsBookmark size={20} />
+                        )}
+                      </span>
                     </DetailIconButton>
                   </div>
                 </div>

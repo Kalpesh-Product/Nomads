@@ -1,5 +1,10 @@
-import { AiFillStar } from "react-icons/ai";
-import ContentFavoriteButton from "./ContentFavoriteButton";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AiFillHeart, AiFillStar } from "react-icons/ai";
+import ContentSaveButton from "./ContentSaveButton";
+import ContentLikeButton from "./ContentLikeButton";
+import useContentLikes from "../hooks/useContentLikes";
+import formatCount from "../utils/formatCount";
 
 const DEFAULT_HIGHLIGHT_IMAGE = "/images/goa-image.jpg";
 
@@ -51,6 +56,40 @@ const getHighlightImage = (image) => {
 
 export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = false }) => {
   const imageSrc = getHighlightImage(item.image);
+  const navigate = useNavigate();
+  const isLikeable = ["blog", "news", "place", "event"].includes(kind) && Boolean(item._id);
+  const { likes, userId, mutation: likeMutation } = useContentLikes(isLikeable);
+  const isLiked = isLikeable && likes.some((like) => like.kind === kind && like.item._id === item._id);
+  const [likeCount, setLikeCount] = useState(item.likeCount || 0);
+  const [showLikeBurst, setShowLikeBurst] = useState(false);
+  const tapTimerRef = useRef(null);
+  useEffect(() => {
+    setLikeCount(item.likeCount || 0);
+  }, [item._id, item.likeCount]);
+
+  const handleImageClick = (event) => {
+    event.stopPropagation();
+    if (tapTimerRef.current) {
+      clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+      if (isLikeable) {
+        if (!userId) return navigate("/login");
+        if (!isLiked) {
+          likeMutation.mutate(
+            { kind, item, isLiked: true },
+            { onSuccess: (data) => setLikeCount(data.likeCount) },
+          );
+        }
+        setShowLikeBurst(true);
+        setTimeout(() => setShowLikeBurst(false), 900);
+      }
+    } else {
+      tapTimerRef.current = setTimeout(() => {
+        tapTimerRef.current = null;
+        onClick(item);
+      }, 250);
+    }
+  };
 
   return (
     <div
@@ -65,7 +104,7 @@ export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = fa
       onClick={() => onClick(item)}
       className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-white text-left transition-transform hover:scale-[1.01]"
     >
-      <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-gray-100">
+      <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-gray-100" onClick={handleImageClick}>
         <img
           src={imageSrc}
           alt={item.title}
@@ -76,19 +115,36 @@ export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = fa
             event.currentTarget.src = DEFAULT_HIGHLIGHT_IMAGE;
           }}
         />
+        {showLikeBurst && (
+          <AiFillHeart
+            className="like-burst pointer-events-none absolute inset-0 m-auto text-white drop-shadow-lg"
+            size={72}
+          />
+        )}
         {["blog", "news", "place", "event"].includes(kind) && item._id && (
-          <ContentFavoriteButton item={item} kind={kind} showRemoveFavoriteIcon={showRemoveFavoriteIcon} />
+          <>
+            <ContentSaveButton item={item} kind={kind} showRemoveFavoriteIcon={showRemoveFavoriteIcon} />
+            <ContentLikeButton item={item} kind={kind} onLiked={setLikeCount} />
+          </>
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1 px-4">
-        <p
-          className={`text-xs font-semibold md:text-sm ${
-            kind === "blog" || kind === "news" ? "line-clamp-1" : "truncate"
-          }`}
-          title={item.title}
-        >
-          {item.title}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p
+            className={`min-w-0 text-xs font-semibold md:text-sm ${
+              kind === "blog" || kind === "news" ? "line-clamp-1" : "truncate"
+            }`}
+            title={item.title}
+          >
+            {item.title}
+          </p>
+          {["blog", "news", "place", "event"].includes(kind) && (
+            <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-gray-500">
+              <AiFillHeart className="text-[#ff5757]" size={14} />
+              {formatCount(likeCount)}
+            </span>
+          )}
+        </div>
         {(item.location || item.meta) && (
           <div className="flex items-center justify-between gap-2 text-xs font-medium text-gray-600 md:text-sm">
             <span className="truncate">{item.location}</span>

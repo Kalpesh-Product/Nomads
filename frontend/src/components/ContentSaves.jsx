@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { AiFillHeart } from "react-icons/ai";
+import { BsBookmarkFill } from "react-icons/bs";
 import { useNavigate } from "react-router-dom";
-import useContentFavorites from "../hooks/useContentFavorites";
+import useContentSaves from "../hooks/useContentSaves";
 import { HighlightCard } from "./AiDestinationHighlightSection";
 
 const labels = { blog: "Blogs", news: "News", place: "Places", event: "Events" };
 
-const toFavoriteHighlight = (item, kind) => ({
+const toSavedHighlight = (item, kind) => ({
   ...item,
   id: item._id,
   title: item.mainTitle || item.eventName || item.placeName || item.title,
@@ -20,11 +20,11 @@ const toFavoriteHighlight = (item, kind) => ({
   description: item.mainContent || item.shortDescription || item.description,
 });
 
-export default function ContentFavorites({ showRemoveFavoriteIcons }) {
-  const { favorites, isLoading, isError, refetch } = useContentFavorites();
+export default function ContentSaves({ showRemoveFavoriteIcons }) {
+  const { saves, isLoading, isError, refetch } = useContentSaves();
   const [expanded, setExpanded] = useState({});
   const navigate = useNavigate();
-  const openFavorite = (item, kind) => {
+  const openSaved = (item, kind) => {
     const selectedStateLabel = item.destination || "Destination";
     if (kind === "event" || kind === "place") {
       navigate(`/${kind === "event" ? "events" : "places"}/${item._id}`, {
@@ -36,32 +36,32 @@ export default function ContentFavorites({ showRemoveFavoriteIcons }) {
       });
     }
   };
-  if (isLoading) return <div className="mt-10 text-center text-gray-500">Loading favorites...</div>;
+  if (isLoading) return <div className="mt-10 text-center text-gray-500">Loading saved items...</div>;
   if (isError) return (
     <div className="mt-10 text-center text-red-500">
-      Could not load favorite blogs, news, places and events.
+      Could not load saved blogs, news, places and events.
       <button type="button" className="ml-2 underline" onClick={() => refetch()}>Retry</button>
     </div>
   );
   return Object.entries(labels).map(([kind, label]) => {
-    const items = favorites.filter((favorite) => favorite.kind === kind);
+    const items = saves.filter((saved) => saved.kind === kind);
     return (
       <div key={kind}>
         <hr className="my-10 border-gray-200" />
         <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
-          <span>Favorite {label}</span>
-          <AiFillHeart className="text-[#ff5757]" size={24} />
+          <span>Saved {label}</span>
+          <BsBookmarkFill className="text-primary-blue" size={20} />
         </h2>
         {items.length ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
             {(expanded[kind] ? items : items.slice(0, 5)).map(({ item }) => (
-              <HighlightCard key={item._id} item={toFavoriteHighlight(item, kind)} kind={kind}
-                onClick={(card) => openFavorite(card, kind)} showRemoveFavoriteIcon={showRemoveFavoriteIcons} />
+              <HighlightCard key={item._id} item={toSavedHighlight(item, kind)} kind={kind}
+                onClick={(card) => openSaved(card, kind)} showRemoveFavoriteIcon={showRemoveFavoriteIcons} />
             ))}
           </div>
         ) : (
           <div className="rounded-lg border border-dotted p-6 text-center text-gray-500">
-            You haven't liked any {label.toLowerCase()} yet.
+            You haven't saved any {label.toLowerCase()} yet.
           </div>
         )}
         {items.length > 5 && (

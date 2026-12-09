@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { getContentFavorites, updateContentFavorite, getContributionFavoriteCounts } from "../controllers/contentFavoriteControllers.js";
+import {
+  getContentFavorites, updateContentFavorite, getContributionFavoriteCounts, getContributorRank,
+  getContentLikes, updateContentLike,
+} from "../controllers/contentFavoriteControllers.js";
 
 import {
   changePassword,
@@ -21,7 +24,10 @@ import {
 const router = Router();
 router.get("/content-favorites", getContentFavorites);
 router.get("/content-favorites/counts", getContributionFavoriteCounts);
+router.get("/content-favorites/rank", getContributorRank);
 router.patch("/content-favorites", updateContentFavorite);
+router.get("/content-likes", getContentLikes);
+router.patch("/content-likes", updateContentLike);
 
 router.get("/", getUsers);
 router.patch("/profile/:userId", updateProfile);
@@ -32,6 +38,9 @@ router.get("/favorite-destination/:userId", getUserFavoriteDestinations);
 router.patch("/like", likeListings);
 router.get("/likes/:userId", getUserLikes);
 router.get("/likes", getLikes);
+router.patch("/save", saveListings);
+router.get("/saves/:userId", getUserSaves);
+router.get("/saves", getSaves);
 router.post("/destination-view", trackDestinationView);
 router.post("/listing-view", trackListingView);
 

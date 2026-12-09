@@ -281,8 +281,11 @@ export const saveListings = async (req, res, next) => {
       return res.status(400).json({ message: "Failed to update saves" });
     }
 
+    const saveCount = await NomadUser.countDocuments({ saves: listingId });
+
     return res.status(200).json({
       message: isSaved ? "You saved" : "You unsaved",
+      saveCount,
     });
   } catch (error) {
     next(error);
@@ -299,15 +302,31 @@ export const getUserSaves = async (req, res) => {
 
     const user = await NomadUser.findById(userId)
       .populate({ path: "saves" })
+      .select("saves likes")
       .lean();
 
     if (!user || !user.saves?.length) {
       return res.status(200).json([]);
     }
 
-    return res.status(200).json(user.saves);
+    const companyIds = user.saves.map((company) => company._id);
+    const likeCounts = await NomadUser.aggregate([
+      { $unwind: "$likes" },
+      { $match: { likes: { $in: companyIds } } },
+      { $group: { _id: "$likes", count: { $sum: 1 } } },
+    ]);
+    const likeCountMap = new Map(likeCounts.map((row) => [row._id.toString(), row.count]));
+    const likedSet = new Set((user.likes || []).map((id) => id.toString()));
+
+    return res.status(200).json(
+      user.saves.map((company) => ({
+        ...company,
+        likeCount: likeCountMap.get(company._id.toString()) || 0,
+        isLiked: likedSet.has(company._id.toString()),
+      })),
+    );
   } catch (error) {
-    console.error("[getLikes] error:", error);
+    console.error("[getSaves] error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -339,14 +358,30 @@ export const getUserLikes = async (req, res) => {
 
     const user = await NomadUser.findById(userId)
       .populate({ path: "likes" })
+      .select("likes saves")
       .lean();
 
     if (!user || !user.likes?.length) {
       return res.status(200).json([]);
     }
 
+    const companyIds = user.likes.map((company) => company._id);
+    const likeCounts = await NomadUser.aggregate([
+      { $unwind: "$likes" },
+      { $match: { likes: { $in: companyIds } } },
+      { $group: { _id: "$likes", count: { $sum: 1 } } },
+    ]);
+    const likeCountMap = new Map(likeCounts.map((row) => [row._id.toString(), row.count]));
+    const savedSet = new Set((user.saves || []).map((id) => id.toString()));
+
     // ✅ Return a flat array of liked companies
-    return res.status(200).json(user.likes);
+    return res.status(200).json(
+      user.likes.map((company) => ({
+        ...company,
+        likeCount: likeCountMap.get(company._id.toString()) || 0,
+        isSaved: savedSet.has(company._id.toString()),
+      })),
+    );
   } catch (error) {
     console.error("[getLikes] error:", error);
     return res.status(500).json({ message: "Internal server error" });
@@ -485,9 +520,12 @@ export const likeListings = async (req, res, next) => {
       return res.status(400).json({ message: "Failed to update likes" });
     }
 
+    const likeCount = await NomadUser.countDocuments({ likes: listingId });
+
     return res.status(200).json({
       message: isLiked ? "You liked" : "You unliked",
       likes: updatedUser.likes,
+      likeCount,
     });
   } catch (error) {
     next(error);
