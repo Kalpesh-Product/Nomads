@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import NomadUser from "../models/NomadUser.js";
-import StateWiseWeight from "../models/StateWiseWeight.js";
+import StateWiseWeightV2 from "../models/StateWiseWeightV2.js";
 import NomadDestinationView from "../models/NomadDestinationView.js";
 import NomadListingView from "../models/NomadListingView.js";
 import bcrypt from "bcrypt";
@@ -414,7 +414,7 @@ export const favoriteDestinations = async (req, res, next) => {
       return res.status(400).json({ message: "Missing or invalid fields" });
     }
 
-    const destinationExists = await StateWiseWeight.exists({
+    const destinationExists = await StateWiseWeightV2.exists({
       _id: destinationId,
     });
 

@@ -71,7 +71,7 @@ const userSchema = new mongoose.Schema(
     favoriteDestination: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "StateWiseWeight",
+        ref: "StateWiseWeightV2",
       },
     ],
     favoriteBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
