@@ -25,7 +25,9 @@ const ListingCard = ({
   showVertical = true,
   imageOverlayLabel,
   showRemoveFavoriteIcon = false,
+  removeFavoriteType = "save",
 }) => {
+  const isLikeRemoveMode = removeFavoriteType === "like";
   const navigate = useNavigate();
   const [favorites, setFavorites] = useState([]);
   // Track initial liked state per card
@@ -90,6 +92,22 @@ const ListingCard = ({
     const isCurrentlyLiked = favorites.includes(id) || isInitiallyLiked;
     const newLikedState = !isCurrentlyLiked; // what we’re switching to
 
+    if (showRemoveFavoriteIcon && isLikeRemoveMode && isCurrentlyLiked) {
+      const result = await Swal.fire({
+        title: "Remove from liked?",
+        text: "Are you sure you want to remove this liked listing?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, remove it",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#111827",
+      });
+
+      if (!result.isConfirmed) {
+        return;
+      }
+    }
+
     // Optimistically update UI
     if (newLikedState) {
       setIsLikePopping(true);
@@ -131,7 +149,7 @@ const ListingCard = ({
     const isCurrentlySaved = saves.includes(id) || isInitiallySaved;
     const newSavedState = !isCurrentlySaved;
 
-    if (showRemoveFavoriteIcon && isCurrentlySaved) {
+    if (showRemoveFavoriteIcon && !isLikeRemoveMode && isCurrentlySaved) {
       const result = await Swal.fire({
         title: "Remove from saved?",
         text: "Are you sure you want to remove this saved listing?",
@@ -266,10 +284,20 @@ const ListingCard = ({
         <button
           type="button"
           className="absolute left-2 top-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center p-0"
-          aria-label={showRemoveFavoriteIcon ? "Remove from saved" : "Toggle saved"}
+          aria-label={
+            showRemoveFavoriteIcon
+              ? isLikeRemoveMode
+                ? "Remove from liked"
+                : "Remove from saved"
+              : "Toggle saved"
+          }
           onClick={(e) => {
             e.stopPropagation();
-            toggleSaved(item._id);
+            if (isLikeRemoveMode) {
+              toggleFavorite(item._id);
+            } else {
+              toggleSaved(item._id);
+            }
           }}
         >
           {showRemoveFavoriteIcon ? (
@@ -295,22 +323,42 @@ const ListingCard = ({
             <button
               type="button"
               className="cursor-pointer pointer-events-auto"
-              aria-label="Toggle favorite"
+              aria-label={isLikeRemoveMode ? "Toggle saved" : "Toggle favorite"}
               onClick={(e) => {
-                e.stopPropagation(); // ✅ stop navigation only for heart
-                toggleFavorite(item._id);
+                e.stopPropagation(); // stop navigation only for the icon
+                if (isLikeRemoveMode) {
+                  toggleSaved(item._id);
+                } else {
+                  toggleFavorite(item._id);
+                }
               }}
             >
-              <span
-                className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
-                onAnimationEnd={() => setIsLikePopping(false)}
-              >
-                {favorites.includes(item._id) || isInitiallyLiked ? (
-                  <AiFillHeart className="text-[#ff5757]" size={22} />
-                ) : (
-                  <AiTwotoneHeart className="text-white" size={22} />
-                )}
-              </span>
+              {isLikeRemoveMode ? (
+                <span
+                  className={isSavePopping ? "like-pop relative block h-[20px] w-[21px]" : "relative block h-[20px] w-[21px]"}
+                  onAnimationEnd={() => setIsSavePopping(false)}
+                >
+                  {saves.includes(item._id) || isInitiallySaved ? (
+                    <BsBookmarkFill className="absolute inset-0 text-primary-blue" size={18} />
+                  ) : (
+                    <>
+                      <BsBookmarkFill className="absolute inset-0 text-[#E6E6E6]" size={18} />
+                      <BsBookmark className="absolute inset-0 text-[#000]" size={18} />
+                    </>
+                  )}
+                </span>
+              ) : (
+                <span
+                  className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
+                  onAnimationEnd={() => setIsLikePopping(false)}
+                >
+                  {favorites.includes(item._id) || isInitiallyLiked ? (
+                    <AiFillHeart className="text-[#ff5757]" size={22} />
+                  ) : (
+                    <AiTwotoneHeart className="text-white" size={22} />
+                  )}
+                </span>
+              )}
             </button>
 
             {showVertical && (

@@ -54,7 +54,14 @@ const getHighlightImage = (image) => {
   return normalizeImageUrl(image) || DEFAULT_HIGHLIGHT_IMAGE;
 };
 
-export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = false }) => {
+export const HighlightCard = ({
+  item,
+  kind,
+  onClick,
+  showRemoveFavoriteIcon = false,
+  removeFavoriteType = "save",
+}) => {
+  const isLikeRemoveMode = removeFavoriteType === "like";
   const imageSrc = getHighlightImage(item.image);
   const navigate = useNavigate();
   const isLikeable = ["blog", "news", "place", "event"].includes(kind) && Boolean(item._id);
@@ -123,8 +130,19 @@ export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = fa
         )}
         {["blog", "news", "place", "event"].includes(kind) && item._id && (
           <>
-            <ContentSaveButton item={item} kind={kind} showRemoveFavoriteIcon={showRemoveFavoriteIcon} />
-            <ContentLikeButton item={item} kind={kind} onLiked={setLikeCount} />
+            <ContentSaveButton
+              item={item}
+              kind={kind}
+              showRemoveFavoriteIcon={showRemoveFavoriteIcon && !isLikeRemoveMode}
+              position={isLikeRemoveMode ? "right" : "left"}
+            />
+            <ContentLikeButton
+              item={item}
+              kind={kind}
+              onLiked={setLikeCount}
+              showRemoveFavoriteIcon={showRemoveFavoriteIcon && isLikeRemoveMode}
+              position={isLikeRemoveMode ? "left" : "right"}
+            />
           </>
         )}
       </div>

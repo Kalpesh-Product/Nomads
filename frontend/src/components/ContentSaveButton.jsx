@@ -7,7 +7,7 @@ import DetailIconButton from "./DetailIconButton";
 import Swal from "sweetalert2";
 import useContentSaves from "../hooks/useContentSaves";
 
-export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon = false, variant = "card" }) {
+export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon = false, variant = "card", position = "left" }) {
   const navigate = useNavigate();
   const { saves, userId, mutation, isPending, isError } = useContentSaves();
   const updating = useIsMutating({ mutationKey: ["contentSaves", userId] }) > 0;
@@ -22,7 +22,7 @@ export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon =
       type="button"
       className={isDetail
         ? ""
-        : "absolute left-2 top-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center p-0 disabled:cursor-wait"}
+        : `absolute ${position === "right" ? "right-2" : "left-2"} top-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center p-0 disabled:cursor-wait`}
       aria-label={isSaved ? "Remove from saved" : "Save"}
       aria-pressed={isSaved}
       disabled={updating || (!!userId && (isPending || isError))}

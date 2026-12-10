@@ -86,6 +86,8 @@ export default function ContentLikes() {
                 key={item._id}
                 item={{ ...item, isLiked: true }}
                 showVertical
+                showRemoveFavoriteIcon
+                removeFavoriteType="like"
                 handleNavigation={() =>
                   navigate(`/listings/${encodeURIComponent(item.companyName)}`, {
                     state: { companyId: item.companyId, type: item.companyType },
@@ -122,7 +124,8 @@ export default function ContentLikes() {
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
                 {(expanded[kind] ? items : items.slice(0, 5)).map(({ item }) => (
                   <HighlightCard key={item._id} item={toLikedHighlight(item, kind)} kind={kind}
-                    onClick={(card) => openLiked(card, kind)} />
+                    onClick={(card) => openLiked(card, kind)}
+                    showRemoveFavoriteIcon removeFavoriteType="like" />
                 ))}
               </div>
             ) : (
