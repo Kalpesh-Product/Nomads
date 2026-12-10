@@ -22,6 +22,7 @@ import { CircularProgress } from "@mui/material";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import { Country } from "country-state-city";
 import { HiCheck, HiOutlineMail, HiX } from "react-icons/hi";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import Seo from "../components/Seo";
 
@@ -229,6 +230,34 @@ const AiProfile = () => {
     newPassword: "",
     confirmPassword: "",
   });
+  const [isOldPasswordVerified, setIsOldPasswordVerified] = useState(false);
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const passwordRules = useMemo(() => {
+    const pwd = passwordForm.newPassword;
+    return [
+      { label: "Must be at least 8 characters long.", met: pwd.length >= 8 },
+      {
+        label: "Should include both uppercase and lowercase letters.",
+        met: /[a-z]/.test(pwd) && /[A-Z]/.test(pwd),
+      },
+      {
+        label: "Must contain at least one number or special character.",
+        met: /[\d\W]/.test(pwd),
+      },
+    ];
+  }, [passwordForm.newPassword]);
+  const newPasswordSameAsOld =
+    passwordForm.newPassword.length > 0 &&
+    passwordForm.newPassword === passwordForm.oldPassword;
+  const confirmPasswordMismatch =
+    passwordForm.confirmPassword.length > 0 &&
+    passwordForm.newPassword !== passwordForm.confirmPassword;
+  const confirmPasswordMatches =
+    passwordForm.confirmPassword.length > 0 &&
+    passwordForm.newPassword === passwordForm.confirmPassword;
 
   useEffect(() => {
     if (!auth?.user) navigate("/login", { replace: true });
@@ -437,6 +466,34 @@ const AiProfile = () => {
   const handlePasswordChange = (e) => {
     const { name, value } = e.target;
     setPasswordForm((prev) => ({ ...prev, [name]: value }));
+    if (name === "oldPassword") setIsOldPasswordVerified(false);
+  };
+
+  const { mutate: verifyOldPassword, isPending: isVerifyingPassword } = useMutation({
+    mutationKey: ["verifyOldPassword"],
+    mutationFn: async ({ userId, oldPassword }) => {
+      const response = await axiosPrivate.post(
+        `/user/password/${userId}/verify`,
+        { oldPassword },
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      setIsOldPasswordVerified(true);
+      showSuccessAlert("Current password verified");
+    },
+    onError: (error) => {
+      setIsOldPasswordVerified(false);
+      showErrorAlert(
+        error.response?.data?.message || "Incorrect current password",
+      );
+    },
+  });
+
+  const handleVerifyOldPassword = () => {
+    if (!passwordForm.oldPassword)
+      return showErrorAlert("Enter your current password");
+    verifyOldPassword({ userId, oldPassword: passwordForm.oldPassword });
   };
 
   const { mutate: changePassword, isPending: isPasswordPending } = useMutation({
@@ -461,6 +518,7 @@ const AiProfile = () => {
         newPassword: "",
         confirmPassword: "",
       });
+      setIsOldPasswordVerified(false);
       await logout();
       navigate("/login", { replace: true });
     },
@@ -475,8 +533,16 @@ const AiProfile = () => {
     const { oldPassword, newPassword, confirmPassword } = passwordForm;
     if (!oldPassword || !newPassword || !confirmPassword)
       return showErrorAlert("All fields are required");
+    if (!isOldPasswordVerified)
+      return showErrorAlert("Please verify your current password first");
     if (newPassword !== confirmPassword)
       return showErrorAlert("New passwords do not match");
+    if (newPassword === oldPassword)
+      return showErrorAlert(
+        "New password cannot be the same as your current password",
+      );
+    if (passwordRules.some((rule) => !rule.met))
+      return showErrorAlert("New password does not meet the requirements");
     changePassword({ userId, oldPassword, newPassword, confirmPassword });
   };
 
@@ -890,39 +956,118 @@ const AiProfile = () => {
           <div className="grid gap-4 mb-3">
             <TextField
               label="Current Password"
-              type="password"
+              type={showOldPassword ? "text" : "password"}
               fullWidth
               variant="standard"
               name="oldPassword"
               value={passwordForm.oldPassword}
               onChange={handlePasswordChange}
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowOldPassword((prev) => !prev)}
+                      edge="end"
+                      tabIndex={-1}
+                    >
+                      {showOldPassword ? <FiEyeOff /> : <FiEye />}
+                    </IconButton>
+                    {isOldPasswordVerified ? (
+                      <span className="text-green-600 text-sm font-semibold ml-1 whitespace-nowrap">
+                        Verified
+                      </span>
+                    ) : (
+                      <Button
+                        size="small"
+                        onClick={handleVerifyOldPassword}
+                        disabled={isVerifyingPassword || !passwordForm.oldPassword}
+                        sx={{ ml: 1, minWidth: "auto", whiteSpace: "nowrap" }}
+                      >
+                        {isVerifyingPassword ? "Verifying..." : "Verify"}
+                      </Button>
+                    )}
+                  </InputAdornment>
+                ),
+              }}
             />
             <TextField
               label="New Password"
-              type="password"
+              type={showNewPassword ? "text" : "password"}
               fullWidth
               variant="standard"
               name="newPassword"
               value={passwordForm.newPassword}
               onChange={handlePasswordChange}
+              disabled={!isOldPasswordVerified}
+              sx={stableFieldSx}
+              error={newPasswordSameAsOld}
+              helperText={
+                newPasswordSameAsOld
+                  ? "New password cannot be the same as your current password"
+                  : ""
+              }
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      edge="end"
+                      tabIndex={-1}
+                    >
+                      {showNewPassword ? <FiEyeOff /> : <FiEye />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
             />
             <TextField
               label="Confirm Password"
-              type="password"
+              type={showConfirmPassword ? "text" : "password"}
               fullWidth
               variant="standard"
               name="confirmPassword"
               value={passwordForm.confirmPassword}
               onChange={handlePasswordChange}
+              disabled={!isOldPasswordVerified}
+              sx={stableFieldSx}
+              error={confirmPasswordMismatch}
+              helperText={
+                confirmPasswordMismatch
+                  ? "Passwords do not match"
+                  : confirmPasswordMatches
+                  ? "Passwords match"
+                  : ""
+              }
+              FormHelperTextProps={{
+                sx: confirmPasswordMatches ? { color: "green" } : undefined,
+              }}
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      edge="end"
+                      tabIndex={-1}
+                    >
+                      {showConfirmPassword ? <FiEyeOff /> : <FiEye />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
             />
           </div>
 
           <div className="text-sm text-gray-700 mb-4">
             <p className="font-semibold">Password Requirements</p>
             <ul className="list-disc ml-5">
-              <li>Must be at least 8 characters long.</li>
-              <li>Should include both uppercase and lowercase letters.</li>
-              <li>Must contain at least one number or special character.</li>
+              {passwordRules.map((rule) => (
+                <li
+                  key={rule.label}
+                  className={rule.met ? "text-green-600" : ""}
+                >
+                  {rule.label}
+                </li>
+              ))}
             </ul>
           </div>
           <div className="flex justify-center items-center">
@@ -930,7 +1075,7 @@ const AiProfile = () => {
               variant="contained"
               sx={primaryPillButtonSx}
               onClick={handlePasswordSubmit}
-              disabled={isPasswordPending}
+              disabled={isPasswordPending || !isOldPasswordVerified}
             >
               {isPasswordPending ? "Submitting..." : "Submit"}
             </Button>

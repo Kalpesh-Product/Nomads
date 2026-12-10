@@ -357,6 +357,36 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+export const verifyCurrentPassword = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { oldPassword } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    if (!oldPassword) {
+      return res.status(400).json({ message: "Current password is required" });
+    }
+
+    const user = await NomadUser.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Incorrect current password" });
+    }
+
+    return res.status(200).json({ message: "Password verified" });
+  } catch (error) {
+    console.error("[verifyCurrentPassword] error:", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 export const changePassword = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -386,6 +416,13 @@ export const changePassword = async (req, res) => {
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Incorrect current password" });
+    }
+
+    const isSameAsOld = await bcrypt.compare(newPassword, user.password);
+    if (isSameAsOld) {
+      return res
+        .status(400)
+        .json({ message: "New password cannot be the same as your current password" });
     }
 
     if (newPassword.length < 6) {
