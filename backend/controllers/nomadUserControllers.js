@@ -1,9 +1,166 @@
 import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
 import NomadUser from "../models/NomadUser.js";
 import StateWiseWeightV2 from "../models/StateWiseWeightV2.js";
 import NomadDestinationView from "../models/NomadDestinationView.js";
 import NomadListingView from "../models/NomadListingView.js";
+import Otp from "../models/Otp.js";
+import { sendMail } from "../config/mailer.js";
+import { renderNotificationEmail } from "../utils/emailTemplates.js";
 import bcrypt from "bcrypt";
+
+const EMAIL_REGEX =
+  /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+const getProfileEmailOtpSecret = () =>
+  process.env.PROFILE_EMAIL_OTP_SECRET || process.env.ACCESS_TOKEN_SECRET;
+
+const signProfileEmailVerification = (userId, email) => {
+  const secret = getProfileEmailOtpSecret();
+  if (!secret) throw new Error("Profile email OTP secret not configured");
+  return jwt.sign(
+    { purpose: "profile_email_change_session", userId: String(userId), email },
+    secret,
+    { expiresIn: "15m" },
+  );
+};
+
+const verifyProfileEmailVerification = (token) => {
+  const secret = getProfileEmailOtpSecret();
+  if (!secret) throw new Error("Profile email OTP secret not configured");
+  return jwt.verify(token, secret);
+};
+
+// GET /user/profile/email/check  ?userId&email
+// Lightweight, no-OTP existence check used for live validation as the user types.
+export const checkProfileEmailExists = async (req, res, next) => {
+  try {
+    const { userId, email } = req.query;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!normalizedEmail) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+
+    const filter = { email: normalizedEmail };
+    if (mongoose.Types.ObjectId.isValid(userId)) {
+      filter._id = { $ne: userId };
+    }
+
+    const exists = await NomadUser.exists(filter);
+    return res.status(200).json({ exists: Boolean(exists) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /user/profile/email/send-otp  { userId, email }
+export const sendProfileEmailOtp = async (req, res, next) => {
+  try {
+    const { userId, email } = req.body;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({ message: "Enter a valid email address" });
+    }
+
+    const existingUser = await NomadUser.findOne({
+      email: normalizedEmail,
+      _id: { $ne: userId },
+    })
+      .lean()
+      .exec();
+    if (existingUser) {
+      return res.status(409).json({ message: "Email is already in use" });
+    }
+
+    const otp = `${Math.floor(100000 + Math.random() * 900000)}`;
+    await Otp.updateMany(
+      { email: normalizedEmail, purpose: "profile_email_change", isUsed: false },
+      { $set: { isUsed: true } },
+    );
+    await Otp.create({
+      email: normalizedEmail,
+      code: otp,
+      purpose: "profile_email_change",
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      payload: { userId: String(userId) },
+    });
+
+    await sendMail({
+      to: normalizedEmail,
+      subject: "Verify Your New Email - WONO",
+      html: renderNotificationEmail({
+        heroTitle: "Verify Your Email",
+        heroSubtitle: "Use the verification code below to confirm this email change.",
+        greetingHtml: `
+          <p style="margin:0 0 4px;">Hello,</p>
+          <p class="email-text" style="margin:0;">Use the verification code below to verify this email address for your WONO profile.</p>
+        `,
+        otpCode: { code: otp, expiryMinutes: 10 },
+        noteHtml:
+          "For your security, never share this verification code with anyone.<br/><br/><b>Didn't request this?</b> You can safely ignore this email.",
+      }),
+    });
+
+    return res.status(200).json({ message: "OTP sent successfully.", email: normalizedEmail });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /user/profile/email/verify-otp  { userId, email, otp }
+export const verifyProfileEmailOtp = async (req, res, next) => {
+  try {
+    const { userId, email, otp } = req.body;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (!normalizedEmail || !otp) {
+      return res.status(400).json({ message: "Email and OTP are required." });
+    }
+
+    const otpRecord = await Otp.findOne({
+      email: normalizedEmail,
+      purpose: "profile_email_change",
+      isUsed: false,
+    }).sort({ createdAt: -1 });
+
+    if (!otpRecord) return res.status(400).json({ message: "Please request OTP first." });
+    if (new Date(otpRecord.expiresAt).getTime() < Date.now()) {
+      otpRecord.isUsed = true;
+      await otpRecord.save();
+      return res.status(400).json({ message: "OTP expired. Please request a new OTP." });
+    }
+    if (otpRecord.attempts >= 5) {
+      otpRecord.isUsed = true;
+      await otpRecord.save();
+      return res.status(429).json({ message: "OTP attempts exceeded. Request a new OTP." });
+    }
+    if (String(otpRecord.code) !== String(otp)) {
+      otpRecord.attempts += 1;
+      await otpRecord.save();
+      return res.status(400).json({ message: "Invalid OTP" });
+    }
+
+    otpRecord.isUsed = true;
+    await otpRecord.save();
+
+    const emailVerificationToken = signProfileEmailVerification(userId, normalizedEmail);
+    return res.status(200).json({
+      message: "OTP verified successfully.",
+      emailVerificationToken,
+      email: normalizedEmail,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 const normalizeFavoriteDestinationImages = (destination = {}) => {
   const rawImages =
@@ -108,6 +265,7 @@ export const updateProfile = async (req, res) => {
       designation,
       contactCode,
       contactNumber,
+      emailVerificationToken,
     } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -126,7 +284,7 @@ export const updateProfile = async (req, res) => {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      if (!EMAIL_REGEX.test(normalizedEmail)) {
         return res
           .status(400)
           .json({ message: "Please use a valid email address" });
@@ -140,6 +298,25 @@ export const updateProfile = async (req, res) => {
 
         if (existingUser) {
           return res.status(409).json({ message: "Email is already in use" });
+        }
+
+        let decodedVerification;
+        try {
+          decodedVerification = emailVerificationToken
+            ? verifyProfileEmailVerification(emailVerificationToken)
+            : null;
+        } catch {
+          decodedVerification = null;
+        }
+
+        if (
+          !decodedVerification ||
+          decodedVerification.userId !== String(user._id) ||
+          decodedVerification.email !== normalizedEmail
+        ) {
+          return res
+            .status(400)
+            .json({ message: "Please verify your new email before saving." });
         }
       }
 
