@@ -794,6 +794,9 @@ const AiVisaSupport = () => {
                         sx={{ flex: 1 }}
                         error={!!fieldState.error}
                         helperText={fieldState.error?.message}
+                        onChange={(event) =>
+                          field.onChange(event.target.value.replace(/\D/g, ""))
+                        }
                       />
                     )}
                   />

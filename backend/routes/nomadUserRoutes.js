@@ -19,6 +19,9 @@ import {
   trackListingView,
   getContributorRoles,
   updateProfile,
+  checkProfileEmailExists,
+  sendProfileEmailOtp,
+  verifyProfileEmailOtp,
 } from "../controllers/nomadUserControllers.js";
 
 const router = Router();
@@ -31,6 +34,9 @@ router.patch("/content-likes", updateContentLike);
 
 router.get("/", getUsers);
 router.patch("/profile/:userId", updateProfile);
+router.get("/profile/email/check", checkProfileEmailExists);
+router.post("/profile/email/send-otp", sendProfileEmailOtp);
+router.post("/profile/email/verify-otp", verifyProfileEmailOtp);
 router.patch("/password/:userId", changePassword);
 router.get("/contributor-roles", getContributorRoles);
 router.patch("/favorite-destination", favoriteDestinations);

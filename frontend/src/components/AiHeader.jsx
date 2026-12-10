@@ -611,7 +611,7 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
                       <FiLogOut />
                     )}
                   </span>
-                  <span>Sign Out</span>
+                  <span>Log Out</span>
                 </button>
               </div>
             </Popover>

@@ -187,7 +187,7 @@ const contributionProfilePaths = contributionProfileItems.map(
   (item) => item.path,
 );
 
-const signOutItem = [{ label: "Sign Out", icon: HiOutlineLogout }];
+const signOutItem = [{ label: "Log Out", icon: HiOutlineLogout }];
 
 const becomeContributorLink = {
   label: "Become a Contributor",

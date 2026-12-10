@@ -710,7 +710,12 @@ const AiHostSignup = () => {
       clearTimeout(emailCheckTimerRef.current);
     }
 
-    if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    if (
+      !value ||
+      !/^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(
+        value,
+      )
+    ) {
       setEmailCheckState({ checking: false, exists: false, error: "" });
       return;
     }
@@ -1838,7 +1843,8 @@ const AiHostSignup = () => {
                 rules={{
                   // required: "Contact Email is required",
                   pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    value:
+                      /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
                     message: "Invalid email format",
                   },
                 }}
