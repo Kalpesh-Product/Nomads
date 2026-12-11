@@ -21,6 +21,14 @@ const leadSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // The listing's vertical (co-working / hostel / workation / cafe). Kept
+    // separately from verticalType, which carries the product/package name —
+    // without this, every workation package reaches HostPanel looking like a
+    // co-working enquiry.
+    vertical: {
+      type: String,
+      trim: true,
+    },
     country: {
       type: String,
       trim: true,
@@ -83,7 +91,7 @@ const leadSchema = new mongoose.Schema(
     hostPanelStatus: {
       type: String,
       default: "Pending",
-      enum: ["Pending", "Closed"],
+      enum: ["Pending", "Accepted", "Rejected", "Closed"],
     },
     masterStatusUpdatedAt: {
       type: Date,

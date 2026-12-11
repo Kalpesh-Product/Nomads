@@ -272,8 +272,9 @@ export const useWebsiteTemplateData = () => {
     const [draft, setDraft] = useState(site?.data ? normalizeSiteMedia(site.data) : null);
     const previewDraftRawRef = useRef(null);
 
-    // The published site's own currency (if it ever carries one) resolves every template's price
-    // display; anything without one yet falls back to USD rather than assuming India.
+    // The published site's own currency (resolved by the backend from the unit's Unit Settings)
+    // resolves every template's price display; with none the price renders as a bare number
+    // rather than guessing a symbol.
     setActiveTemplateCurrency(draft?.currency);
     const [heroIndex, setHeroIndex] = useState(0);
     const [testimonialIndex, setTestimonialIndex] = useState(0);
@@ -297,6 +298,7 @@ export const useWebsiteTemplateData = () => {
     const [leadSubmitted, setLeadSubmitted] = useState(false);
     const [leadSubmitPending, setLeadSubmitPending] = useState(false);
     const [leadSubmitError, setLeadSubmitError] = useState("");
+    const [leadAvailability, setLeadAvailability] = useState({ status: "idle", message: "" });
     // Extra lead answers the new templates collect (time slot, seating, notes, an
     // explicit inquiryType...). Empty for the older templates, so their payload is unchanged.
     const [leadExtras, setLeadExtras] = useState({});
@@ -308,6 +310,61 @@ export const useWebsiteTemplateData = () => {
         startDate: "",
         endDate: "",
     });
+    useEffect(() => {
+        const roomName = selectedLeadProduct?.name || selectedLeadProduct?.heading || "";
+        const configuredRooms = [
+            ...(Array.isArray(draft?.meetingRooms) ? draft.meetingRooms : []),
+            ...(Array.isArray(draft?.rooms) ? draft.rooms : []),
+            ...(Array.isArray(draft?.coLivingRooms) ? draft.coLivingRooms : []),
+            ...(Array.isArray(draft?.dorms) ? draft.dorms : []),
+        ];
+        const selectedRoom = configuredRooms.find((room) =>
+            String(room?.title || room?.name || room?.heading || "").trim().toLowerCase() === String(roomName).trim().toLowerCase());
+        const isMonthlyCoLiving = (draft?.coLivingRooms || []).includes(selectedRoom) && selectedRoom?.stayType === "monthly";
+        const isStay = !isMonthlyCoLiving && ((draft?.coLivingRooms || []).includes(selectedRoom) || (draft?.dorms || []).includes(selectedRoom));
+        // Day Pass is a whole-day coworking package, not one of the
+        // configuredRooms lists above (it never matches selectedRoom) and has
+        // no hourly time slot on the form — only a date.
+        const isDayPass = /day\s*pass/i.test(roomName);
+        const hasSchedule = isStay
+            ? Boolean(leadForm.startDate && leadForm.endDate)
+            : isDayPass
+                ? Boolean(leadForm.startDate)
+                : Boolean(leadForm.startDate && leadExtras.time && leadExtras.endTime);
+        if ((!selectedRoom && !isDayPass) || !hasSchedule) {
+            setLeadAvailability({ status: "idle", message: "" });
+            return undefined;
+        }
+
+        let cancelled = false;
+        setLeadAvailability({ status: "checking", message: "Checking availability…" });
+        const timer = window.setTimeout(async () => {
+            try {
+                const response = await api.post("/leads/check-availability", {
+                    workspaceId: draft?.workspaceId || "",
+                    roomName,
+                    startDate: leadForm.startDate,
+                    ...(isStay
+                        ? { endDate: leadForm.endDate, attendees: leadForm.people || 1 }
+                        : isDayPass
+                            ? { attendees: leadForm.people || 1 }
+                            : { startTime: leadExtras.time, endTime: leadExtras.endTime }),
+                });
+                if (cancelled) return;
+                setLeadAvailability(response?.data?.available
+                    ? { status: "available", message: "Available for the selected date and time." }
+                    : { status: "unavailable", message: "Not available. Please select another time." });
+            }
+            catch {
+                if (!cancelled) setLeadAvailability({ status: "unknown", message: "Availability could not be checked right now." });
+            }
+        }, 250);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [draft?.coLivingRooms, draft?.dorms, draft?.meetingRooms, draft?.rooms, draft?.workspaceId, leadExtras.endTime, leadExtras.time, leadForm.endDate, leadForm.people, leadForm.startDate, selectedLeadProduct]);
     const [reviewModalOpen, setReviewModalOpen] = useState(false);
     const [reviewSubmitted, setReviewSubmitted] = useState(false);
     const [reviewSubmitPending, setReviewSubmitPending] = useState(false);
@@ -563,6 +620,7 @@ export const useWebsiteTemplateData = () => {
                 prevDetailItemSlugRef.current = currentSlug;
                 setLeadSubmitted(false);
                 setLeadSubmitError("");
+                setLeadAvailability({ status: "idle", message: "" });
                 setLeadForm({ fullName: "", people: "", mobile: "", email: "", startDate: "", endDate: "" });
                 setLeadExtras({});
             }
@@ -812,6 +870,17 @@ export const useWebsiteTemplateData = () => {
         setLeadSubmitError("");
         try {
             const slug = normalizeSlug(selectedLeadProduct?.slug || selectedLeadProduct?.name || "");
+            const roomName = selectedLeadProduct?.name || selectedLeadProduct?.heading || "";
+            // Meeting rooms now send a duration pick-list value (minutes); older
+            // templates still send start/end times. Keep both, normalised to text.
+            const durationText = (minutes) => {
+                const value = Number(minutes);
+                if (!Number.isFinite(value) || value <= 0)
+                    return String(minutes || "");
+                const hours = Math.floor(value / 60);
+                const mins = value % 60;
+                return [hours ? `${hours} hr${hours > 1 ? "s" : ""}` : "", mins ? `${mins} min` : ""].filter(Boolean).join(" ");
+            };
             await api.post("/leads/create-lead", {
                 fullName: leadForm.fullName,
                 name: leadForm.fullName,
@@ -825,30 +894,30 @@ export const useWebsiteTemplateData = () => {
                 workspaceId: draft?.workspaceId || "",
                 searchKey: draft?.searchKey || "",
                 vertical: draft?.vertical || "",
-                productType: selectedLeadProduct?.name || selectedLeadProduct?.heading || "",
-                roomType: selectedLeadProduct?.name || selectedLeadProduct?.heading || "",
-                packageName: selectedLeadProduct?.name || selectedLeadProduct?.heading || "",
-                dormType: selectedLeadProduct?.name || selectedLeadProduct?.heading || "",
+                productType: roomName,
+                roomType: roomName,
+                packageName: roomName,
+                dormType: roomName,
                 noOfPeople: leadForm.people || 1,
                 attendees: leadForm.people || 1,
-                stayDuration: leadForm.endDate ? `${leadForm.startDate || ""} to ${leadForm.endDate}` : "",
+                stayDuration: extras.stayDuration || (leadForm.endDate ? `${leadForm.startDate || ""} to ${leadForm.endDate}` : ""),
                 startDate: leadForm.startDate,
                 endDate: leadForm.endDate,
                 ...extras,
                 // Surface free-text notes as the lead's message so they show in the leads list.
                 ...(extras.notes ? { message: extras.notes } : {}),
                 timeSlot: extras.time || "",
-                // How long a meeting-room booking is, worked out from its start and end time.
-                duration: (() => {
-                  const [sh, sm] = String(extras.time || "").split(":").map(Number);
-                  const [eh, em] = String(extras.endTime || "").split(":").map(Number);
-                  const mins = eh * 60 + em - (sh * 60 + sm);
-                  if (!(mins > 0)) return "";
-                  const h = Math.floor(mins / 60);
-                  const m = mins % 60;
-                  return [h ? `${h} hr${h > 1 ? "s" : ""}` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
-                })(),
+                endTime: extras.endTime || "",
+                duration: extras.duration
+                    ? durationText(extras.duration)
+                    : (() => {
+                        const [sh, sm] = String(extras.time || "").split(":").map(Number);
+                        const [eh, em] = String(extras.endTime || "").split(":").map(Number);
+                        const mins = eh * 60 + em - (sh * 60 + sm);
+                        return mins > 0 ? durationText(mins) : "";
+                    })(),
                 inquiryType: extras.inquiryType || (slug.includes("cafe") ? "Cafe" : ""),
+                stayType: extras.stayType || "",
                 websiteUrl: window.location.href,
             });
             setLeadSubmitted(true);
@@ -1038,6 +1107,7 @@ export const useWebsiteTemplateData = () => {
         setLeadSubmitted,
         leadSubmitPending,
         leadSubmitError,
+        leadAvailability,
         openLeadModal,
         closeLeadModal,
         submitLeadForm,
