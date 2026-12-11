@@ -45,7 +45,6 @@ const Profile = () => {
     newPassword: "",
     confirmPassword: "",
   });
-
   useEffect(() => {
     if (!auth?.user) navigate("/login", { replace: true });
   }, [auth, navigate]);
