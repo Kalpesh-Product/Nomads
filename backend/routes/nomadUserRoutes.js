@@ -9,9 +9,6 @@ import {
   getUserFavoriteDestinations,
   getUserLikes,
   getUsers,
-  getWebsiteBookings,
-  rescheduleWebsiteBooking,
-  checkWebsiteBookingRescheduleAvailability,
   getUserSaves,
   likeListings,
   saveListings,
@@ -27,9 +24,6 @@ router.get("/content-favorites/counts", getContributionFavoriteCounts);
 router.patch("/content-favorites", updateContentFavorite);
 
 router.get("/", getUsers);
-router.get("/website-bookings", getWebsiteBookings);
-router.patch("/website-bookings/:bookingId/reschedule", rescheduleWebsiteBooking);
-router.post("/website-bookings/:bookingId/reschedule-availability", checkWebsiteBookingRescheduleAvailability);
 router.patch("/profile/:userId", updateProfile);
 router.patch("/password/:userId", changePassword);
 router.get("/contributor-roles", getContributorRoles);

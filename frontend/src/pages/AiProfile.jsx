@@ -2,10 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   InputAdornment,
   MenuItem,
   TextField,
@@ -14,18 +10,15 @@ import useAuth from "../hooks/useAuth";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import useLogout from "../hooks/useLogout";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Favorites from "./Favorites";
 import Reviews from "./Reviews";
 import { CircularProgress } from "@mui/material";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import { Country } from "country-state-city";
 import { HiCheck } from "react-icons/hi";
-import { FiCalendar, FiHome, FiMapPin, FiUsers } from "react-icons/fi";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import Seo from "../components/Seo";
-import Container from "../components/Container";
-import MuiModal from "../components/Modal";
 
 const floatingLabelSx = {
   color: "black",
@@ -50,23 +43,6 @@ const primaryPillButtonSx = {
 const PROFILE_PROMPT =
   "The more details you fill in, the more customized support we can provide.";
 const PROFILE_TYPING_SEEN_KEY = "wono-ai-profile-typing-seen";
-const getBookingCategoryLabel = (serviceType) => {
-  const value = String(serviceType || "").trim();
-  const knownLabels = {
-    "meeting-room": "Meeting Room",
-    "co-living": "Co-living",
-    hostel: "Hostel",
-  };
-  return knownLabels[value] || value.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-};
-const DEFAULT_BOOKING_CATEGORY_IMAGES = {
-  "meeting-room": "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80",
-  "co-living": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
-  hostel: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=800&q=80",
-  default: "https://images.unsplash.com/photo-1501183638710-841dd1904471?w=800&q=80",
-};
-const getDefaultBookingImage = (serviceType) =>
-  DEFAULT_BOOKING_CATEGORY_IMAGES[String(serviceType || "").trim()] || DEFAULT_BOOKING_CATEGORY_IMAGES.default;
 const getFlagIconUrl = (isoCode) =>
   `https://flagcdn.com/24x18/${isoCode.toLowerCase()}.png`;
 const tickMenuItemSx = {
@@ -141,25 +117,11 @@ const AiProfile = () => {
   const userId = auth?.user?._id || auth?.user?.id;
 
   const [searchParams] = useSearchParams();
-  const setBookingCategoryParam = (categoryId) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("tab", "bookings");
-    if (categoryId) params.set("category", categoryId);
-    else params.delete("category");
-    navigate(`/profile?${params.toString()}`);
-  };
-  const setBookingViewParam = (view) => {
-    const params = new URLSearchParams(searchParams);
-    params.set("tab", "bookings");
-    if (view === "history") params.set("view", "history");
-    else params.delete("view");
-    navigate(`/profile?${params.toString()}`);
-  };
   const countries = useMemo(() => Country.getAllCountries(), []);
 
   const initialTab = searchParams.get("tab") || "profile";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const seoTab = ["profile", "favorites", "reviews", "password", "bookings"].includes(
+  const seoTab = ["profile", "favorites", "reviews", "password"].includes(
     activeTab,
   )
     ? activeTab
@@ -209,120 +171,6 @@ const AiProfile = () => {
     newPassword: "",
     confirmPassword: "",
   });
-  const [rescheduleBooking, setRescheduleBooking] = useState(null);
-  const [selectedBookingDetail, setSelectedBookingDetail] = useState(null);
-  const [bookingCategory, setBookingCategory] = useState(searchParams.get("category") || "");
-  const [bookingHistoryView, setBookingHistoryView] = useState(searchParams.get("view") === "history");
-  const [rescheduleDate, setRescheduleDate] = useState("");
-  const [rescheduleTime, setRescheduleTime] = useState("");
-  const [rescheduleEndTime, setRescheduleEndTime] = useState("");
-  const bookingAccess =
-    searchParams.get("booking") ||
-    window.localStorage.getItem("wonoWebsiteBookingAccess") ||
-    "";
-  if (searchParams.get("booking")) {
-    window.localStorage.setItem("wonoWebsiteBookingAccess", bookingAccess);
-  }
-  const {
-    data: bookingData,
-    isLoading: bookingsLoading,
-    error: bookingsError,
-  } = useQuery({
-    queryKey: ["websiteBookings", userId, bookingAccess],
-    queryFn: async () =>
-      (
-        await axiosPrivate.get(
-          `/user/website-bookings?token=${encodeURIComponent(bookingAccess)}`,
-        )
-      ).data,
-    enabled: Boolean(userId) && activeTab === "bookings",
-  });
-  const { mutate: submitReschedule, isPending: reschedulePending } = useMutation({
-    mutationFn: async () => {
-      const start = new Date(`${rescheduleDate}T${rescheduleTime}`);
-      const end = new Date(`${rescheduleDate}T${rescheduleEndTime}`);
-      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
-        throw new Error("Choose a valid start and end time");
-      }
-      return (
-        await axiosPrivate.patch(
-          `/user/website-bookings/${rescheduleBooking.id}/reschedule`,
-          { start: start.toISOString(), end: end.toISOString() },
-        )
-      ).data;
-    },
-    onSuccess: async (data) => {
-      await queryClient.invalidateQueries({ queryKey: ["websiteBookings", userId] });
-      setRescheduleBooking(null);
-      showSuccessAlert(data.message || "Booking rescheduled successfully");
-    },
-    onError: (error) => {
-      showErrorAlert(error.response?.data?.message || error.message || "Unable to reschedule booking");
-    },
-  });
-  const selectedStart = rescheduleDate && rescheduleTime
-    ? new Date(`${rescheduleDate}T${rescheduleTime}`)
-    : null;
-  const selectedEnd = rescheduleDate && rescheduleEndTime
-    ? new Date(`${rescheduleDate}T${rescheduleEndTime}`)
-    : null;
-  const selectedRangeValid = Boolean(
-    selectedStart &&
-    selectedEnd &&
-    !Number.isNaN(selectedStart.getTime()) &&
-    !Number.isNaN(selectedEnd.getTime()) &&
-    selectedEnd > selectedStart,
-  );
-  const selectedDurationMinutes = selectedRangeValid
-    ? Math.round((selectedEnd.getTime() - selectedStart.getTime()) / 60000)
-    : 0;
-  const {
-    data: availabilityData,
-    isFetching: availabilityChecking,
-    error: availabilityError,
-  } = useQuery({
-    queryKey: [
-      "bookingRescheduleAvailability",
-      rescheduleBooking?.id,
-      rescheduleDate,
-      rescheduleTime,
-      rescheduleEndTime,
-    ],
-    queryFn: async () =>
-      (
-        await axiosPrivate.post(
-          `/user/website-bookings/${rescheduleBooking.id}/reschedule-availability`,
-          { start: selectedStart.toISOString(), end: selectedEnd.toISOString() },
-        )
-      ).data,
-    enabled: Boolean(rescheduleBooking?.id) && selectedRangeValid,
-    retry: false,
-  });
-  const knownBookingCategories = [
-    { id: "meeting-room", label: "Meeting Room" },
-    { id: "co-living", label: "Co-living" },
-    { id: "hostel", label: "Hostel" },
-  ];
-  const websiteBookings = bookingData?.bookings || [];
-  const bookingCategories = [
-    ...knownBookingCategories,
-    ...[...new Set(websiteBookings.map((booking) => String(booking.serviceType || "").trim()).filter(Boolean))]
-      .filter((serviceType) => !knownBookingCategories.some((category) => category.id === serviceType))
-      .map((id) => ({ id, label: getBookingCategoryLabel(id) })),
-  ];
-  const isPastBooking = (booking) => {
-    const status = String(booking.status || "confirmed").toLowerCase();
-    if (["cancelled", "completed"].includes(status)) return true;
-    const end = new Date(booking.end);
-    return !Number.isNaN(end.getTime()) && end < new Date();
-  };
-  const scopedWebsiteBookings = websiteBookings.filter((booking) =>
-    bookingHistoryView ? isPastBooking(booking) : !isPastBooking(booking),
-  );
-  const visibleWebsiteBookings = bookingCategory
-    ? scopedWebsiteBookings.filter((booking) => booking.serviceType === bookingCategory)
-    : scopedWebsiteBookings;
-
   useEffect(() => {
     if (!auth?.user) navigate("/login", { replace: true });
   }, [auth, navigate]);
@@ -330,8 +178,6 @@ const AiProfile = () => {
   useEffect(() => {
     const tab = searchParams.get("tab") || "profile";
     setActiveTab(tab);
-    setBookingCategory(searchParams.get("category") || "");
-    setBookingHistoryView(searchParams.get("view") === "history");
   }, [searchParams]);
 
   useEffect(() => {
@@ -861,402 +707,6 @@ const AiProfile = () => {
         />
       )}
       {activeTab === "reviews" && <Reviews />}
-      {activeTab === "bookings" && (
-        <Container padding={false}>
-        <div className="min-h-screen rounded-xl bg-white p-6">
-          <h1 className="mb-6 text-xl font-semibold text-secondary-dark">My Bookings</h1>
-                <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  <button
-                    type="button"
-                    onClick={() => setBookingCategoryParam("")}
-                    className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${!bookingCategory ? "border-secondary-dark ring-1 ring-secondary-dark" : "border-gray-200 hover:border-gray-400"}`}
-                  >
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">All</p>
-                    <p className="mt-2 text-2xl font-bold text-secondary-dark">{scopedWebsiteBookings.length}</p>
-                    <p className="text-xs text-gray-500">{scopedWebsiteBookings.length === 1 ? "booking" : "bookings"}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
-                      <span className="text-[10px] uppercase text-gray-400">Every category</span>
-                      <span className="text-xs font-semibold text-primary-blue">View bookings →</span>
-                    </div>
-                  </button>
-                  {bookingCategories.map((category) => {
-                    const count = scopedWebsiteBookings.filter((booking) => booking.serviceType === category.id).length;
-                    const isActive = bookingCategory === category.id;
-                    return (
-                      <button
-                        key={category.id}
-                        type="button"
-                        onClick={() => setBookingCategoryParam(category.id)}
-                        className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${isActive ? "border-secondary-dark ring-1 ring-secondary-dark" : "border-gray-200 hover:border-gray-400"}`}
-                      >
-                        <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-500">{category.label}</p>
-                        <p className="mt-2 text-2xl font-bold text-secondary-dark">{count}</p>
-                        <p className="text-xs text-gray-500">{count === 1 ? "booking" : "bookings"}</p>
-                        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
-                          <span className="text-[10px] uppercase text-gray-400">{category.label}</span>
-                          <span className="text-xs font-semibold text-primary-blue">View bookings →</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-secondary-dark">
-              All {bookingHistoryView ? "Past" : "Upcoming"}{bookingCategory ? ` ${bookingCategories.find((category) => category.id === bookingCategory)?.label}` : ""} Bookings
-            </h2>
-            <button
-              type="button"
-              onClick={() => setBookingViewParam(bookingHistoryView ? "" : "history")}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${bookingHistoryView ? "border-secondary-dark bg-secondary-dark text-white" : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"}`}
-            >
-              {bookingHistoryView ? "Back to Upcoming" : "History"}
-            </button>
-          </div>
-          {bookingsLoading && (
-            <div className="flex justify-center"><CircularProgress size={28} /></div>
-          )}
-          {bookingsError && (
-            <p className="text-center text-red-600">
-              {bookingsError.response?.data?.message || "Unable to load bookings."}
-            </p>
-          )}
-          {!bookingsLoading && !bookingsError && !visibleWebsiteBookings.length && (
-            <p className="text-center text-gray-600">
-              {bookingCategory
-                ? `No ${bookingHistoryView ? "past" : "upcoming"} ${bookingCategories.find((category) => category.id === bookingCategory)?.label || ""} bookings found.`
-                : bookingHistoryView
-                  ? "No past bookings yet."
-                  : `No upcoming bookings were found for ${user?.email || "this account"}.`}
-            </p>
-          )}
-          {!bookingsLoading && !bookingsError && visibleWebsiteBookings.length > 0 && (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
-                {visibleWebsiteBookings.map((booking) => {
-              const start = new Date(booking.start);
-              const end = new Date(booking.end);
-              const normalizedStatus = String(booking.status || "confirmed").toLowerCase();
-              const isStayBooking = booking.serviceType === "hostel" || booking.serviceType === "co-living";
-              return (
-                <article
-                  key={booking.id}
-                  className="flex w-full flex-col gap-2 rounded-lg bg-white text-left transition-all"
-                >
-                  <button
-                    type="button"
-                    className="group relative aspect-square w-full overflow-hidden rounded-3xl bg-white"
-                    onClick={() => setSelectedBookingDetail(booking)}
-                  >
-                    <img
-                      src={booking.imageUrl || getDefaultBookingImage(booking.serviceType)}
-                      alt={booking.hostCompanyName || booking.roomName}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/5" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="rounded-full bg-black/60 px-4 py-1.5 text-sm font-semibold text-white">
-                        View Details
-                      </span>
-                    </div>
-                    <div className="absolute inset-x-2 bottom-2 flex justify-end">
-                      <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-normal text-black">
-                      {getBookingCategoryLabel(booking.serviceType)}
-                      </span>
-                    </div>
-                  </button>
-                  <div className="flex flex-col gap-1 px-4 pr-1">
-                    <p className="truncate text-xs font-semibold md:text-sm" title={booking.hostCompanyName || booking.roomName}>
-                      {booking.hostCompanyName || booking.roomName}
-                    </p>
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <p className="truncate text-xs font-medium text-gray-600 md:text-sm" title={booking.roomName}>
-                        {booking.roomName}
-                      </p>
-                      <span className="shrink-0 text-xs font-medium capitalize text-gray-600 md:text-sm">{normalizedStatus}</span>
-                    </div>
-                    <p className="truncate text-xs text-gray-500">
-                      {isStayBooking
-                        ? `${start.toLocaleDateString()} – ${end.toLocaleDateString()}`
-                        : `${start.toLocaleDateString()} · ${start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}–${end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
-                    </p>
-                  </div>
-                </article>
-              );
-                })}
-              </div>
-          )}
-          <Dialog
-            open={Boolean(rescheduleBooking)}
-            onClose={() => !reschedulePending && setRescheduleBooking(null)}
-            fullWidth
-            maxWidth="sm"
-            PaperProps={{ sx: { borderRadius: 4, overflow: "hidden" } }}
-          >
-            <DialogTitle sx={{ px: 3, pt: 3, pb: 0.5 }}>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                Meeting room booking
-              </p>
-              <p className="mt-1 text-xl font-semibold text-gray-900 sm:text-2xl">
-                Reschedule {rescheduleBooking?.roomName}
-              </p>
-            </DialogTitle>
-            <DialogContent sx={{ p: 3 }}>
-              {rescheduleBooking && (
-                <div className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Current booking</p>
-                  <p className="mt-1 text-sm font-semibold text-gray-900">{rescheduleBooking.bookingCode}</p>
-                  <p className="mt-0.5 text-sm text-gray-600">
-                    {new Date(rescheduleBooking.start).toLocaleDateString()} · {new Date(rescheduleBooking.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} – {new Date(rescheduleBooking.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </p>
-                </div>
-              )}
-              <p className="mb-5 text-sm text-gray-600">Choose a new slot. Your paid duration and price remain unchanged.</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-              <TextField
-                label="New date"
-                type="date"
-                value={rescheduleDate}
-                onChange={(event) => setRescheduleDate(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                inputProps={{ min: new Date().toISOString().slice(0, 10) }}
-                fullWidth
-              />
-              <TextField
-                label="New start time"
-                type="time"
-                value={rescheduleTime}
-                onChange={(event) => setRescheduleTime(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-              />
-              <TextField
-                label="New end time"
-                type="time"
-                value={rescheduleEndTime}
-                onChange={(event) => setRescheduleEndTime(event.target.value)}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-              />
-              </div>
-              <div className="mt-5 rounded-2xl border border-gray-200 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-gray-700">Selected duration</span>
-                  <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-semibold text-gray-900">
-                    {selectedDurationMinutes ? `${selectedDurationMinutes} min` : "—"}
-                  </span>
-                </div>
-                <div className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${
-                  availabilityChecking
-                    ? "bg-blue-50 text-blue-700"
-                    : availabilityData?.available
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-800"
-                }`} role="status">
-                  {availabilityChecking
-                    ? "Checking live availability…"
-                    : availabilityError
-                      ? availabilityError.response?.data?.message || "Availability could not be checked."
-                      : availabilityData?.message || "Select a valid date, start time, and end time."}
-                </div>
-              </div>
-            </DialogContent>
-            <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-              <Button
-                variant="outlined"
-                onClick={() => setRescheduleBooking(null)}
-                disabled={reschedulePending}
-                sx={{ borderRadius: 999, px: 3, borderColor: "#d1d5db", color: "#374151", "&:hover": { bgcolor: "#f9fafb", borderColor: "#d1d5db" } }}
-              >Cancel</Button>
-              <Button
-                variant="contained"
-                onClick={() => submitReschedule()}
-                disabled={!availabilityData?.available || availabilityChecking || reschedulePending}
-                sx={{ borderRadius: 999, px: 4, bgcolor: "black", "&:hover": { bgcolor: "#333" } }}
-              >
-                {reschedulePending ? "Checking…" : "Confirm reschedule"}
-              </Button>
-            </DialogActions>
-          </Dialog>
-
-          <MuiModal
-            open={Boolean(selectedBookingDetail)}
-            onClose={() => setSelectedBookingDetail(null)}
-            title={selectedBookingDetail?.bookingCode || "Booking Details"}
-          >
-            {selectedBookingDetail && (() => {
-              const detail = selectedBookingDetail;
-              const detailStart = new Date(detail.start);
-              const detailEnd = new Date(detail.end);
-              const detailIsStay = detail.serviceType === "hostel" || detail.serviceType === "co-living";
-              const detailIsPast = isPastBooking(detail);
-              const detailStatus = String(detail.status || "confirmed").toLowerCase();
-              const detailNights = Math.max(
-                1,
-                Math.round((detailEnd - detailStart) / (1000 * 60 * 60 * 24)),
-              );
-              const detailBedLabel = Array.isArray(detail.bedNumbers)
-                ? detail.bedNumbers.join(", ")
-                : detail.bedNumbers;
-              const DetailIcon = detail.serviceType === "meeting-room" ? FiUsers : FiHome;
-              const amountFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: detail.currency || "USD" });
-              return (
-                <div className="flex flex-col gap-6 pb-2">
-                  {/* Hero image */}
-                  <img
-                    src={detail.imageUrl || getDefaultBookingImage(detail.serviceType)}
-                    alt={detail.hostCompanyName || detail.roomName}
-                    className="h-48 w-full rounded-2xl object-cover sm:h-56"
-                  />
-
-                  {/* Header: icon avatar + name + status pills */}
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#fff0f0] text-[#ff5757] sm:h-14 sm:w-14">
-                        <DetailIcon size={22} aria-hidden />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xl font-semibold text-gray-900 sm:text-2xl">
-                          {detail.hostCompanyName || detail.roomName}
-                        </p>
-                        <p className="mt-0.5 truncate text-sm text-gray-500" title={detail.roomName}>
-                          {detail.roomName && detail.hostCompanyName
-                            ? detail.roomName
-                            : getBookingCategoryLabel(detail.serviceType)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                      <span className="rounded-full border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700">
-                        {getBookingCategoryLabel(detail.serviceType)}
-                      </span>
-                      <span
-                        className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize ${
-                          detailStatus === "cancelled"
-                            ? "border-red-200 bg-red-50 text-red-700"
-                            : "border-gray-200 bg-gray-100 text-gray-700"
-                        }`}
-                      >
-                        {detailStatus}
-                      </span>
-                      {detail.paymentStatus ? (
-                        <span
-                          className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
-                            detail.paymentStatus === "Paid"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-amber-200 bg-amber-50 text-amber-700"
-                          }`}
-                        >
-                          {detail.paymentStatus}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {/* Details */}
-                  <div className="flex flex-col gap-4 border-t border-borderGray pt-5">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
-                        <FiCalendar size={15} aria-hidden />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                          {detailIsStay ? "Stay" : "Schedule"}
-                        </p>
-                        <p className="mt-0.5 text-sm font-medium text-gray-800">
-                          {detailIsStay
-                            ? `${detailStart.toLocaleDateString()} – ${detailEnd.toLocaleDateString()}`
-                            : `${detailStart.toLocaleDateString()} · ${detailStart.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}–${detailEnd.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
-                        </p>
-                        {detailIsStay && (
-                          <p className="mt-0.5 text-sm text-gray-500">
-                            {detailNights} night{detailNights === 1 ? "" : "s"}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {detail.location && (
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
-                          <FiMapPin size={15} aria-hidden />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Location</p>
-                          <p className="mt-0.5 text-sm font-medium text-gray-800">{detail.location}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    {detail.attendees ? (
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
-                          <FiUsers size={15} aria-hidden />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Attendees</p>
-                          <p className="mt-0.5 text-sm font-medium text-gray-800">
-                            {detail.attendees} attendee{detail.attendees === 1 ? "" : "s"}
-                          </p>
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {detailIsStay && detailBedLabel ? (
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-600">
-                          <FiHome size={15} aria-hidden />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Beds</p>
-                          <p className="mt-0.5 text-sm font-medium text-gray-800">{detailBedLabel}</p>
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {/* Amount */}
-                  {typeof detail.totalAmount === "number" && (
-                    <div className="flex items-center justify-between border-t border-borderGray pt-5">
-                      <span className="text-sm font-medium text-gray-500">Amount</span>
-                      <span className="text-xl font-semibold text-gray-900">
-                        {amountFormatter.format(detail.totalAmount)}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Footer actions */}
-                  <div className="flex flex-col-reverse gap-3 border-t border-borderGray pt-5 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedBookingDetail(null)}
-                      className="rounded-full border border-gray-300 px-5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                    >
-                      Close
-                    </button>
-                    {!detailIsStay && !detailIsPast && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const current = new Date(detail.start);
-                          setRescheduleBooking(detail);
-                          setRescheduleDate(current.toISOString().slice(0, 10));
-                          setRescheduleTime(current.toTimeString().slice(0, 5));
-                          setRescheduleEndTime(new Date(detail.end).toTimeString().slice(0, 5));
-                          setSelectedBookingDetail(null);
-                        }}
-                        className="rounded-full bg-black px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#333]"
-                      >
-                        Reschedule
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </MuiModal>
-        </div>
-        </Container>
-      )}
     </div>
   );
 };
