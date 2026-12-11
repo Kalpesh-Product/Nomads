@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React from "react";
 import blueUnderline from "../../assets/blue_underline.png";
 import {
     TextField,
@@ -12,20 +11,20 @@ import { Controller, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import { showErrorAlert, showSuccessAlert } from "../../utils/alerts";
 import axios from "../../utils/axios";
-import { isValidInternationalPhone } from "../../utils/validators";
-import { HiOutlineArrowLeft } from "react-icons/hi";
+import { toInternationalPhone } from "../../utils/validators";
+import CountryPhoneFields from "../../components/CountryPhoneFields";
+import ValidatedEmailField from "../../components/ValidatedEmailField";
 
 const AiHostContentUseRemoval = () => {
-    const navigate = useNavigate();
-    const onBack = () => navigate("/");
-
     // -------------------------
     // 🔹 Form Logic
     // -------------------------
-    const { control, handleSubmit, reset } = useForm({
+    const { control, handleSubmit, reset, setValue } = useForm({
+        mode: "onChange",
         defaultValues: {
             fullName: "",
-            mobile: "",
+            contactCode: "",
+            contactNumber: "",
             email: "",
             companyName: "",
             designation: "",
@@ -58,7 +57,11 @@ const AiHostContentUseRemoval = () => {
         },
     });
 
-    const onSubmit = (data) => submitRemovalForm(data);
+    const onSubmit = ({ contactCode, contactNumber, ...data }) =>
+        submitRemovalForm({
+            ...data,
+            mobile: toInternationalPhone(contactCode, contactNumber),
+        });
 
     const floatingLabelSx = {
         color: "black",
@@ -190,52 +193,18 @@ const AiHostContentUseRemoval = () => {
                         />
 
                         {/* Mobile Number */}
-                        <Controller
-                            name="mobile"
+                        <CountryPhoneFields
                             control={control}
-                            rules={{
-                                required: "Mobile number is required",
-                                validate: isValidInternationalPhone,
-                            }}
-                            render={({ field, fieldState }) => (
-                                <TextField
-                                    {...field}
-                                    type="tel"
-                                    fullWidth
-                                    label="Mobile Number"
-                                    variant="standard"
-                                    required
-                                    error={!!fieldState.error}
-                                    helperText={fieldState.error?.message}
-                                    InputLabelProps={{ sx: floatingLabelSx }}
-                                />
-                            )}
+                            setValue={setValue}
+                            numberLabel="Mobile Number"
+                            floatingLabelSx={floatingLabelSx}
                         />
 
                         {/* Email */}
-                        <Controller
-                            name="email"
+                        <ValidatedEmailField
                             control={control}
-                            rules={{
-                                required: "Email is required",
-                                pattern: {
-                                    value:
-                                        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
-                                    message: "Invalid email address",
-                                },
-                            }}
-                            render={({ field, fieldState }) => (
-                                <TextField
-                                    {...field}
-                                    fullWidth
-                                    label="Email ID"
-                                    variant="standard"
-                                    required
-                                    error={!!fieldState.error}
-                                    helperText={fieldState.error?.message}
-                                    InputLabelProps={{ sx: floatingLabelSx }}
-                                />
-                            )}
+                            label="Email ID"
+                            floatingLabelSx={floatingLabelSx}
                         />
 
                         {/* Organization */}
@@ -389,24 +358,11 @@ const AiHostContentUseRemoval = () => {
     ];
 
     return (
-        <>
-            {/* BACK BUTTON */}
-            <div className="sticky top-0 z-[100] -mx-1 bg-white px-1 py-3 shadow-none md:-mx-6 md:px-[calc(7rem+1.5rem)] lg:-mx-10 lg:px-[calc(7rem+2.5rem)] xl:-mx-24 xl:px-[calc(7rem+6rem)]">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
-                    aria-label="Go back to search results"
-                >
-                    <HiOutlineArrowLeft size={18} />
-                </button>
-            </div>
-
-            <div className="flex flex-col gap-10 px-6 lg:px-28 pb-4 pt-12 text-[#364D59]">
+        <div className="flex flex-col gap-10 px-6 md:px-12 lg:px-28 pb-8 md:pb-12 pt-0 text-[#364D59]">
                 {/* Header */}
-                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-[clamp(1.5rem,4vw,2.5rem)] leading-tight">
-                    <div className="relative inline-block">
-                        <h3 className="text-center">Content Use & Removal Policy</h3>
+                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-2xl md:text-4xl lg:text-5xl leading-tight">
+                    <div className="relative inline-block text-center">
+                        <h3>Content Use & Removal Policy</h3>
                         <img
                             src={blueUnderline}
                             alt=""
@@ -416,11 +372,11 @@ const AiHostContentUseRemoval = () => {
                 </div>
 
                 {/* Sections */}
-                <div>
+                <div className="space-y-8">
                     {sections.map((section, i) => (
                         <div key={i}>
-                            <div className="flex flex-col gap-4 my-4 font-sans">
-                                <h4 className="font-sans text-subtitle font-semibold">
+                            <div className="flex flex-col gap-4 font-sans p-2">
+                                <h4 className="font-sans text-lg md:text-xl lg:text-2xl font-semibold">
                                     {section.title}
                                 </h4>
                                 <div className="text-content">{section.content}</div>
@@ -429,8 +385,7 @@ const AiHostContentUseRemoval = () => {
                         </div>
                     ))}
                 </div>
-            </div>
-        </>
+        </div>
     );
 };
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import blueUnderline from "../assets/blue_underline.png";
 import {
     TextField,
@@ -11,18 +11,22 @@ import { Controller, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 // import toast from "react-hot-toast";
 import axios from "../utils/axios";
-import { isValidInternationalPhone } from "../utils/validators";
+import { toInternationalPhone } from "../utils/validators";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import Seo from "../components/Seo";
+import CountryPhoneFields from "../components/CountryPhoneFields";
+import ValidatedEmailField from "../components/ValidatedEmailField";
 
 const AiContentUseRemoval = () => {
     // -------------------------
     // 🔹 Form Logic
     // -------------------------
-    const { control, handleSubmit, reset } = useForm({
+    const { control, handleSubmit, reset, setValue } = useForm({
+        mode: "onChange",
         defaultValues: {
             fullName: "",
-            mobile: "",
+            contactCode: "",
+            contactNumber: "",
             email: "",
             companyName: "",
             designation: "",
@@ -50,7 +54,11 @@ const AiContentUseRemoval = () => {
         },
     });
 
-    const onSubmit = (data) => submitRemovalForm(data);
+    const onSubmit = ({ contactCode, contactNumber, ...data }) =>
+        submitRemovalForm({
+            ...data,
+            mobile: toInternationalPhone(contactCode, contactNumber),
+        });
 
     const floatingLabelSx = {
         color: "black",
@@ -182,52 +190,18 @@ const AiContentUseRemoval = () => {
                         />
 
                         {/* Mobile Number */}
-                        <Controller
-                            name="mobile"
+                        <CountryPhoneFields
                             control={control}
-                            rules={{
-                                required: "Mobile number is required",
-                                validate: isValidInternationalPhone,
-                            }}
-                            render={({ field, fieldState }) => (
-                                <TextField
-                                    {...field}
-                                    type="tel"
-                                    fullWidth
-                                    label="Mobile Number"
-                                    variant="standard"
-                                    required
-                                    error={!!fieldState.error}
-                                    helperText={fieldState.error?.message}
-                                    InputLabelProps={{ sx: floatingLabelSx }}
-                                />
-                            )}
+                            setValue={setValue}
+                            numberLabel="Mobile Number"
+                            floatingLabelSx={floatingLabelSx}
                         />
 
                         {/* Email */}
-                        <Controller
-                            name="email"
+                        <ValidatedEmailField
                             control={control}
-                            rules={{
-                                required: "Email is required",
-                                pattern: {
-                                    value:
-                                        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
-                                    message: "Invalid email address",
-                                },
-                            }}
-                            render={({ field, fieldState }) => (
-                                <TextField
-                                    {...field}
-                                    fullWidth
-                                    label="Email ID"
-                                    variant="standard"
-                                    required
-                                    error={!!fieldState.error}
-                                    helperText={fieldState.error?.message}
-                                    InputLabelProps={{ sx: floatingLabelSx }}
-                                />
-                            )}
+                            label="Email ID"
+                            floatingLabelSx={floatingLabelSx}
                         />
 
                         {/* Organization */}

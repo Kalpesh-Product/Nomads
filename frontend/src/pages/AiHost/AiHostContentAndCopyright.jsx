@@ -126,22 +126,24 @@ const AiHostContentAndCopyright = () => {
 
     return (
         <>
-            <div className="sticky top-0 z-[100] -mx-1 bg-white px-1 py-3 shadow-none md:-mx-6 md:px-[calc(7rem+1.5rem)] lg:-mx-10 lg:px-[calc(7rem+2.5rem)] xl:-mx-24 xl:px-[calc(7rem+6rem)]">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
-                    aria-label="Go back to search results"
-                >
-                    <HiOutlineArrowLeft size={18} />
-                </button>
+            <div className="sticky top-0 z-[100] w-[calc(100%+0.5rem)] -mx-1 bg-white py-3 shadow-none md:w-[calc(100%+3rem)] md:-mx-6 lg:w-[calc(100%+5rem)] lg:-mx-10 xl:w-[calc(100%+12rem)] xl:-mx-24">
+                <div className="px-3 md:px-8 lg:px-10 xl:px-12 2xl:px-14">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
+                        aria-label="Go back to search results"
+                    >
+                        <HiOutlineArrowLeft size={18} />
+                    </button>
+                </div>
             </div>
 
-            <div className="flex flex-col gap-10 px-6 lg:px-28 pb-4 pt-12 text-[#364D59]">
+            <div className="flex flex-col gap-10 px-6 md:px-12 lg:px-28 pb-8 md:pb-12 pt-12 text-[#364D59]">
                 {/* Header */}
-                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-[clamp(1.5rem,4vw,2.5rem)] leading-tight">
-                    <div className="relative inline-block">
-                        <h3 className="text-center">Content and Copyright Policy</h3>
+                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-2xl md:text-4xl lg:text-5xl leading-tight">
+                    <div className="relative inline-block text-center">
+                        <h3>Content and Copyright Policy</h3>
                         <img
                             src={blueUnderline}
                             alt=""
@@ -151,11 +153,11 @@ const AiHostContentAndCopyright = () => {
                 </div>
 
                 {/* Sections */}
-                <div>
+                <div className="space-y-8">
                     {sections.map((section, i) => (
                         <div key={i}>
-                            <div className="flex flex-col gap-4 my-4 font-sans">
-                                <h4 className="font-sans text-subtitle font-semibold">
+                            <div className="flex flex-col gap-4 font-sans p-2">
+                                <h4 className="font-sans text-lg md:text-xl lg:text-2xl font-semibold">
                                     {section.title}
                                 </h4>
                                 <p className="text-content">{section.content}</p>

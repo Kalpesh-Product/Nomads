@@ -22,6 +22,23 @@ import {
 import { checkHostPanelEmail } from "../../utils/hostPanelAccounts.js";
 import { getProfessionalPlanPricing, getBasicPlanPricing } from "../../utils/planPricing.js";
 
+const STRICT_EMAIL_PATTERN =
+  /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+const isStrictEmail = (value) => {
+  const email = String(value || "").trim();
+  const [localPart = "", ...domainParts] = email.split("@");
+  const labels = domainParts.join("@").split(".");
+
+  return (
+    domainParts.length === 1 &&
+    email.length <= 254 &&
+    localPart.length <= 64 &&
+    labels.every((label) => label.length > 0 && label.length <= 63) &&
+    STRICT_EMAIL_PATTERN.test(email)
+  );
+};
+
 // Unverified leads never reached the master panel, so they don't count as
 // "used". Each new submission replaces them and invalidates their links/codes.
 const unverifiedLeadFilter = (email) => ({
@@ -641,6 +658,7 @@ const enquirySchema = yup.object().shape({
     .string()
     .trim()
     .email("Invalid email format")
+    .test("strict-email", "Invalid email format", isStrictEmail)
     .required("Email is required"),
 
   mobile: yup

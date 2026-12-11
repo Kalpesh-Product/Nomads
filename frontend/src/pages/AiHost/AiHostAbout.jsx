@@ -19,11 +19,8 @@ import { Controller, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import blueUnderline from "../../assets/blue_underline.png";
-import { HiOutlineArrowLeft } from "react-icons/hi";
-import { useNavigate } from "react-router-dom";
 
 const HostAbout = () => {
-    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [showModal, setShowModal] = useState(false);
 
@@ -63,26 +60,13 @@ const HostAbout = () => {
         "&.MuiInputLabel-shrink": { color: "#1976d2" },
     };
 
-    const onBack = () => navigate("/");
-
     return (
-        <>
-            <div className="sticky top-0 z-[100] -mx-1 bg-white px-1 py-3 shadow-none md:-mx-6 md:px-[calc(7rem+1.5rem)] lg:-mx-10 lg:px-[calc(7rem+2.5rem)] xl:-mx-24 xl:px-[calc(7rem+6rem)]">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
-                    aria-label="Go back to search results"
-                >
-                    <HiOutlineArrowLeft size={18} />
-                </button>
-            </div>
-            <div className="bg-white text-[#364D59] font-sans">
-                <section className="px-6 lg:px-28 py-4 flex flex-col gap-10">
+        <div className="bg-white text-[#364D59] font-sans">
+                <section className="px-6 md:px-12 lg:px-28 py-8 md:py-2 flex flex-col gap-10">
                     {/* Header */}
-                    <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-[clamp(1.5rem,4vw,3rem)] leading-tight mb-4">
-                        <div className="relative inline-block">
-                            <h3 className="text-center">About WONO</h3>
+                    <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-2xl md:text-4xl lg:text-5xl leading-tight mb-4">
+                        <div className="relative inline-block text-center">
+                            <h3>About WONO</h3>
                             <img
                                 src={blueUnderline}
                                 alt="blue underline"
@@ -214,8 +198,7 @@ const HostAbout = () => {
                         <Spinners animation="border" variant="dark" />
                     </div>
                 )}
-            </div>
-        </>
+        </div>
     );
 };
 
