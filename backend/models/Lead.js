@@ -53,7 +53,10 @@ const leadSchema = new mongoose.Schema(
       type: String,
       lowercase: true,
       trim: true,
-      match: [/.+\@.+\..+/, "Invalid email address"],
+      match: [
+        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
+        "Invalid email address",
+      ],
     },
     startDate: {
       type: Date,
