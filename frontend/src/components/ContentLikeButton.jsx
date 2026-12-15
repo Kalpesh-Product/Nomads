@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { AiFillHeart, AiOutlineHeart, AiTwotoneHeart } from "react-icons/ai";
-import { IoClose } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { useIsMutating } from "@tanstack/react-query";
 import Swal from "sweetalert2";
 import DetailIconButton from "./DetailIconButton";
 import useContentLikes from "../hooks/useContentLikes";
+import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
 export default function ContentLikeButton({
   item,
@@ -67,7 +67,7 @@ export default function ContentLikeButton({
         onAnimationEnd={() => setIsPopping(false)}
       >
         {showRemoveFavoriteIcon ? (
-          <IoClose className="rounded-full bg-white p-1 text-black" size={28} />
+          <RemoveFavoriteIcon />
         ) : isLiked ? (
           <AiFillHeart className={placement === "below" ? "text-[#ff5757] md:w-4 md:h-4" : "text-[#ff5757]"} size={placement === "below" ? 14 : 22} />
         ) : isDetail || placement === "below" ? (

@@ -5,7 +5,6 @@ import {
   AiOutlineHeart,
 } from "react-icons/ai";
 import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
-import { IoClose } from "react-icons/io5";
 import { MdVerified } from "react-icons/md";
 import Swal from "sweetalert2";
 
@@ -17,6 +16,7 @@ import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import useAuth from "../hooks/useAuth";
 import { showErrorAlert } from "../utils/alerts";
 import formatCount from "../utils/formatCount";
+import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
 const ListingCard = ({
   item,
@@ -305,7 +305,7 @@ const ListingCard = ({
           }}
         >
           {showRemoveFavoriteIcon ? (
-            <IoClose className="rounded-full bg-white p-1 text-black" size={28} />
+            <RemoveFavoriteIcon />
           ) : (
             <span
               className={isSavePopping ? "like-pop relative block h-[20px] w-[21px]" : "relative block h-[20px] w-[21px]"}

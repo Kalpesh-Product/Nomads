@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AiFillHeart } from "react-icons/ai";
 import { BsBookmarkFill } from "react-icons/bs";
-import { IoClose } from "react-icons/io5";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
@@ -12,6 +11,7 @@ import ContentSaves from "../components/ContentSaves";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert } from "../utils/alerts";
+import RemoveFavoriteIcon from "../components/RemoveFavoriteIcon";
 
 const INITIAL_PREVIEW_COUNT = 5;
 
@@ -254,7 +254,9 @@ const Favorites = ({
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                           <button
                             type="button"
-                            className="absolute right-3 top-3 z-20 cursor-pointer"
+                            className={showRemoveFavoriteIcons
+                              ? "absolute left-2 top-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center p-0"
+                              : "absolute right-3 top-3 z-20 cursor-pointer"}
                             aria-label="Remove from favorites"
                             onClick={(event) => {
                               event.stopPropagation();
@@ -263,10 +265,7 @@ const Favorites = ({
                             }}
                           >
                             {showRemoveFavoriteIcons ? (
-                              <IoClose
-                                className="rounded-full bg-white p-1 text-black"
-                                size={28}
-                              />
+                              <RemoveFavoriteIcon />
                             ) : (
                               <AiFillHeart
                                 className="text-[#ff5757]"

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
-import { IoClose } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { useIsMutating } from "@tanstack/react-query";
 import DetailIconButton from "./DetailIconButton";
 import Swal from "sweetalert2";
 import useContentSaves from "../hooks/useContentSaves";
+import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
 export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon = false, variant = "card", position = "left" }) {
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon =
         onAnimationEnd={() => setIsPopping(false)}
       >
         {showRemoveFavoriteIcon ? (
-          <IoClose className="rounded-full bg-white p-1 text-black" size={28} />
+          <RemoveFavoriteIcon />
         ) : isDetail ? (
           isSaved ? <BsBookmarkFill className="text-primary-blue" size={22} /> : <BsBookmark size={22} />
         ) : (
