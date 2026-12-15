@@ -25,7 +25,7 @@ const toLikedHighlight = (item, kind) => ({
   description: item.mainContent || item.shortDescription || item.description,
 });
 
-export default function ContentLikes() {
+export default function ContentLikes({ contentFilter = "all" }) {
   const { auth } = useAuth();
   const userId = auth?.user?._id || auth?.user?.id;
   const axiosPrivate = useAxiosPrivate();
@@ -48,6 +48,7 @@ export default function ContentLikes() {
     staleTime: 1000 * 60 * 2,
     refetchOnMount: "always",
   });
+  const showListings = contentFilter === "all" || contentFilter === "listings";
   const visibleListings = showAllListings
     ? likedListings
     : likedListings.slice(0, INITIAL_PREVIEW_COUNT);
@@ -72,7 +73,7 @@ export default function ContentLikes() {
   );
   return (
     <>
-      <div>
+      {showListings && <div>
         <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
           <span>Liked Listings</span>
           <AiFillHeart className="text-[#ff5757]" size={24} />
@@ -109,13 +110,15 @@ export default function ContentLikes() {
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
-      {Object.entries(labels).map(([kind, label]) => {
+      {Object.entries(labels)
+        .filter(([kind]) => contentFilter === "all" || contentFilter === kind)
+        .map(([kind, label], index) => {
         const items = likes.filter((like) => like.kind === kind);
         return (
-          <div key={kind}>
-            <hr className="my-10 border-gray-200" />
+          <div key={kind} className="mt-8 first:mt-0">
+            {index > 0 && <hr className="mb-10 border-gray-200" />}
             <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
               <span>Liked {label}</span>
               <AiFillHeart className="text-[#ff5757]" size={24} />
@@ -143,7 +146,7 @@ export default function ContentLikes() {
             )}
           </div>
         );
-      })}
+        })}
     </>
   );
 }

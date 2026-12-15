@@ -16,8 +16,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import useLogout from "../hooks/useLogout";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import Favorites from "./Favorites";
-import ContentLikes from "../components/ContentLikes";
+import FavoritesHub from "../components/FavoritesHub";
 import Container from "../components/Container";
 import Reviews from "./Reviews";
 import { CircularProgress } from "@mui/material";
@@ -1086,19 +1085,8 @@ const AiProfile = () => {
       )}
 
       {/* FAVORITES TAB */}
-      {activeTab === "favorites" && (
-        <Favorites
-          showDestinationFavorites
-          useAiListingsRoute
-          showRemoveFavoriteIcons
-        />
-      )}
-      {activeTab === "liked" && (
-        <Container padding={false}>
-          <div className="min-h-screen rounded-xl bg-white p-6">
-            <ContentLikes />
-          </div>
-        </Container>
+      {(activeTab === "favorites" || activeTab === "liked") && (
+        <FavoritesHub initialSection={activeTab === "liked" ? "liked" : "destinations"} />
       )}
       {activeTab === "reviews" && <Reviews />}
 

@@ -19,6 +19,9 @@ const Favorites = ({
   showDestinationFavorites = false,
   useAiListingsRoute = false,
   showRemoveFavoriteIcons = false,
+  showSavedContent = true,
+  contentFilter = "all",
+  embedded = false,
 }) => {
   const { auth } = useAuth();
   const userId = auth?.user?._id || auth?.user?.id;
@@ -163,6 +166,7 @@ const Favorites = ({
   const visibleListings = showAllListings
     ? savedListings
     : savedListings.slice(0, INITIAL_PREVIEW_COUNT);
+  const showSavedListings = contentFilter === "all" || contentFilter === "listings";
   const visibleDestinations = showAllDestinations
     ? favoriteDestinationCards
     : favoriteDestinationCards.slice(0, INITIAL_PREVIEW_COUNT);
@@ -188,9 +192,12 @@ const Favorites = ({
     );
   }
 
+  const Wrapper = embedded ? "div" : Container;
+  const wrapperProps = embedded ? {} : { padding: false };
+
   return (
-    <Container padding={false}>
-      <div className="min-h-screen rounded-xl bg-white p-6">
+    <Wrapper {...wrapperProps}>
+      <div className={embedded ? "p-0" : "min-h-screen rounded-xl bg-white p-6"}>
       
 
         {showDestinationFavorites && (
@@ -305,6 +312,7 @@ const Favorites = ({
           </>
         )}
 
+        {showSavedContent && showSavedListings && (
         <div>
           <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
             <span>Saved Listings</span>
@@ -355,9 +363,15 @@ const Favorites = ({
             </div>
           )}
         </div>
-        <ContentSaves showRemoveFavoriteIcons={showRemoveFavoriteIcons} />
+        )}
+        {showSavedContent && (
+          <ContentSaves
+            showRemoveFavoriteIcons={showRemoveFavoriteIcons}
+            contentFilter={contentFilter}
+          />
+        )}
       </div>
-    </Container>
+    </Wrapper>
   );
 };
 

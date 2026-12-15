@@ -3,7 +3,6 @@ import {
   AiFillHeart,
   AiFillStar,
   AiOutlineHeart,
-  AiTwotoneHeart,
 } from "react-icons/ai";
 import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
 import { IoClose } from "react-icons/io5";
@@ -118,6 +117,11 @@ const ListingCard = ({
 
     // Sync both trackers
     setIsInitiallyLiked(newLikedState);
+
+    if (newLikedState) {
+      setShowLikeBurst(true);
+      setTimeout(() => setShowLikeBurst(false), 900);
+    }
 
     // Trigger backend
     likeListing({ listingId: id, isLiked: newLikedState, userId });
@@ -269,7 +273,7 @@ const ListingCard = ({
 
         {showLikeBurst && (
           <AiFillHeart
-            className="like-burst pointer-events-none absolute inset-0 m-auto text-white drop-shadow-lg"
+            className="like-burst pointer-events-none absolute inset-0 m-auto text-[#ff5757] drop-shadow-[0_2px_8px_rgba(255,87,87,0.45)]"
             size={72}
           />
         )}
@@ -320,47 +324,6 @@ const ListingCard = ({
         </button>
         <div className="absolute top-2 right-2 pb-4 w-full h-full pl-0 pointer-events-none">
           <div className="flex flex-col items-end h-full justify-between">
-            <button
-              type="button"
-              className="cursor-pointer pointer-events-auto"
-              aria-label={isLikeRemoveMode ? "Toggle saved" : "Toggle favorite"}
-              onClick={(e) => {
-                e.stopPropagation(); // stop navigation only for the icon
-                if (isLikeRemoveMode) {
-                  toggleSaved(item._id);
-                } else {
-                  toggleFavorite(item._id);
-                }
-              }}
-            >
-              {isLikeRemoveMode ? (
-                <span
-                  className={isSavePopping ? "like-pop relative block h-[20px] w-[21px]" : "relative block h-[20px] w-[21px]"}
-                  onAnimationEnd={() => setIsSavePopping(false)}
-                >
-                  {saves.includes(item._id) || isInitiallySaved ? (
-                    <BsBookmarkFill className="absolute inset-0 text-primary-blue" size={18} />
-                  ) : (
-                    <>
-                      <BsBookmarkFill className="absolute inset-0 text-[#E6E6E6]" size={18} />
-                      <BsBookmark className="absolute inset-0 text-[#000]" size={18} />
-                    </>
-                  )}
-                </span>
-              ) : (
-                <span
-                  className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
-                  onAnimationEnd={() => setIsLikePopping(false)}
-                >
-                  {favorites.includes(item._id) || isInitiallyLiked ? (
-                    <AiFillHeart className="text-[#ff5757]" size={22} />
-                  ) : (
-                    <AiTwotoneHeart className="text-white" size={22} />
-                  )}
-                </span>
-              )}
-            </button>
-
             {showVertical && (
               <div className="bg-white rounded-lg px-2">
                 <span className="font-normal text-xs leading-normal">
@@ -390,12 +353,34 @@ const ListingCard = ({
               />
             )}
           </div>
-          <div className="flex items-center gap-1 text-gray-600 shrink-0">
-            <AiFillHeart className="text-[#ff5757] md:w-4 md:h-4" size={14} />
+          <button
+            type="button"
+            className="flex items-center gap-1 text-gray-600 shrink-0 cursor-pointer rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-blue"
+            aria-label={
+              favorites.includes(item._id) || isInitiallyLiked
+                ? "Unlike listing"
+                : "Like listing"
+            }
+            aria-pressed={favorites.includes(item._id) || isInitiallyLiked}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggleFavorite(item._id);
+            }}
+          >
+            <span
+              className={isLikePopping ? "like-pop inline-flex" : "inline-flex"}
+              onAnimationEnd={() => setIsLikePopping(false)}
+            >
+              {favorites.includes(item._id) || isInitiallyLiked ? (
+                <AiFillHeart className="text-[#ff5757] md:w-4 md:h-4" size={14} />
+              ) : (
+                <AiOutlineHeart className="text-gray-500 md:w-4 md:h-4" size={14} />
+              )}
+            </span>
             <p className="text-xs md:text-sm text-gray-600 font-medium">
               {formatCount(likeCount)}
             </p>
-          </div>
+          </button>
         </div>
 
         <div className="flex w-full justify-between items-center">

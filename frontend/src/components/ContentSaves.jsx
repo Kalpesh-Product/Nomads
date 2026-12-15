@@ -20,7 +20,7 @@ const toSavedHighlight = (item, kind) => ({
   description: item.mainContent || item.shortDescription || item.description,
 });
 
-export default function ContentSaves({ showRemoveFavoriteIcons }) {
+export default function ContentSaves({ showRemoveFavoriteIcons, contentFilter = "all" }) {
   const { saves, isLoading, isError, refetch } = useContentSaves();
   const [expanded, setExpanded] = useState({});
   const navigate = useNavigate();
@@ -43,11 +43,15 @@ export default function ContentSaves({ showRemoveFavoriteIcons }) {
       <button type="button" className="ml-2 underline" onClick={() => refetch()}>Retry</button>
     </div>
   );
-  return Object.entries(labels).map(([kind, label]) => {
+  const visibleLabels = Object.entries(labels).filter(
+    ([kind]) => contentFilter === "all" || contentFilter === kind,
+  );
+
+  return visibleLabels.map(([kind, label], index) => {
     const items = saves.filter((saved) => saved.kind === kind);
     return (
-      <div key={kind}>
-        <hr className="my-10 border-gray-200" />
+      <div key={kind} className="mt-8 first:mt-0">
+        {index > 0 && <hr className="mb-10 border-gray-200" />}
         <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
           <span>Saved {label}</span>
           <BsBookmarkFill className="text-primary-blue" size={20} />

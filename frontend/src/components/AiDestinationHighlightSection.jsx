@@ -74,6 +74,11 @@ export const HighlightCard = ({
     setLikeCount(item.likeCount || 0);
   }, [item._id, item.likeCount]);
 
+  const triggerLikeBurst = () => {
+    setShowLikeBurst(true);
+    setTimeout(() => setShowLikeBurst(false), 900);
+  };
+
   const handleImageClick = (event) => {
     event.stopPropagation();
     if (tapTimerRef.current) {
@@ -87,8 +92,7 @@ export const HighlightCard = ({
             { onSuccess: (data) => setLikeCount(data.likeCount) },
           );
         }
-        setShowLikeBurst(true);
-        setTimeout(() => setShowLikeBurst(false), 900);
+        triggerLikeBurst();
       }
     } else {
       tapTimerRef.current = setTimeout(() => {
@@ -124,7 +128,7 @@ export const HighlightCard = ({
         />
         {showLikeBurst && (
           <AiFillHeart
-            className="like-burst pointer-events-none absolute inset-0 m-auto text-white drop-shadow-lg"
+            className="like-burst pointer-events-none absolute inset-0 m-auto text-[#ff5757] drop-shadow-[0_2px_8px_rgba(255,87,87,0.45)]"
             size={72}
           />
         )}
@@ -136,13 +140,14 @@ export const HighlightCard = ({
               showRemoveFavoriteIcon={showRemoveFavoriteIcon && !isLikeRemoveMode}
               position={isLikeRemoveMode ? "right" : "left"}
             />
-            <ContentLikeButton
-              item={item}
-              kind={kind}
-              onLiked={setLikeCount}
-              showRemoveFavoriteIcon={showRemoveFavoriteIcon && isLikeRemoveMode}
-              position={isLikeRemoveMode ? "left" : "right"}
-            />
+            {isLikeRemoveMode && (
+              <ContentLikeButton
+                item={item}
+                kind={kind}
+                showRemoveFavoriteIcon
+                position="left"
+              />
+            )}
           </>
         )}
       </div>
@@ -158,8 +163,14 @@ export const HighlightCard = ({
           </p>
           {["blog", "news", "place", "event"].includes(kind) && (
             <span className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-gray-500">
-              <AiFillHeart className="text-[#ff5757]" size={14} />
-              {formatCount(likeCount)}
+              <ContentLikeButton
+                item={item}
+                kind={kind}
+                onLiked={setLikeCount}
+                placement="below"
+                onLikeBurst={triggerLikeBurst}
+              />
+              <span>{formatCount(likeCount)}</span>
             </span>
           )}
         </div>
