@@ -6,6 +6,7 @@ import {
 
 import {
   changePassword,
+  verifyCurrentPassword,
   favoriteDestinations,
   getLikes,
   getSaves,
@@ -37,6 +38,7 @@ router.patch("/profile/:userId", updateProfile);
 router.get("/profile/email/check", checkProfileEmailExists);
 router.post("/profile/email/send-otp", sendProfileEmailOtp);
 router.post("/profile/email/verify-otp", verifyProfileEmailOtp);
+router.post("/password/:userId/verify", verifyCurrentPassword);
 router.patch("/password/:userId", changePassword);
 router.get("/contributor-roles", getContributorRoles);
 router.patch("/favorite-destination", favoriteDestinations);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { FaMapMarkerAlt } from "react-icons/fa";
 import { AiOutlineClose } from "react-icons/ai";
 import { useMutation } from "@tanstack/react-query";
@@ -17,36 +17,21 @@ import Spinner from "../../components/Spinner";
 import Container from "../../components/Container";
 import axios from "../../utils/axios";
 import { showErrorAlert, showSuccessAlert } from "../../utils/alerts";
-import { isValidInternationalPhone } from "../../utils/validators";
-import { HiOutlineArrowLeft } from "react-icons/hi";
-import { useNavigate } from "react-router-dom";
-import { Country } from "country-state-city";
-import { HiCheck } from "react-icons/hi";
-
-const getFlagIconUrl = (isoCode) =>
-    `https://flagcdn.com/24x18/${isoCode.toLowerCase()}.png`;
-
-const tickMenuItemSx = {
-    "& .tick-icon": { opacity: 0, color: "#1976d2" },
-    "&:hover .tick-icon": { opacity: 1 },
-    "&.Mui-selected .tick-icon": { opacity: 1 },
-    "&.Mui-selected:hover .tick-icon": { opacity: 1 },
-};
+import { toInternationalPhone } from "../../utils/validators";
+import CountryPhoneFields from "../../components/CountryPhoneFields";
+import ValidatedEmailField from "../../components/ValidatedEmailField";
 
 const AiHostContact = () => {
     const [loading] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    const countries = useMemo(() => Country.getAllCountries(), []);
 
-    const navigate = useNavigate();
-    const onBack = () => navigate("/");
-
-    const { control, handleSubmit, reset, getValues } = useForm({
+    const { control, handleSubmit, reset, setValue } = useForm({
+        mode: "onChange",
         defaultValues: {
             name: "",
             email: "",
             mobile: "",
-            contactCode: "+91",
+            contactCode: "",
             contactNumber: "",
             partnerstype: "", // ✅ changed here
             message: "",
@@ -81,7 +66,7 @@ const AiHostContact = () => {
     const handleContactSubmit = ({ contactCode, contactNumber, ...data }) => {
         submitContactForm({
             ...data,
-            mobile: `${contactCode}${contactNumber}`,
+            mobile: toInternationalPhone(contactCode, contactNumber),
         });
     };
 
@@ -92,22 +77,11 @@ const AiHostContact = () => {
     };
 
     return (
-        <>
-            <div className="sticky top-0 z-[100] -mx-1 bg-white px-1 py-3 shadow-none md:-mx-6 md:px-[calc(7rem+1.5rem)] lg:-mx-10 lg:px-[calc(7rem+2.5rem)] xl:-mx-24 xl:px-[calc(7rem+6rem)]">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
-                    aria-label="Go back to search results"
-                >
-                    <HiOutlineArrowLeft size={18} />
-                </button>
-            </div>
-            <div className="bg-white text-black font-sans">
+        <div className="bg-white text-black font-sans">
                 {/* About & Form */}
                 {/* <section className="py-10 px-4 md:px-20"> */}
                 <Container padding={false}>
-                    <section className="min-h-[85vh] flex items-start justify-center pt-10">
+                    <section className="min-h-[85vh] flex items-center justify-center">
                         <div className="w-full max-w-5xl">
                             {/* About Us */}
                             {/* <div className="space-y-6">
@@ -143,7 +117,7 @@ const AiHostContact = () => {
                 over location.
               </p>
 
-         
+
               <h3 className="font-semibold uppercase mt-8">OUR MISSION</h3>
               <ul className="list-disc ml-6 text-tiny leading-relaxed">
                 <li>
@@ -158,7 +132,7 @@ const AiHostContact = () => {
                 </li>
               </ul>
 
-       
+
               <h3 className="font-semibold uppercase mt-8">OUR VISION</h3>
               <ul className="list-disc ml-6 text-tiny leading-relaxed">
                 <li>
@@ -172,7 +146,7 @@ const AiHostContact = () => {
                 </li>
               </ul>
 
-    
+
               <h3 className="font-semibold uppercase mt-8">OUR EDGE</h3>
               <ul className="list-disc ml-6 text-tiny leading-relaxed">
                 <li>
@@ -202,18 +176,19 @@ const AiHostContact = () => {
             </div> */}
 
                             {/* Connect With Us - MUI Styled Form */}
-                            <div className="md:px-40">
+                            <div className="md:px-20 lg:px-40">
                                 <Box
                                     component="form"
                                     onSubmit={handleSubmit(handleContactSubmit)}
                                     sx={{ mt: 0 }}
+                                    className="bg-gray-50/50 p-6 md:p-10 rounded-2xl border border-gray-100 shadow-sm"
                                 >
-                                    <h2 className="text-title font-semibold uppercase mb-4 text-center md:text-center">
+                                    <h2 className="text-2xl md:text-3xl lg:text-4xl font-semibold uppercase mb-8 text-center">
                                         Connect With Us
                                     </h2>
 
                                     {/* Responsive grid container */}
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                                         {/* Name */}
                                         <div className="pt-0 pl-0 lg:pt-0 lg:pl-0">
                                             <Controller
@@ -237,123 +212,20 @@ const AiHostContact = () => {
 
                                         {/* Email */}
                                         <div className="pt-0 pl-0 lg:pt-0 lg:pl-0">
-                                            <Controller
-                                                name="email"
+                                            <ValidatedEmailField
                                                 control={control}
-                                                rules={{
-                                                    required: "Email is required",
-                                                    pattern: {
-                                                        value:
-                                                            /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
-                                                        message: "Enter a valid email",
-                                                    },
-                                                }}
-                                                render={({ field, fieldState }) => (
-                                                    <TextField
-                                                        {...field}
-                                                        required
-                                                        fullWidth
-                                                        type="email"
-                                                        label="Email"
-                                                        variant="standard"
-                                                        error={!!fieldState.error}
-                                                        helperText={fieldState.error?.message}
-                                                        InputLabelProps={{ sx: floatingLabelSx }}
-                                                    />
-                                                )}
+                                                floatingLabelSx={floatingLabelSx}
                                             />
                                         </div>
 
                                         {/* Contact Number */}
                                         <div className="pt-0 pl-0 lg:pt-0 lg:pl-0">
-                                            <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
-                                                <Controller
-                                                    name="contactCode"
-                                                    control={control}
-                                                    rules={{ required: "Code is required" }}
-                                                    render={({ field, fieldState }) => {
-                                                        return (
-                                                            <TextField
-                                                                {...field}
-                                                                select
-                                                                label="Code"
-                                                                variant="standard"
-                                                                required
-                                                                error={!!fieldState.error}
-                                                                helperText={fieldState.error?.message}
-                                                                InputLabelProps={{ sx: floatingLabelSx }}
-                                                                sx={{ width: "35%" }}
-                                                            >
-                                                                {countries.map((country) => {
-                                                                    const phoneCode = `+${country.phonecode}`;
-
-                                                                    return (
-                                                                        <MenuItem
-                                                                            key={`${country.isoCode}-${phoneCode}`}
-                                                                            value={phoneCode}
-                                                                            sx={tickMenuItemSx}
-                                                                        >
-                                                                            <Box className="flex w-full items-center gap-2">
-                                                                                <HiCheck className="tick-icon" size={16} />
-                                                                                <Box className="flex items-center gap-1">
-                                                                                    <Box
-                                                                                        component="img"
-                                                                                        src={getFlagIconUrl(country.isoCode)}
-                                                                                        alt={`${country.name} flag`}
-                                                                                        sx={{
-                                                                                            width: 20,
-                                                                                            height: 15,
-                                                                                            flexShrink: 0,
-                                                                                        }}
-                                                                                        loading="lazy"
-                                                                                    />
-                                                                                    <span>{phoneCode}</span>
-                                                                                </Box>
-                                                                            </Box>
-                                                                        </MenuItem>
-                                                                    );
-                                                                })}
-                                                            </TextField>
-                                                        );
-                                                    }}
-                                                />
-                                                <Box
-                                                    sx={{
-                                                        width: "1px",
-                                                        height: "100%",
-                                                        backgroundColor: "#ccc",
-                                                    }}
-                                                />
-                                                <Controller
-                                                    name="contactNumber"
-                                                    control={control}
-                                                    rules={{
-                                                        required: "Contact number is required",
-                                                        pattern: {
-                                                            value: /^[0-9]{7,15}$/,
-                                                            message: "Please enter a valid phone number",
-                                                        },
-                                                        validate: (value) =>
-                                                            isValidInternationalPhone(
-                                                                `${getValues("contactCode")}${value}`,
-                                                            ),
-                                                    }}
-                                                    render={({ field, fieldState }) => (
-                                                        <TextField
-                                                            {...field}
-                                                            required
-                                                            fullWidth
-                                                            type="tel"
-                                                            label="Contact Number"
-                                                            variant="standard"
-                                                            error={!!fieldState.error}
-                                                            helperText={fieldState.error?.message}
-                                                            InputLabelProps={{ sx: floatingLabelSx }}
-                                                            sx={{ flex: 1 }}
-                                                        />
-                                                    )}
-                                                />
-                                            </Box>
+                                            <CountryPhoneFields
+                                                control={control}
+                                                setValue={setValue}
+                                                numberLabel="Contact Number"
+                                                floatingLabelSx={floatingLabelSx}
+                                            />
                                         </div>
 
                                         {/* Partnership Type */}
@@ -435,9 +307,12 @@ const AiHostContact = () => {
                                                 sx={{
                                                     bgcolor: "black",
                                                     borderRadius: 20,
-                                                    px: 14,
-                                                    py: 1,
+                                                    px: { xs: 6, md: 14 },
+                                                    py: 1.5,
+                                                    fontSize: "1rem",
+                                                    fontWeight: "600",
                                                     "&:hover": { bgcolor: "#333" },
+                                                    width: { xs: "100%", md: "auto" },
                                                 }}
                                             >
                                                 {isContactPending && (
@@ -524,8 +399,7 @@ const AiHostContact = () => {
                         <Spinner animation="border" variant="dark" />
                     </div>
                 )}
-            </div>
-        </>
+        </div>
     );
 };
 

@@ -30,6 +30,39 @@ import {
 } from "../authControllers/authControllers.js";
 
 const AI_CONTRIBUTOR_MESSAGE_CHARACTER_LIMIT = 1000;
+const STRICT_EMAIL_PATTERN =
+  /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+
+const isStrictEmail = (value) => {
+  const email = String(value || "").trim();
+  const [localPart = "", ...domainParts] = email.split("@");
+  const labels = domainParts.join("@").split(".");
+
+  return (
+    domainParts.length === 1 &&
+    email.length <= 254 &&
+    localPart.length <= 64 &&
+    labels.every((label) => label.length > 0 && label.length <= 63) &&
+    STRICT_EMAIL_PATTERN.test(email)
+  );
+};
+
+const isValidPhoneForCallingCode = (callingCode, nationalNumber) => {
+  const normalizedCode = `+${String(callingCode || "").replace(/\D/g, "")}`;
+  const digits = String(nationalNumber || "").replace(/\D/g, "");
+  if (normalizedCode === "+" || !digits) return false;
+
+  try {
+    const number = parsePhoneNumberFromString(`${normalizedCode}${digits}`);
+    return Boolean(
+      number?.isPossible() &&
+        number.isValid() &&
+        `+${number.countryCallingCode}` === normalizedCode,
+    );
+  } catch {
+    return false;
+  }
+};
 const AI_FAST_RESPONSE_SHEETS = new Set([
   "AI_Visa_Support",
   "AI_Overall_Activation_Support",
@@ -239,7 +272,9 @@ const connectWithUsSchema = yup.object().shape({
     .required("Please provide your full name."),
   email: yup
     .string()
+    .trim()
     .email("Please provide a valid email.")
+    .test("strict-email", "Please provide a valid email.", isStrictEmail)
     .required("Please provide your email."),
   mobile: yup
     .string()
@@ -347,6 +382,11 @@ const contentRemovalRequestsSchema = yup.object().shape({
     .string()
     .trim()
     .email("Please provide a valid email address")
+    .test(
+      "strict-email",
+      "Please provide a valid email address",
+      isStrictEmail,
+    )
     .required("Please provide your email address"),
   companyName: yup.string().trim().required("Please provide the company name"),
   designation: yup.string().trim().required("Please provide your designation"),
@@ -476,9 +516,24 @@ const aiBecomeContributorSchema = yup.object({
     .string()
     .trim()
     .email("Please provide a valid email address")
+    .test(
+      "strict-email",
+      "Please provide a valid email address",
+      isStrictEmail,
+    )
     .required("Please provide your email address"),
   contactCode: yup.string().trim().required("Contact code is required"),
-  contactNumber: yup.string().trim().required("Contact number is required"),
+  contactNumber: yup
+    .string()
+    .trim()
+    .required("Contact number is required")
+    .test(
+      "valid-phone-for-code",
+      "Please provide a valid phone number for the selected country code",
+      function (value) {
+        return isValidPhoneForCallingCode(this.parent.contactCode, value);
+      },
+    ),
   message: yup
     .string()
     .trim()

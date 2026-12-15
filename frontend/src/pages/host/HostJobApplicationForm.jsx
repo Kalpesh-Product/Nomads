@@ -224,6 +224,7 @@ const HostJobApplicationForm = () => {
           label="Date of Birth"
           value={formValues.dateOfBirth}
           onChange={handleDateChange}
+          disableFuture
           slotProps={{
             textField: {
               fullWidth: true,
