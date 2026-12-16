@@ -15,7 +15,7 @@ import useLocationContentAvailability from "../hooks/useLocationContentAvailabil
 import { readSelectedDestination } from "../utils/selectedDestinationSession";
 import { destroyActiveGuide } from "../utils/driverGuide";
 
-const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
+const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false, contentClassName }) => {
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
@@ -326,16 +326,20 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
   const shouldShowHeaderLinks =
     location.pathname.startsWith("/listings") &&
     !location.pathname.startsWith("/listings");
+  const HeaderContainer = contentClassName ? "div" : AiContainer;
+  const headerContainerProps = contentClassName
+    ? { className: contentClassName }
+    : { padding: false };
 
   return (
     <div
-      className={`bg-white/80 backdrop-blur-md px-1 ${
-        forceMobileNavigation ? "" : "md:px-20"
+      className={`bg-white/80 backdrop-blur-md ${
+        contentClassName ? "" : forceMobileNavigation ? "px-1" : "px-1 md:px-20"
       } ${
         shouldLockListingDetailHeaderLinks ? "lg:py-1" : ""
       }`}
     >
-      <AiContainer padding={false}>
+      <HeaderContainer {...headerContainerProps}>
         <div
           className={`relative flex py-3 justify-between items-center lg:py-[0.625rem] ${
             shouldLockListingDetailHeaderLinks ? "lg:min-h-[72px]" : ""
@@ -547,7 +551,7 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="h-full px-2 lg:hidden flex items-center gap-2">
+          <div className={`h-full lg:hidden flex items-center gap-2 ${contentClassName ? "" : "px-2"}`}>
             {isLoggedIn && (
               <Avatar
                 onClick={handleAvatarClick}
@@ -753,7 +757,7 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
             </div>
           </Drawer>
         </div>
-      </AiContainer>
+      </HeaderContainer>
     </div>
   );
 };

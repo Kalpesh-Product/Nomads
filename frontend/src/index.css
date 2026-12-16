@@ -325,6 +325,12 @@ body {
   /* Firefox */
 }
 
+html:has([data-destination-comparison-layout]),
+body:has([data-destination-comparison-layout]) {
+  overflow-y: hidden;
+  overscroll-behavior-y: none;
+}
+
 
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {

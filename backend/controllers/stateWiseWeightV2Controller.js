@@ -6,6 +6,7 @@ import {
   getLabelForScore,
   ATTRIBUTE_QUICK_STATS_CONFIG,
   STATEWISE_WEIGHT_FORMULAS,
+  FACTOR_LABELS,
 } from "../controllers/stateWiseWeightCalculation.js";
 import {
   normalizeCountryKey,
@@ -161,14 +162,35 @@ const buildScoresAndLabels = (weight) => {
   return { allScores, allLabels };
 };
 
+const buildFactorStat = (weight, attribute, factorKey, label) => {
+  const value = Number(weight?.[factorKey]) || 0;
+  return {
+    attribute: factorKey,
+    label,
+    value,
+    ratingLabel: getLabelForScore(attribute, value),
+  };
+};
+
 const buildQuickStats = (weight, attribute) => {
   const config = ATTRIBUTE_QUICK_STATS_CONFIG[attribute];
   if (!config) return [];
-  return config.attributes.map((factorKey, index) => ({
-    attribute: factorKey,
-    label: config.labels[index],
-    value: Number(weight?.[factorKey]) || 0,
-  }));
+  return config.attributes.map((factorKey, index) =>
+    buildFactorStat(weight, attribute, factorKey, config.labels[index]),
+  );
+};
+
+// The rest of the attribute's own formula, beyond the 4 quickStats already
+// curate — e.g. bestForNomads has 8 factors total, so these are the other 4.
+const buildAdditionalFactors = (weight, attribute) => {
+  const formula = STATEWISE_WEIGHT_FORMULAS[attribute];
+  if (!formula) return [];
+  const quickStatsKeys = new Set(ATTRIBUTE_QUICK_STATS_CONFIG[attribute]?.attributes || []);
+  return Object.keys(formula)
+    .filter((factorKey) => !quickStatsKeys.has(factorKey))
+    .map((factorKey) =>
+      buildFactorStat(weight, attribute, factorKey, FACTOR_LABELS[factorKey] || factorKey),
+    );
 };
 
 const mapCsvRowToStateWiseWeightV2 = (rawRow = {}) => {
@@ -338,6 +360,7 @@ export const getStateWiseWeightV2 = async (req, res, next) => {
           [attribute]: scoreForSorting,
           label: allLabels[attribute] || "",
           quickStats: buildQuickStats(item.weight, attribute),
+          additionalFactors: buildAdditionalFactors(item.weight, attribute),
           imageUrl: resolvedImageUrl,
           imageUrls: resolvedImageUrls,
           images: resolvedImages,

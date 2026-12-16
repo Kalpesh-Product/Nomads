@@ -48,6 +48,28 @@ export const listNomadUsersForAdmin = async (req, res, next) => {
   }
 };
 
+// Testing-phase toggle for the Destination Comparison feature — staff flip
+// this per user from Master Panel until it's verified and made public.
+export const updateNomadUserAccessForAdmin = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const { hasDestinationComparisonAccess } = req.body;
+
+    const user = await NomadUser.findByIdAndUpdate(
+      userId,
+      { $set: { hasDestinationComparisonAccess: Boolean(hasDestinationComparisonAccess) } },
+      { new: true, runValidators: true },
+    )
+      .select("fullName email hasDestinationComparisonAccess")
+      .lean();
+
+    if (!user) return res.status(404).json({ message: "Nomad user not found" });
+    return res.status(200).json({ user });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // `from`/`to` are optional ISO date strings scoping a per-user history query
 // (list view or export) to a date range on `createdAt`.
 const buildDateRangeFilter = (req) => {

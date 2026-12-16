@@ -28,7 +28,7 @@ import { FaGlobeAmericas, FaHandsHelping } from "react-icons/fa";
 import { MdOutlineWorkHistory } from "react-icons/md";
 import { HiOutlineCurrencyDollar } from "react-icons/hi";
 import { RiUserCommunityLine } from "react-icons/ri";
-import { TbAward, TbWorldWww } from "react-icons/tb";
+import { TbArrowsLeftRight, TbAward, TbWorldWww } from "react-icons/tb";
 import { HiOutlineUserGroup } from "react-icons/hi";
 import { MdComputer } from "react-icons/md";
 import { IoBriefcaseSharp } from "react-icons/io5";
@@ -48,6 +48,7 @@ const goalSlugByLabel = {
   "Increase Your Savings": "increaseyoursavings",
   "Advance Your Career": "advanceyourcareer",
   "Find Your Community": "findyourcommunity",
+  "Destination Comparison": "destinationcomparison",
 };
 
 const getSearchPathForGoal = (goalLabel) => {
@@ -92,6 +93,17 @@ const recommendationItems = [
     path: getSearchPathForGoal("Find Your Community"),
   },
   { label: "Classic Search", icon: TbWorldWww, path: "/manual-search" },
+  {
+    label: "Destination Comparison",
+    description:
+      "Compare 2-4 nomad destinations side by side on the factors behind any WoNo attribute.",
+    icon: TbArrowsLeftRight,
+    path: getSearchPathForGoal("Destination Comparison"),
+    // Testing-phase gate — staff turn this on per nomad user in Master
+    // Panel until the feature is verified and made public. See
+    // hasDestinationComparisonAccess on NomadUser and useContributorRoleSync.
+    flag: "hasDestinationComparisonAccess",
+  },
 ];
 
 const valueAdditionItems = [
@@ -562,7 +574,9 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
     .match(/^\/login\/([^/]+)$/)?.[1];
 
   // Active state logic for recommendations
-  const recommendationItemsWithActivePath = recommendationItems.map((item) => {
+  const recommendationItemsWithActivePath = recommendationItems
+    .filter((item) => !item.flag || Boolean(auth?.user?.[item.flag]))
+    .map((item) => {
     if (!item.path) return item;
 
     const normalizedItemPath = item.path.replace(/\/$/, "");
