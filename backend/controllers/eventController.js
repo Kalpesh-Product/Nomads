@@ -158,7 +158,11 @@ export const getEvents = async (req, res, next) => {
       query.month = { $regex: escapeRegex(month), $options: "i" };
     }
 
-    const events = await Event.find(query).sort({ destination: 1, eventName: 1 });
+    const events = await Event.aggregate([
+      { $match: query },
+      { $addFields: { engagementScore: { $add: [{ $ifNull: ["$likeCount", 0] }, { $ifNull: ["$shareCount", 0] }] } } },
+      { $sort: { engagementScore: -1, eventName: 1 } },
+    ]);
     return res.status(200).json(events);
   } catch (error) {
     next(error);
@@ -173,7 +177,7 @@ export const getEventsByDestination = async (req, res, next) => {
       return res.status(400).json({ message: "Destination is required." });
     }
 
-    const events = await Event.find({
+    const eventsQuery = {
       destination: {
         $regex: `^${buildExactDestinationPattern(destination)}$`,
         $options: "i",
@@ -182,7 +186,13 @@ export const getEventsByDestination = async (req, res, next) => {
       deletedAt: null,
       isActive: { $ne: false },
       $or: [{ status: "approved" }, { status: { $exists: false } }],
-    }).sort({ eventName: 1 });
+    };
+
+    const events = await Event.aggregate([
+      { $match: eventsQuery },
+      { $addFields: { engagementScore: { $add: [{ $ifNull: ["$likeCount", 0] }, { $ifNull: ["$shareCount", 0] }] } } },
+      { $sort: { engagementScore: -1, eventName: 1 } },
+    ]);
 
     return res.status(200).json(events);
   } catch (error) {

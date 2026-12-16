@@ -168,7 +168,11 @@ export const getBlogs = async (req, res, next) => {
             };
         }
 
-        const blogs = await Blog.find(query).sort({ date: -1 });
+        const blogs = await Blog.aggregate([
+            { $match: query },
+            { $addFields: { engagementScore: { $add: [{ $ifNull: ["$likeCount", 0] }, { $ifNull: ["$shareCount", 0] }] } } },
+            { $sort: { engagementScore: -1, date: -1 } },
+        ]);
         return res.status(200).json(blogs);
     } catch (error) {
         next(error);

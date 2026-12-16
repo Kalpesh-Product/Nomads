@@ -17,6 +17,29 @@ import {
 
 const REQUIRED_COLUMNS = ["Place Name", "Destination"];
 
+// Ranks by likes+shares first, falling back to the contributor-entered rating (parsed from strings like "4.5/5" or "4.5 stars").
+const rankByEngagementAndRating = (tiebreakerField) => [
+  {
+    $addFields: {
+      engagementScore: { $add: [{ $ifNull: ["$likeCount", 0] }, { $ifNull: ["$shareCount", 0] }] },
+      ratingValue: {
+        $let: {
+          vars: { m: { $regexFind: { input: { $ifNull: ["$rating", ""] }, regex: /[0-9]+(\.[0-9]+)?/ } } },
+          in: {
+            $convert: {
+              input: { $ifNull: ["$$m.match", "0"] },
+              to: "double",
+              onError: 0,
+              onNull: 0,
+            },
+          },
+        },
+      },
+    },
+  },
+  { $sort: { engagementScore: -1, ratingValue: -1, [tiebreakerField]: 1 } },
+];
+
 const PLACE_FIELDS = [
   "serialNumber",
   "link",
@@ -230,7 +253,10 @@ export const getPlaces = async (req, res, next) => {
       query.month = { $regex: escapeRegex(month), $options: "i" };
     }
 
-    const places = await Place.find(query).sort({ destination: 1, placeName: 1 });
+    const places = await Place.aggregate([
+      { $match: query },
+      ...rankByEngagementAndRating("placeName"),
+    ]);
     return res.status(200).json(places);
   } catch (error) {
     next(error);
@@ -245,7 +271,7 @@ export const getPlacesByDestination = async (req, res, next) => {
       return res.status(400).json({ message: "Destination is required." });
     }
 
-    const places = await Place.find({
+    const placesQuery = {
       destination: {
         $regex: `^${buildExactDestinationPattern(destination)}$`,
         $options: "i",
@@ -254,7 +280,12 @@ export const getPlacesByDestination = async (req, res, next) => {
       deletedAt: null,
       isActive: { $ne: false },
       $or: [{ status: "approved" }, { status: { $exists: false } }],
-    }).sort({ placeName: 1 });
+    };
+
+    const places = await Place.aggregate([
+      { $match: placesQuery },
+      ...rankByEngagementAndRating("placeName"),
+    ]);
 
     return res.status(200).json(places);
   } catch (error) {

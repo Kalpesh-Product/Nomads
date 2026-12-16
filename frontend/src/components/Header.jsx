@@ -279,7 +279,7 @@ const Header = () => {
                           <ListItemIcon>
                             <AiFillHeart className="text-gray-500" />
                           </ListItemIcon>
-                          <ListItemText primary="Favorites" />
+                          <ListItemText primary="Saved" />
                         </ListItem>
                         <Divider />
 
@@ -415,7 +415,7 @@ const Header = () => {
                         }}
                         className="py-4 cursor-pointer"
                       >
-                        <p className="text-secondary-dark text-lg">Favorites</p>
+                        <p className="text-secondary-dark text-lg">Saved</p>
                       </div>
                       <div className="h-[0.2px] bg-gray-300"></div>
                     </li>

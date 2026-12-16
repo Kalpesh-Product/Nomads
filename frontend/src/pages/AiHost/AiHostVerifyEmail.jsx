@@ -130,7 +130,11 @@ export default function AiHostVerifyEmail() {
 
   const handleRequestLink = async (event) => {
     event.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestEmail)) {
+    if (
+      !/^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(
+        requestEmail,
+      )
+    ) {
       showErrorAlert("Enter the email address you signed up with.");
       return;
     }

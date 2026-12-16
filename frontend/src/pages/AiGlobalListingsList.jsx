@@ -196,10 +196,14 @@ const getContentDateTime = (date) => {
 
   return Number.isNaN(fallbackDate.getTime()) ? 0 : fallbackDate.getTime();
 };
+const getEngagementScore = (item) =>
+  (Number(item.likeCount) || 0) + (Number(item.shareCount) || 0);
 const sortContentByLatestDate = (items) =>
-  [...items].sort(
-    (a, b) => getContentDateTime(b.date) - getContentDateTime(a.date),
-  );
+  [...items].sort((a, b) => {
+    const engagementDiff = getEngagementScore(b) - getEngagementScore(a);
+    if (engagementDiff !== 0) return engagementDiff;
+    return getContentDateTime(b.date) - getContentDateTime(a.date);
+  });
 const normalizeContentDestination = (label) =>
   label
     ? label
@@ -737,6 +741,8 @@ const AiGlobalListingsList = () => {
           description: place.shortDescription || place.sections?.[0]?.content,
         }))
         .sort((a, b) => {
+          const engagementDiff = getEngagementScore(b) - getEngagementScore(a);
+          if (engagementDiff !== 0) return engagementDiff;
           const aRating = Number.parseFloat(a.rating) || 0;
           const bRating = Number.parseFloat(b.rating) || 0;
           return bRating - aRating;

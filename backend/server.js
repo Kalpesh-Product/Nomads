@@ -50,6 +50,7 @@ import restaurantPocRoutes from "./routes/restaurantPocRoutes.js";
 import eventReviewRoutes from "./routes/eventReviewRoutes.js";
 import placeReviewRoutes from "./routes/placeReviewRoutes.js";
 import contentCommentRoutes from "./routes/contentCommentRoutes.js";
+import contentShareRoutes from "./routes/contentShareRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
 import leadsRoutes from "./routes/leadsRoutes.js";
 import specialAccessRoutes from "./routes/specialAccessRoutes.js";
@@ -60,6 +61,7 @@ import adminVerifyClickRoutes from "./routes/adminVerifyClickRoutes.js";
 import hostModuleCatalogRoutes from "./routes/hostModuleCatalogRoutes.js";
 import adminHostModuleCatalogRoutes from "./routes/adminHostModuleCatalogRoutes.js";
 import { verifyAdminApiKey } from "./middlewares/verifyAdminApiKey.js";
+import mcpRouter from "./mcp/mcpRouter.js";
 
 const app = express();
 config({ override: true });
@@ -110,6 +112,7 @@ app.use(
 );
 app.use("/api/host-modules", hostModuleCatalogRoutes);
 app.use("/api/admin/host-modules", verifyAdminApiKey, adminHostModuleCatalogRoutes);
+app.use("/mcp", mcpRouter);
 
 
 app.use("/api/news", newsRoutes);
@@ -124,6 +127,7 @@ app.use("/api/restaurant-pocs", restaurantPocRoutes);
 app.use("/api/event-reviews", eventReviewRoutes);
 app.use("/api/place-reviews", placeReviewRoutes);
 app.use("/api/content-comments", contentCommentRoutes);
+app.use("/api/content-shares", contentShareRoutes);
 
 app.all("/*splat", (req, res) => {
   if (req.accepts("html")) {

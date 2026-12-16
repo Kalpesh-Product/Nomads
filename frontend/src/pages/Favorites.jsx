@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AiFillHeart } from "react-icons/ai";
-import { IoClose } from "react-icons/io5";
+import { BsBookmarkFill } from "react-icons/bs";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
 import Container from "../components/Container";
 import ListingCard from "../components/ListingCard";
-import ContentFavorites from "../components/ContentFavorites";
+import ContentSaves from "../components/ContentSaves";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert } from "../utils/alerts";
+import RemoveFavoriteIcon from "../components/RemoveFavoriteIcon";
 
 const INITIAL_PREVIEW_COUNT = 5;
 
@@ -18,6 +19,9 @@ const Favorites = ({
   showDestinationFavorites = false,
   useAiListingsRoute = false,
   showRemoveFavoriteIcons = false,
+  showSavedContent = true,
+  contentFilter = "all",
+  embedded = false,
 }) => {
   const { auth } = useAuth();
   const userId = auth?.user?._id || auth?.user?.id;
@@ -28,16 +32,16 @@ const Favorites = ({
   const [showAllDestinations, setShowAllDestinations] = useState(false);
 
   const {
-    data: likedListings = [],
+    data: savedListings = [],
     isLoading,
     isError,
     error,
     refetch,
   } = useQuery({
-    queryKey: ["userLikes", userId],
+    queryKey: ["userSaves", userId],
     queryFn: async () => {
       if (!userId) return [];
-      const res = await axiosPrivate.get(`/user/likes/${userId}`);
+      const res = await axiosPrivate.get(`/user/saves/${userId}`);
       return Array.isArray(res.data) ? res.data : [];
     },
     enabled: !!userId,
@@ -160,8 +164,9 @@ const Favorites = ({
   );
 
   const visibleListings = showAllListings
-    ? likedListings
-    : likedListings.slice(0, INITIAL_PREVIEW_COUNT);
+    ? savedListings
+    : savedListings.slice(0, INITIAL_PREVIEW_COUNT);
+  const showSavedListings = contentFilter === "all" || contentFilter === "listings";
   const visibleDestinations = showAllDestinations
     ? favoriteDestinationCards
     : favoriteDestinationCards.slice(0, INITIAL_PREVIEW_COUNT);
@@ -170,7 +175,7 @@ const Favorites = ({
     return (
       <Container padding={false}>
         <div className="min-h-screen py-8 text-center text-red-500">
-          {error?.response?.data?.message || "Failed to load favorites."}
+          {error?.response?.data?.message || "Failed to load saved items."}
         </div>
       </Container>
     );
@@ -187,9 +192,12 @@ const Favorites = ({
     );
   }
 
+  const Wrapper = embedded ? "div" : Container;
+  const wrapperProps = embedded ? {} : { padding: false };
+
   return (
-    <Container padding={false}>
-      <div className="min-h-screen rounded-xl bg-white p-6">
+    <Wrapper {...wrapperProps}>
+      <div className={embedded ? "p-0" : "min-h-screen rounded-xl bg-white p-6"}>
       
 
         {showDestinationFavorites && (
@@ -246,7 +254,9 @@ const Favorites = ({
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                           <button
                             type="button"
-                            className="absolute right-3 top-3 z-20 cursor-pointer"
+                            className={showRemoveFavoriteIcons
+                              ? "absolute left-2 top-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center p-0"
+                              : "absolute right-3 top-3 z-20 cursor-pointer"}
                             aria-label="Remove from favorites"
                             onClick={(event) => {
                               event.stopPropagation();
@@ -255,10 +265,7 @@ const Favorites = ({
                             }}
                           >
                             {showRemoveFavoriteIcons ? (
-                              <IoClose
-                                className="rounded-full bg-white p-1 text-black"
-                                size={28}
-                              />
+                              <RemoveFavoriteIcon />
                             ) : (
                               <AiFillHeart
                                 className="text-[#ff5757]"
@@ -304,10 +311,11 @@ const Favorites = ({
           </>
         )}
 
+        {showSavedContent && showSavedListings && (
         <div>
           <h2 className="mb-6 flex items-center gap-2 text-lg font-semibold text-secondary-dark">
-            <span>Favorite Listings</span>
-            <AiFillHeart className="text-[#ff5757]" size={24} />
+            <span>Saved Listings</span>
+            <BsBookmarkFill className="text-primary-blue" size={20} />
           </h2>
 
           {isLoading ? (
@@ -317,7 +325,7 @@ const Favorites = ({
               {visibleListings.map((item) => (
                 <ListingCard
                   key={item._id}
-                  item={{ ...item, isLiked: true }}
+                  item={{ ...item, isSaved: true }}
                   showVertical
                   showRemoveFavoriteIcon={showRemoveFavoriteIcons}
                   handleNavigation={() =>
@@ -338,11 +346,11 @@ const Favorites = ({
             </div>
           ) : (
             <div className="rounded-lg border border-dotted p-6 text-center text-gray-500">
-              You haven't liked any listings yet.
+              You haven't saved any listings yet.
             </div>
           )}
 
-          {likedListings.length > INITIAL_PREVIEW_COUNT && (
+          {savedListings.length > INITIAL_PREVIEW_COUNT && (
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
@@ -354,9 +362,15 @@ const Favorites = ({
             </div>
           )}
         </div>
-        <ContentFavorites showRemoveFavoriteIcons={showRemoveFavoriteIcons} />
+        )}
+        {showSavedContent && (
+          <ContentSaves
+            showRemoveFavoriteIcons={showRemoveFavoriteIcons}
+            contentFilter={contentFilter}
+          />
+        )}
       </div>
-    </Container>
+    </Wrapper>
   );
 };
 

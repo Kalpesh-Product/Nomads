@@ -24,7 +24,10 @@ const userSchema = new mongoose.Schema(
       required: [true, "Email is required"],
       unique: true,
       lowercase: true,
-      match: [/^\S+@\S+\.\S+$/, "Please use a valid email address"],
+      match: [
+        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
+        "Please use a valid email address",
+      ],
     },
     password: {
       type: String,
@@ -71,13 +74,17 @@ const userSchema = new mongoose.Schema(
     favoriteDestination: [
       {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "StateWiseWeight",
+        ref: "StateWiseWeightV2",
       },
     ],
     favoriteBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
     favoriteNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
     favoritePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
     favoriteEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
+    likeBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
+    likeNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
+    likePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
+    likeEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
     isBlogger: {
       type: Boolean,
       default: false,

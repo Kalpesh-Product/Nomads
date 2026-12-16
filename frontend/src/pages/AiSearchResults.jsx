@@ -2374,11 +2374,7 @@ const AiSearchResults = () => {
 
                               <button
                                 type="button"
-                                className={`absolute right-3 top-3 z-30 cursor-pointer touch-manipulation md:right-4 md:top-4 ${
-                                  isDestinationLiked
-                                    ? ""
-                                    : "[&_path]:transition-colors [&_path]:duration-200 [&:hover_path]:fill-[#ff8a8a]"
-                                }`}
+                                className="absolute right-3 top-3 z-30 cursor-pointer touch-manipulation md:right-4 md:top-4"
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   event.preventDefault();
@@ -2388,7 +2384,7 @@ const AiSearchResults = () => {
                                 {isDestinationLiked ? (
                                   <AiFillHeart className="text-xl text-[#ff5757] md:text-2xl" />
                                 ) : (
-                                  <AiTwotoneHeart className="text-xl text-[#b6b6b6] md:text-2xl" />
+                                  <AiTwotoneHeart className="text-xl text-white md:text-2xl" />
                                 )}
                               </button>
 

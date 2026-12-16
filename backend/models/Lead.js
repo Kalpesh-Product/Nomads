@@ -21,6 +21,14 @@ const leadSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // The listing's vertical (co-working / hostel / workation / cafe). Kept
+    // separately from verticalType, which carries the product/package name —
+    // without this, every workation package reaches HostPanel looking like a
+    // co-working enquiry.
+    vertical: {
+      type: String,
+      trim: true,
+    },
     country: {
       type: String,
       trim: true,
@@ -45,7 +53,10 @@ const leadSchema = new mongoose.Schema(
       type: String,
       lowercase: true,
       trim: true,
-      match: [/.+\@.+\..+/, "Invalid email address"],
+      match: [
+        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
+        "Invalid email address",
+      ],
     },
     startDate: {
       type: Date,
@@ -83,7 +94,7 @@ const leadSchema = new mongoose.Schema(
     hostPanelStatus: {
       type: String,
       default: "Pending",
-      enum: ["Pending", "Closed"],
+      enum: ["Pending", "Accepted", "Rejected", "Closed"],
     },
     masterStatusUpdatedAt: {
       type: Date,

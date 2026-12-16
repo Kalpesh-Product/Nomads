@@ -734,6 +734,10 @@ const AiWorkation = () => {
                         value: /^[0-9]{7,15}$/,
                         message: "Please enter a valid phone number",
                       },
+                      validate: (value) =>
+                        selectedCountryData?.isoCode !== "IN" ||
+                        value.length <= 10 ||
+                        "Indian phone numbers cannot exceed 10 digits",
                     }}
                     render={({ field, fieldState }) => (
                       <TextField
@@ -745,7 +749,15 @@ const AiWorkation = () => {
                         error={!!fieldState.error}
                         helperText={fieldState.error?.message}
                         InputLabelProps={{ sx: floatingLabelSx }}
+                        inputProps={{
+                          inputMode: "numeric",
+                          maxLength:
+                            selectedCountryData?.isoCode === "IN" ? 10 : 15,
+                        }}
                         sx={{ flex: 1 }}
+                        onChange={(event) =>
+                          field.onChange(event.target.value.replace(/\D/g, ""))
+                        }
                       />
                     )}
                   />
@@ -759,7 +771,8 @@ const AiWorkation = () => {
                     rules={{
                       required: "Email is required",
                       pattern: {
-                        value: /^\S+@\S+$/i,
+                        value:
+                          /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
                         message: "Invalid email address",
                       },
                     }}
