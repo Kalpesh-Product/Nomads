@@ -27,7 +27,7 @@ const HIDE_STICKY_BAR_EXACT_PATHS = new Set([
 ]);
 
 const AI_SCROLL_POSITIONS_STORAGE_KEY = "nomadAiScrollPositions";
-const COMPARISON_CONTAINER_CLASS = "mx-auto w-full max-w-[90rem] px-3 sm:px-7 md:px-[6.5rem] lg:px-20";
+const DEFAULT_OUTLET_GUTTERS_CLASS = "px-1 md:px-6 lg:px-6 xl:px-10 2xl:px-12";
 
 const getAiScrollPositionKey = (location) =>
   location.key && location.key !== "default"
@@ -397,27 +397,22 @@ const NomadAiLayout = () => {
           <AiHeader
             onMobileSidebarToggle={() => setIsMobileSidebarOpen(true)}
             forceMobileNavigation={useCompactNavigation}
-            contentClassName={isDestinationComparisonPage ? COMPARISON_CONTAINER_CLASS : undefined}
           />
         </div>
         {shouldShowStickyBar && (
           <div className="w-full bg-white">
             <div
               className={
-                isDestinationComparisonPage
-                  ? COMPARISON_CONTAINER_CLASS
-                  : isProductAlignedPage
-                    ? "px-3 lg:px-20"
-                    : `px-1 md:px-20 ${isContributionPage ? "contributions-breadcrumb" : ""}`
+                isProductAlignedPage
+                  ? "px-3 lg:px-20"
+                  : `px-1 md:px-20 ${isContributionPage ? "contributions-breadcrumb" : ""}`
               }
             >
               <div
                 className={
-                  isDestinationComparisonPage
-                    ? undefined
-                    : isProductAlignedPage
-                      ? "mx-0 lg:min-w-[75%] lg:max-w-[80rem] lg:mx-auto"
-                      : "min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0"
+                  isProductAlignedPage
+                    ? "mx-0 lg:min-w-[75%] lg:max-w-[80rem] lg:mx-auto"
+                    : "min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0"
                 }
               >
               <AiStickyBackBreadcrumb
@@ -442,12 +437,12 @@ const NomadAiLayout = () => {
           <div
             className={
               isDestinationComparisonPage
-                ? `${COMPARISON_CONTAINER_CLASS} grow shrink-0`
+                ? `${DEFAULT_OUTLET_GUTTERS_CLASS} grow shrink-0`
                 : isContributionPage
                   ? "contributions-body min-h-[calc(100vh-100px)] px-1 md:px-6 lg:px-20"
                   : isProductAlignedPage
                     ? "px-1 lg:px-20 min-h-[calc(100vh-100px)]"
-                    : "px-1 md:px-6 lg:px-6 xl:px-10 2xl:px-12 min-h-[calc(100vh-100px)]"
+                    : `${DEFAULT_OUTLET_GUTTERS_CLASS} min-h-[calc(100vh-100px)]`
             }
           >
             <Outlet />

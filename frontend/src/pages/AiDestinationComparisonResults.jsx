@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FaSyncAlt } from "react-icons/fa";
+import { AI_SEARCH_FRAME_CLASS, AI_SEARCH_CONTENT_INSET_CLASS } from "../constants/aiSearchLayout";
 import axios from "../utils/axios";
 import { toApiAttribute } from "../utils/apiAttribute";
 
 const DEFAULT_PASSPORT_COUNTRY = "India";
 const MIN_COMPARISON_DESTINATIONS = 2;
+const NARRATIVE_HIGHLIGHT_CLASS = "font-semibold text-black/90";
 
 // Sheet spec: "Bar colours: Red <40% | Yellow 40-<75% | Green >=75%"
 // (percentages of the raw 0-10 factor/attribute score).
@@ -25,12 +27,9 @@ const fmtPercent = (scoreOutOf10) => {
 const getDestinationName = (destination = {}) =>
   destination.title || destination.city || destination.state || "-";
 
-const getFactorValue = (destination, label) => {
-  const stat =
-    (destination.quickStats || []).find((item) => item.label === label) ||
-    (destination.additionalFactors || []).find((item) => item.label === label);
-  return Number(stat?.value ?? 0);
-};
+const getFactor = (destination, label) =>
+  (destination.quickStats || []).find((item) => item.label === label) ||
+  (destination.additionalFactors || []).find((item) => item.label === label);
 
 const ScoreBar = ({ value, label, className }) => (
   <div
@@ -53,7 +52,7 @@ const DESTINATION_CARD_WIDTH_CLASSES = {
   4: "[@container(min-width:64rem)]:basis-[calc((100%-3rem)/4)]",
 };
 
-const DestinationCards = ({ destinations }) => (
+const DestinationCards = ({ destinations, overallMatchLabel }) => (
   <section aria-label="Destination scores" className="[container-type:inline-size]">
     <div className="flex flex-wrap justify-center gap-4">
       {destinations.map((destination) => {
@@ -69,8 +68,13 @@ const DestinationCards = ({ destinations }) => (
             key={destination._id}
             className={`flex min-w-0 basis-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm [@container(min-width:32rem)]:basis-[calc((100%-1rem)/2)] ${DESTINATION_CARD_WIDTH_CLASSES[destinations.length] ?? ""}`}
           >
-            <div className="h-40 shrink-0 bg-slate-100">
+            <div className="relative h-40 shrink-0 bg-slate-100 min-[2560px]:h-56">
               {imageUrl && <img src={imageUrl} alt="" className="h-full w-full object-cover" />}
+              {destination.overallScore === destinations[0].overallScore && (
+                <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-sky-800 shadow-sm">
+                  {overallMatchLabel}
+                </span>
+              )}
             </div>
             <div className="flex flex-1 flex-col p-4">
               <h2 className="break-words text-base font-semibold text-black/90">
@@ -81,9 +85,13 @@ const DestinationCards = ({ destinations }) => (
               </p>
               <div className="mt-auto pt-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-slate-500">
-                  <span>World {destination.worldRank ? `#${destination.worldRank}` : "-"}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Geo {destination.scopeRank ? `#${destination.scopeRank}` : "-"}</span>
+                  <span>Worldwide {destination.worldRank ? `#${destination.worldRank}` : "-"}</span>
+                  {destination.continent && destination.scopeRank && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{destination.continent} #{destination.scopeRank}</span>
+                    </>
+                  )}
                 </div>
                 <ScoreBar value={destination.overallScore} label="Overall score" className="mt-3 h-2" />
                 {destination.label && (
@@ -151,10 +159,12 @@ const FactorSummary = ({ factors }) => (
               <p className="col-start-1 row-start-2 break-words text-emerald-700 [@container(min-width:36rem)]:col-start-2 [@container(min-width:36rem)]:row-start-1">
                 <span className="block text-xs text-slate-600 [@container(min-width:36rem)]:sr-only">Highest</span>
                 {item.highest.name}
+                {item.highest.ratingLabel && <span className="mt-0.5 block text-xs text-slate-600">{item.highest.ratingLabel}</span>}
               </p>
               <p className="col-start-2 row-start-2 break-words text-rose-700 [@container(min-width:36rem)]:col-start-3 [@container(min-width:36rem)]:row-start-1">
                 <span className="block text-xs text-slate-600 [@container(min-width:36rem)]:sr-only">Lowest</span>
                 {item.lowest.name}
+                {item.lowest.ratingLabel && <span className="mt-0.5 block text-xs text-slate-600">{item.lowest.ratingLabel}</span>}
               </p>
               <p className="col-start-3 row-start-2 text-right tabular-nums text-slate-700 [@container(min-width:36rem)]:col-start-4 [@container(min-width:36rem)]:row-start-1 [@container(min-width:36rem)]:min-w-16">
                 <span className="block text-xs text-slate-600 [@container(min-width:36rem)]:sr-only">Gap %</span>
@@ -258,10 +268,14 @@ const AiDestinationComparisonResults = () => {
     if (selectedDestinations.length < MIN_COMPARISON_DESTINATIONS) return [];
     return factorLabels
       .map((label) => {
-        const values = selectedDestinations.map((destination) => ({
-          name: getDestinationName(destination),
-          value: getFactorValue(destination, label),
-        }));
+        const values = selectedDestinations.map((destination) => {
+          const factor = getFactor(destination, label);
+          return {
+            name: getDestinationName(destination),
+            value: Number(factor?.value ?? 0),
+            ratingLabel: factor?.ratingLabel,
+          };
+        });
         const highest = values.reduce((a, b) => (b.value > a.value ? b : a));
         const lowest = values.reduce((a, b) => (b.value < a.value ? b : a));
         return {
@@ -278,41 +292,69 @@ const AiDestinationComparisonResults = () => {
   const narrative = useMemo(() => {
     if (selectedDestinations.length < MIN_COMPARISON_DESTINATIONS) return null;
     const [winner, runnerUp] = selectedDestinations;
-    const winnerName = getDestinationName(winner);
-    const runnerUpName = getDestinationName(runnerUp);
-    const overallGapPercent = Math.round((winner.overallScore - runnerUp.overallScore) * 10);
+    const winnerName = <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{getDestinationName(winner)}</strong>;
+    const runnerUpName = <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{getDestinationName(runnerUp)}</strong>;
+    const isOverallTie = winner.overallScore === runnerUp.overallScore;
+    const overallGapPercent = Number(((winner.overallScore - runnerUp.overallScore) * 10).toFixed(1));
 
-    const factorGaps = factorLabels.map((label) => ({
-      label,
-      gapPercent: Math.round(
-        (getFactorValue(winner, label) - getFactorValue(runnerUp, label)) * 10,
-      ),
-    }));
+    const factorGaps = factorLabels.map((label) => {
+      const winnerFactor = getFactor(winner, label);
+      const runnerUpFactor = getFactor(runnerUp, label);
+      const rawGap = (Number(winnerFactor?.value ?? 0) - Number(runnerUpFactor?.value ?? 0)) * 10;
+      const weight = winnerFactor?.scoringWeight ?? runnerUpFactor?.scoringWeight ?? 1;
+      return { label, rawGap, weightedGap: rawGap * weight };
+    });
     const biggestEdge = factorGaps.reduce(
-      (a, b) => (b.gapPercent > a.gapPercent ? b : a),
-      factorGaps[0] || { label: "-", gapPercent: 0 },
+      (largest, factor) => (factor.rawGap > largest.rawGap ? factor : largest),
+      { rawGap: 0 },
     );
-    const factorsWonCount = factorGaps.filter((item) => item.gapPercent > 0).length;
-    const matchesOrExceedsAll =
-      factorGaps.length > 0 && factorGaps.every((item) => item.gapPercent >= 0);
+    const biggestTradeOff = factorGaps.reduce(
+      (lowest, factor) => (factor.weightedGap < lowest.weightedGap ? factor : lowest),
+      { weightedGap: 0 },
+    );
+
+    const factorOutcome = biggestTradeOff.weightedGap < 0 ? (
+        <>
+          {runnerUpName} scores {Number((-biggestTradeOff.rawGap).toFixed(1))} percentage points higher on{" "}
+          <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{biggestTradeOff.label}</strong>.
+        </>
+      ) : <>{winnerName} matches or exceeds {runnerUpName} on every scoring factor.</>;
 
     return {
-      bestMatch: `Best match: ${winnerName} for ${attributeLabel}. It ranks #${
-        winner.worldRank || "-"
-      } worldwide. It leads ${runnerUpName} by ${overallGapPercent}% in the overall score among the selected destinations.`,
-      whyItLeads:
-        factorGaps.length > 0
-          ? `Why it leads: ${winnerName} has its largest positive weighted advantage over ${runnerUpName} in ${biggestEdge.label} (${biggestEdge.gapPercent}% higher). It scores higher on ${factorsWonCount} of ${factorGaps.length} factors compared with ${runnerUpName}.`
-          : null,
-      matchesOrExceeds: matchesOrExceedsAll
-        ? `${winnerName} matches or exceeds ${runnerUpName} on every scoring factor.`
-        : null,
+      isOverallTie,
+      heading: isOverallTie
+        ? "Why these destinations stand out"
+        : `Why ${getDestinationName(winner)} Destination Stands Out`,
+      hasFactors: factorGaps.length > 0,
+      leaderHeading: `Where ${getDestinationName(winner)} leads`,
+      runnerUpHeading: biggestTradeOff.weightedGap < 0
+        ? `Where ${getDestinationName(runnerUp)} leads`
+        : "Factor trade-off",
+      bestMatch: isOverallTie ? (
+        <>
+          <strong className={NARRATIVE_HIGHLIGHT_CLASS}>
+            {selectedDestinations.filter((destination) => destination.overallScore === winner.overallScore).map(getDestinationName).join(", ")}
+          </strong> share the highest overall score for <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{attributeLabel}</strong>.
+        </>
+      ) : (
+        <>
+          {winnerName} leads {runnerUpName} by {overallGapPercent} percentage points for{" "}
+          <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{attributeLabel}</strong>.
+        </>
+      ),
+      whyItLeads: biggestEdge.rawGap > 0 ? (
+        <>
+          On <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{biggestEdge.label}</strong>, it scores{" "}
+          {Number(biggestEdge.rawGap.toFixed(1))} percentage points higher than {runnerUpName}.
+        </>
+      ) : <>{runnerUpName} matches or exceeds {winnerName} on every scoring factor.</>,
+      factorOutcome,
     };
   }, [selectedDestinations, factorLabels, attributeLabel]);
 
   if (destinationIds.length < MIN_COMPARISON_DESTINATIONS) {
     return (
-      <main className="pb-8">
+      <main className={`pb-8 ${AI_SEARCH_FRAME_CLASS}`}>
         <p className="py-16 text-center text-black/70">
           Select at least {MIN_COMPARISON_DESTINATIONS} destinations to compare first.
         </p>
@@ -321,8 +363,8 @@ const AiDestinationComparisonResults = () => {
   }
 
   return (
-    <main className="pb-8">
-      <div>
+    <main className={`pb-8 ${AI_SEARCH_FRAME_CLASS}`}>
+      <div className={AI_SEARCH_CONTENT_INSET_CLASS}>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-play text-xl font-bold text-black/90 sm:text-2xl">
             Compare Destinations
@@ -343,23 +385,36 @@ const AiDestinationComparisonResults = () => {
           </div>
         ) : (
           <div className="mt-6 flex flex-col gap-8">
-            <DestinationCards destinations={selectedDestinations} />
+            <DestinationCards destinations={selectedDestinations} overallMatchLabel={narrative?.isOverallTie ? "Joint best match" : "Best overall match"} />
             <FactorSummary factors={factorComparison} />
 
             {/* 04 | Why this destination stands out */}
             {narrative && (
               <div className={SECTION_DIVIDER_CLASS}>
                 <h2 className="text-lg font-semibold text-black/80">
-                  Why This Destination Stands Out
+                  {narrative.heading}
                 </h2>
-                <div className="mt-2 flex flex-col gap-2 text-sm text-black/70">
-                  <p>{narrative.bestMatch}</p>
-                  {narrative.whyItLeads && <p>{narrative.whyItLeads}</p>}
-                  {narrative.matchesOrExceeds && <p>{narrative.matchesOrExceeds}</p>}
-                  <p className="text-xs text-slate-400">
-                    Comparison is based on WoNo's selected attribute and normalized scoring inputs.
-                  </p>
-                </div>
+                <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-relaxed text-black/70 marker:text-slate-400">
+                  <li>
+                    <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{narrative.isOverallTie ? "Joint best match" : "Best overall match"}</strong>
+                    {" — "}{narrative.bestMatch}
+                  </li>
+                  {narrative.hasFactors && (
+                    <>
+                      <li>
+                        <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{narrative.leaderHeading}</strong>
+                        {" — "}{narrative.whyItLeads}
+                      </li>
+                      <li>
+                        <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{narrative.runnerUpHeading}</strong>
+                        {" — "}{narrative.factorOutcome}
+                      </li>
+                    </>
+                  )}
+                </ul>
+                <p className="mt-3 text-xs text-slate-600">
+                  Overall rankings use the scoring weights for your selected attribute.
+                </p>
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import { FaCheck, FaPlus, FaSyncAlt } from "react-icons/fa";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { aiDestinationCards } from "../constants/aiDestinationCards";
+import { AI_SEARCH_FRAME_CLASS, AI_SEARCH_CONTENT_INSET_CLASS } from "../constants/aiSearchLayout";
 import { createDriverGuide } from "../utils/driverGuide";
 import { persistSelectedDestination } from "../utils/selectedDestinationSession";
 import { createGoalSearchOrigin } from "../utils/aiSearchOriginNavigation.js";
@@ -23,7 +25,7 @@ import { createGoalSearchOrigin } from "../utils/aiSearchOriginNavigation.js";
 import axios from "../utils/axios";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
-import { showErrorAlert } from "../utils/alerts";
+import { showErrorAlert, showInfoAlert } from "../utils/alerts";
 import { toApiAttribute } from "../utils/apiAttribute";
 
 import {
@@ -735,6 +737,22 @@ const AiSearchResults = () => {
       ? state.restoredComparisonSelection
       : [],
   );
+  const showComparisonActions = isDestinationComparisonMode && comparisonSelection.length > 0;
+  const comparisonActionsRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const actions = comparisonActionsRef.current;
+    const banner = getAiScrollContainer()?.querySelector("[data-ai-beta-banner]");
+    if (!showComparisonActions || !actions || !banner) return undefined;
+
+    const updateBannerHeight = () => {
+      actions.style.setProperty("--comparison-banner-height", `${banner.offsetHeight}px`);
+    };
+    updateBannerHeight();
+    const observer = new ResizeObserver(updateBannerHeight);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, [showComparisonActions]);
   const goalOptions = isDestinationComparisonMode
     ? goalFilterMap[selectedComparisonCategory] || goalFilterMap[Object.keys(goalFilterMap)[0]]
     : goalFilterMap[selectedGoal] || goalFilterMap[defaultGoal];
@@ -1383,12 +1401,22 @@ const AiSearchResults = () => {
   };
 
   const toggleComparisonSelection = (destinationKey) => {
+    if (
+      comparisonSelection.length >= MAX_COMPARISON_DESTINATIONS &&
+      !comparisonSelection.includes(destinationKey)
+    ) {
+      showInfoAlert(
+        `${MAX_COMPARISON_DESTINATIONS} destinations selected`,
+        `You can compare up to ${MAX_COMPARISON_DESTINATIONS} destinations at a time. Remove one to add another.`,
+      );
+      return;
+    }
+
     setComparisonSelection((previous) => {
       if (previous.includes(destinationKey)) {
         return previous.filter((key) => key !== destinationKey);
       }
       if (previous.length >= MAX_COMPARISON_DESTINATIONS) {
-        showErrorAlert(`You can compare up to ${MAX_COMPARISON_DESTINATIONS} destinations.`);
         return previous;
       }
       return [...previous, destinationKey];
@@ -2171,11 +2199,11 @@ const AiSearchResults = () => {
     <div className="min-h-full bg-white">
       <Seo path={seoPath} fallbackPath={seoFallbackPath} />
       <main className="pb-8">
-        <div className="mx-0 w-full max-w-[80rem] px-3 sm:px-6 lg:mx-auto lg:max-w-[85rem] lg:px-0 lg:min-w-[75%]">
+        <div className={AI_SEARCH_FRAME_CLASS}>
           <div className="rounded-[10px] bg-white px-0 pb-6">
             <div
               data-tour="world-ranking-heading"
-              className="mt-2 mb-5 flex flex-col gap-3 lg:ml-[2.5rem] lg:mr-10 lg:flex-row lg:items-start lg:justify-between"
+              className={`mt-2 mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between ${AI_SEARCH_CONTENT_INSET_CLASS}`}
             >
               <p className="flex items-center gap-2 text-sm font-medium leading-snug text-black/85 lg:text-[0.9rem] font-play">
                 {isThinkingHeadingVisible && (
@@ -2205,7 +2233,7 @@ const AiSearchResults = () => {
 
             <div
               data-tour="world-ranking-search-summary"
-              className="mt-2 hidden max-w-full items-center rounded-[30px] border bg-white px-4 py-2 shadow-[0_5px_14px_rgba(0,0,0,0.12)] sm:flex lg:ml-[2.5rem] lg:mr-10"
+              className={`mt-2 hidden max-w-full items-center rounded-[30px] border bg-white px-4 py-2 shadow-[0_5px_14px_rgba(0,0,0,0.12)] sm:flex ${AI_SEARCH_CONTENT_INSET_CLASS}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 {searchBarBadges.map((badgeLabel, index) => (
@@ -2232,7 +2260,7 @@ const AiSearchResults = () => {
               </div>
             </div>
 
-            <div className="relative mt-6 lg:ml-[2.5rem] lg:mr-10">
+            <div className={`relative mt-6 ${AI_SEARCH_CONTENT_INSET_CLASS}`}>
               <div
                 ref={dropdownContainerRef}
                 className="relative z-30 flex w-full flex-col gap-4 sm:flex-row sm:items-stretch"
@@ -2655,21 +2683,29 @@ const AiSearchResults = () => {
               </div>
             </div>
           </div>
+          {showComparisonActions && (
+            <div ref={comparisonActionsRef} className={`pointer-events-none sticky bottom-[calc(var(--comparison-banner-height,6rem)+10px)] z-40 mt-6 flex justify-center ${AI_SEARCH_CONTENT_INSET_CLASS}`}>
+              <div role="group" aria-label="Destination comparison actions" className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => setComparisonSelection([])}
+                  className="min-h-10 rounded-full px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 [@media(any-pointer:coarse)]:min-h-11"
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenComparisonResults}
+                  disabled={comparisonSelection.length < MIN_COMPARISON_DESTINATIONS}
+                  className="min-h-10 rounded-full bg-[#222222] px-4 text-sm font-semibold text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 [@media(any-pointer:coarse)]:min-h-11"
+                >
+                  Compare ({comparisonSelection.length})
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </main>
-
-      {isDestinationComparisonMode &&
-        comparisonSelection.length >= MIN_COMPARISON_DESTINATIONS && (
-          <div className="fixed bottom-8 left-1/2 z-[1000] -translate-x-1/2">
-            <button
-              type="button"
-              onClick={handleOpenComparisonResults}
-              className="flex items-center gap-2 rounded-full bg-[#222222] px-5 py-3 text-sm font-semibold tracking-wide text-white shadow-xl transition-transform hover:scale-105 active:scale-95"
-            >
-              Compare ({comparisonSelection.length})
-            </button>
-          </div>
-        )}
     </div>
   );
 };

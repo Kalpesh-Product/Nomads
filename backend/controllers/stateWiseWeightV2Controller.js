@@ -168,6 +168,7 @@ const buildFactorStat = (weight, attribute, factorKey, label) => {
     attribute: factorKey,
     label,
     value,
+    scoringWeight: STATEWISE_WEIGHT_FORMULAS[attribute]?.[factorKey],
     ratingLabel: getLabelForScore(attribute, value),
   };
 };
