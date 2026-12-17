@@ -11,6 +11,7 @@ import { store, persistor } from "./redux/store.js";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import AuthContextProvider from "./context/AuthContext.jsx";
+import CurrencyContextProvider from "./context/CurrencyContext.jsx";
 const queryClient = new QueryClient();
 const theme = createTheme({
   typography: {
@@ -61,7 +62,9 @@ createRoot(document.getElementById("root")).render(
         <AuthContextProvider>
           <QueryClientProvider client={queryClient}>
             <HelmetProvider>
-              <RouterProvider router={router} />
+              <CurrencyContextProvider>
+                <RouterProvider router={router} />
+              </CurrencyContextProvider>
             </HelmetProvider>
           </QueryClientProvider>
         </AuthContextProvider>

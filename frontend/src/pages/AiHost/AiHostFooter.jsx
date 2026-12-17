@@ -5,6 +5,7 @@ import { FaTwitter, FaLinkedinIn } from "react-icons/fa";
 import { FaGlobe, FaRupeeSign, FaFacebookF, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { AiOutlineClose } from "react-icons/ai";
+import { useCurrency } from "../../context/CurrencyContext";
 
 const languages = [
   { code: "en-US", name: "English (US)" },
@@ -16,20 +17,15 @@ const languages = [
   { code: "de-DE", name: "Deutsch (Germany)" },
 ];
 
-const currencies = [
-  { code: "USD", name: "US Dollar", symbol: "$" },
-  { code: "INR", name: "Indian Rupee", symbol: "₹" },
-  { code: "EUR", name: "Euro", symbol: "€" },
-  { code: "AED", name: "UAE Dirham", symbol: "د.إ" },
-  { code: "GBP", name: "British Pound", symbol: "£" },
-  { code: "SGD", name: "Singapore Dollar", symbol: "$" },
-];
-
 const AiFooter = () => {
   const [showLangModal, setShowLangModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [selectedLang, setSelectedLang] = useState(languages[0]);
-  const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
+  const {
+    currency: selectedCurrency,
+    currencies,
+    setCurrency: setSelectedCurrency,
+  } = useCurrency();
 
   const goToHostsPrivacy = () => {
     if (window.location.hostname.includes("localhost")) {
@@ -272,37 +268,25 @@ const AiFooter = () => {
               </button>
               <h2 className="text-lg font-semibold mb-4">Choose a currency</h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {currencies.map((cur, index) => {
-                  const isDisabled = index !== 0; // only FIRST item enabled
-
-                  return (
-                    <div
-                      key={cur.code}
-                      onClick={() => {
-                        if (isDisabled) return; // block clicks
-                        setSelectedCurrency(cur);
-                        setShowCurrencyModal(false);
-                      }}
-                      className={`border rounded-md px-3 py-2 
-        ${
-          isDisabled
-            ? "opacity-40 cursor-not-allowed"
-            : "cursor-pointer hover:border-black"
-        } 
-        ${
-          selectedCurrency.code === cur.code
-            ? "border-black"
-            : "border-gray-300"
-        }
-      `}
-                    >
-                      <div className="font-medium">{cur.name}</div>
-                      <div className="text-sm text-gray-500">
-                        {cur.code} — {cur.symbol}
-                      </div>
+                {currencies.map((cur) => (
+                  <div
+                    key={cur.code}
+                    onClick={() => {
+                      setSelectedCurrency(cur);
+                      setShowCurrencyModal(false);
+                    }}
+                    className={`border rounded-md px-3 py-2 cursor-pointer hover:border-black ${
+                      selectedCurrency.code === cur.code
+                        ? "border-black"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    <div className="font-medium">{cur.name}</div>
+                    <div className="text-sm text-gray-500">
+                      {cur.code} — {cur.symbol}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             </div>
           </div>

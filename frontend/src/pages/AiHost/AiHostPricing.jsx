@@ -9,6 +9,7 @@ import useNomadLoginState from "../../hooks/useNomadLoginState";
 import { FaCheck } from "react-icons/fa";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import AiAlignBox from "../../components/AiAlignBox";
+import { useCurrency } from "../../context/CurrencyContext";
 
 // Kept only as the fallback shown while the live price loads (or if the
 // request fails) — the real number comes from
@@ -122,6 +123,7 @@ const AiHostPricing = ({
   const navigate = useNavigate();
   const location = useLocation();
   const isLoggedIn = useNomadLoginState();
+  const { format: formatPrice } = useCurrency();
 
   const [typedGreeting, setTypedGreeting] = useState(compact ? "" : "");
   const [typedSubheading, setTypedSubheading] = useState(compact ? "" : "");
@@ -175,7 +177,7 @@ const AiHostPricing = ({
           if (!rate) return card;
           return {
             ...card,
-            price: `$${Number(rate).toLocaleString()}`,
+            price: formatPrice(rate),
             priceSuffix: isAnnual ? "/year" : "/month",
             billingCycle,
           };
@@ -190,18 +192,12 @@ const AiHostPricing = ({
         return {
           ...card,
           // Annual: full yearly price ($1,999/yr). Monthly: per-month.
-          price: isAnnual
-            ? `$${Math.round(annual).toLocaleString()}`
-            : `$${monthly}`,
+          price: isAnnual ? formatPrice(annual) : formatPrice(monthly),
           priceSuffix: isAnnual ? "/year" : "/month",
           billedAnnually: isAnnual,
           savePercent: isAnnual ? annualSavePercent : 0,
-          monthlyYearlyTotal: isAnnual
-            ? `$${Math.round(monthly * 12).toLocaleString()}`
-            : "",
-          annualYearlyTotal: isAnnual
-            ? `$${Math.round(annual).toLocaleString()}`
-            : "",
+          monthlyYearlyTotal: isAnnual ? formatPrice(monthly * 12) : "",
+          annualYearlyTotal: isAnnual ? formatPrice(annual) : "",
           billingCycle,
         };
       }),
@@ -212,6 +208,7 @@ const AiHostPricing = ({
       basicPlanAnnualPriceUsd,
       annualSavePercent,
       billingCycle,
+      formatPrice,
     ],
   );
 
