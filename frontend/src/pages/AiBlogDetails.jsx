@@ -401,7 +401,7 @@ const AiBlogDetails = () => {
                   >
                     <img
                       src={item.image}
-                      alt=""
+                      alt={item.title || "Article image"}
                       className="aspect-[16/9] w-full object-cover transition duration-500 hover:scale-[1.02] sm:aspect-[2/1]"
                     />
                   </button>
@@ -463,7 +463,7 @@ const AiBlogDetails = () => {
                     className="group grid grid-cols-[5.5rem_1fr] gap-3 py-4 first:pt-0"
                   >
                     <div className="aspect-square overflow-hidden rounded-xl bg-slate-100">
-                      <img src={article.mainImage || article.image} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                      <img src={article.mainImage || article.image} alt={article.mainTitle || article.title || "Related article image"} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="line-clamp-3 text-sm font-bold leading-5 text-black transition group-hover:text-primary-blue">{article.mainTitle || article.title}</h3>

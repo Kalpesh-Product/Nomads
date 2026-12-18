@@ -1311,7 +1311,7 @@ const AiProduct = () => {
                       },
                     })
                   }
-                  alt="Selected"
+                  alt={`${listingTitle || "Listing"} photo`}
                 />
               </div>
 
@@ -1338,7 +1338,7 @@ const AiProduct = () => {
                   >
                     <img
                       src={item.url}
-                      alt="company-thumbnail"
+                      alt={`${listingTitle || "Listing"} photo ${index + 2}`}
                       className="w-full h-full object-cover"
                     />
                     {showMore && index === 3 && (
@@ -1390,7 +1390,7 @@ const AiProduct = () => {
                         companyDetails.logo) ||
                       companyDetails?.logo?.url
                     }
-                    alt="company-logo"
+                    alt={`${listingTitle || "Listing"} logo`}
                     className="h-full w-full object-contain"
                   />
                 </div>
@@ -2288,7 +2288,7 @@ const AiProduct = () => {
                         },
                       })
                     }
-                    alt="Selected"
+                    alt={`${listingTitle || "Listing"} photo`}
                   />
                 </div>
 
@@ -2315,7 +2315,7 @@ const AiProduct = () => {
                     >
                       <img
                         src={item.url}
-                        alt="company-thumbnail"
+                        alt={`${listingTitle || "Listing"} photo ${index + 2}`}
                         className="w-full h-full object-cover"
                       />
                       {showMore && index === 3 && (
@@ -2371,7 +2371,7 @@ const AiProduct = () => {
                     >
                       <img
                         src={item.url}
-                        alt={`product-img-${index}`}
+                        alt={`${listingTitle || "Listing"} photo ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -2417,7 +2417,7 @@ const AiProduct = () => {
                         companyDetails.logo) ||
                       companyDetails?.logo?.url
                     }
-                    alt="company-logo"
+                    alt={`${listingTitle || "Listing"} logo`}
                     className="h-full w-full object-contain"
                   />
                 </div>

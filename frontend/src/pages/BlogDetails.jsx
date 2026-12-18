@@ -76,7 +76,7 @@ const BlogDetails = () => {
                 content?.image ||
                 "https://wallpapercave.com/wp/w8Lgiy5.jpg"
               }
-              alt="main-image"
+              alt={content?.mainTitle || content?.title || "Blog post image"}
               className="object-cover h-full w-full cursor-pointer"
               onClick={() =>
                 handleImageOpen(
@@ -103,7 +103,7 @@ const BlogDetails = () => {
                   <div className="h-96 rounded-xl w-full overflow-hidden">
                     <img
                       src={item.image}
-                      alt="main-image"
+                      alt={item.title || "Blog post image"}
                       className="object-cover h-full w-full cursor-pointer"
                       onClick={() => handleImageOpen(item.image)}
                     />

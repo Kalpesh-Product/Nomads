@@ -112,7 +112,7 @@ const RelatedDestinationCard = ({ item, type, onClick }) => (
     <span className="aspect-square overflow-hidden rounded-xl bg-slate-100">
       <img
         src={item.image}
-        alt=""
+        alt={item.title || "Related destination image"}
         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         loading="lazy"
       />

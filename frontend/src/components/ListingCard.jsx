@@ -265,7 +265,7 @@ const ListingCard = ({
             thumbnailImage ||
             "https://biznest.co.in/assets/img/projects/subscription/Managed%20Workspace.webp"
           }
-          alt={item.companyName}
+          alt={listingName}
           draggable={false}
           className="prevent-image-download w-full h-full object-cover hover:scale-105 transition-all"
           loading="lazy"
