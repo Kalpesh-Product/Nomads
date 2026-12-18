@@ -727,32 +727,23 @@ const AiSearchResults = () => {
     useState(initialGoalOption);
   const chosenComparisonCategory = Object.hasOwn(goalFilterMap, state?.comparisonCategory)
     ? state.comparisonCategory
-    : null;
-  const selectedComparisonCategory =
-    chosenComparisonCategory ||
-    Object.entries(goalFilterMap).find(([, options]) => options.includes(initialGoalOption))?.[0] ||
-    Object.keys(goalFilterMap)[0];
+    : Object.entries(goalFilterMap).find(([, options]) => options.includes(initialGoalOption))?.[0] || null;
+  const selectedComparisonCategory = chosenComparisonCategory || Object.keys(goalFilterMap)[0];
   const [comparisonSelection, setComparisonSelection] = useState(
-    Array.isArray(state?.restoredComparisonSelection)
+    isDestinationComparisonMode && Array.isArray(state?.restoredComparisonSelection)
       ? state.restoredComparisonSelection
       : [],
   );
-  const showComparisonActions = isDestinationComparisonMode && comparisonSelection.length > 0;
   const comparisonActionsRef = useRef(null);
 
   useLayoutEffect(() => {
-    const actions = comparisonActionsRef.current;
-    const banner = getAiScrollContainer()?.querySelector("[data-ai-beta-banner]");
-    if (!showComparisonActions || !actions || !banner) return undefined;
-
-    const updateBannerHeight = () => {
-      actions.style.setProperty("--comparison-banner-height", `${banner.offsetHeight}px`);
-    };
-    updateBannerHeight();
-    const observer = new ResizeObserver(updateBannerHeight);
-    observer.observe(banner);
-    return () => observer.disconnect();
-  }, [showComparisonActions]);
+    // Search modules can reuse this component across navigation.
+    setComparisonSelection(
+      isDestinationComparisonMode && Array.isArray(state?.restoredComparisonSelection)
+        ? state.restoredComparisonSelection
+        : [],
+    );
+  }, [isDestinationComparisonMode, location.key, state?.restoredComparisonSelection]);
   const goalOptions = isDestinationComparisonMode
     ? goalFilterMap[selectedComparisonCategory] || goalFilterMap[Object.keys(goalFilterMap)[0]]
     : goalFilterMap[selectedGoal] || goalFilterMap[defaultGoal];
@@ -1335,21 +1326,44 @@ const AiSearchResults = () => {
     );
   };
 
-  const filterSelectionState = isDestinationComparisonMode
-    ? { ...state, comparisonCategory: selectedComparisonCategory }
-    : state;
+  const navigateComparisonFilters = (continent, category, option) => {
+    const normalizedContinent = normalizeSelectedContinent(continent);
+    setSelectedContinent(normalizedContinent);
+    setSelectedGoalOption(option);
+    setComparisonSelection([]);
+
+    const path = [
+      searchResultsBasePath,
+      normalizedContinent && encodeURIComponent(normalizedContinent),
+      option && encodeURIComponent(option),
+    ].filter(Boolean).join("/");
+
+    navigate(path, {
+      state: {
+        ...state,
+        comparisonCategory: category,
+        selectedFilters: { ...state?.selectedFilters, continent: normalizedContinent, goalOption: option },
+        restoredComparisonSelection: [],
+      },
+    });
+    setOpenDropdown(null);
+  };
 
   const handleContinentSelect = (continent) => {
+    if (isDestinationComparisonMode) {
+      navigateComparisonFilters(continent, chosenComparisonCategory, selectedGoalOption);
+      return;
+    }
+
     setSelectedContinent(continent);
-    if (isDestinationComparisonMode) setComparisonSelection([]);
     const encodedLoc = encodeURIComponent(continent);
     if (selectedGoalOption) {
       navigate(
         `${searchResultsBasePath}/${encodedLoc}/${encodeURIComponent(selectedGoalOption)}`,
-        { state: filterSelectionState },
+        { state },
       );
     } else {
-      navigate(`${searchResultsBasePath}/${encodedLoc}`, { state: filterSelectionState });
+      navigate(`${searchResultsBasePath}/${encodedLoc}`, { state });
     }
 
     if (closeDropdownTimeoutRef.current) {
@@ -1361,25 +1375,11 @@ const AiSearchResults = () => {
   };
 
   const handleComparisonCategorySelect = (category) => {
-    setComparisonSelection([]);
-    const firstOption = goalFilterMap[category]?.[0] || null;
-    setSelectedGoalOption(firstOption);
-    const encodedLoc = selectedContinent
-      ? encodeURIComponent(selectedContinentDisplay)
-      : "World";
-    if (firstOption) {
-      navigate(
-        `${searchResultsBasePath}/${encodedLoc}/${encodeURIComponent(firstOption)}`,
-        { state: { ...state, comparisonCategory: category } },
-      );
-    }
-
-    if (closeDropdownTimeoutRef.current) {
-      clearTimeout(closeDropdownTimeoutRef.current);
-    }
-    closeDropdownTimeoutRef.current = setTimeout(() => {
-      setOpenDropdown(null);
-    }, 120);
+    navigateComparisonFilters(
+      selectedContinent,
+      category,
+      category === chosenComparisonCategory ? selectedGoalOption : null,
+    );
   };
 
   const handleOpenComparisonResults = () => {
@@ -1424,14 +1424,22 @@ const AiSearchResults = () => {
   };
 
   const handleGoalOptionSelect = (option) => {
+    if (isDestinationComparisonMode) {
+      navigateComparisonFilters(
+        selectedContinent || continentOptions[0],
+        selectedComparisonCategory,
+        option,
+      );
+      return;
+    }
+
     setSelectedGoalOption(option);
-    if (isDestinationComparisonMode) setComparisonSelection([]);
     const encodedLoc = selectedContinent
       ? encodeURIComponent(selectedContinentDisplay)
       : "World";
     const encodedAttr = encodeURIComponent(option);
     navigate(`${searchResultsBasePath}/${encodedLoc}/${encodedAttr}`, {
-      state: filterSelectionState,
+      state,
     });
 
     if (closeDropdownTimeoutRef.current) {
@@ -1443,6 +1451,9 @@ const AiSearchResults = () => {
   };
 
   const handleVisaRequirementSelect = (option) => {
+    if (isDestinationComparisonMode && option !== selectedVisaRequirement) {
+      setComparisonSelection([]);
+    }
     setSelectedVisaRequirement(option);
     if (closeDropdownTimeoutRef.current) {
       clearTimeout(closeDropdownTimeoutRef.current);
@@ -1695,7 +1706,7 @@ const AiSearchResults = () => {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (previousGoalRef.current !== selectedGoal) {
+    if (previousGoalRef.current !== selectedGoal && !isDestinationComparisonMode) {
       setSelectedContinent(null);
       setSelectedGoalOption(null);
       // If we are at a deep results URL, go back to root results on goal change
@@ -1711,6 +1722,7 @@ const AiSearchResults = () => {
     previousGoalRef.current = selectedGoal;
   }, [
     selectedGoal,
+    isDestinationComparisonMode,
     navigate,
     loc,
     attr,
@@ -1995,6 +2007,25 @@ const AiSearchResults = () => {
         : [],
     [shouldShowResultsContent, visibleDestinationCount, visibleDestinations],
   );
+  const showComparisonActions =
+    isDestinationComparisonMode &&
+    comparisonSelection.length > 0 &&
+    renderedDestinations.some((destination) => comparisonSelection.includes(destination._id));
+
+  useLayoutEffect(() => {
+    const actions = comparisonActionsRef.current;
+    const banner = getAiScrollContainer()?.querySelector("[data-ai-beta-banner]");
+    if (!showComparisonActions || !actions || !banner) return undefined;
+
+    const updateBannerHeight = () => {
+      actions.style.setProperty("--comparison-banner-height", `${banner.offsetHeight}px`);
+    };
+    updateBannerHeight();
+    const observer = new ResizeObserver(updateBannerHeight);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, [showComparisonActions]);
+
   const isAiGoalResultsPage = goal
     ? Boolean(goalNameBySlug[goal.toLowerCase()])
     : Boolean(selectedGoal);
