@@ -1,4 +1,4 @@
-import { uploadFileToS3 } from "../config/s3Config.js";
+import { uploadImageWithWebpCopy } from "../config/s3Config.js";
 
 const sanitizeS3PathSegment = (value, fallback = "untitled") => {
   const cleaned = String(value || "")
@@ -16,16 +16,6 @@ const sanitizeFileName = (value, fallback = "image") => {
     .trim();
 
   return cleaned || fallback;
-};
-
-const getS3KeyFromUrl = (fileUrl) => {
-  try {
-    if (!fileUrl) return "";
-    const url = new URL(fileUrl);
-    return decodeURIComponent(url.pathname.slice(1));
-  } catch {
-    return "";
-  }
 };
 
 export const parseContributionSections = (sections) => {
@@ -61,10 +51,10 @@ export const buildContributionPayloadWithUploads = async ({
   const mainImageFile = uploadFiles.find((file) => file.fieldname === "mainImageFile");
 
   if (mainImageFile) {
-    const key =
-      getS3KeyFromUrl(payload.mainImage) ||
-      `${baseFolder}/Main Image/${sanitizeFileName(mainImageFile.originalname)}`;
-    const uploaded = await uploadFileToS3(key, mainImageFile);
+    // Always the item's own folder: the old picture may be on another website, or be a
+    // WebP copy, so its address is never reused.
+    const key = `${baseFolder}/Main Image/${sanitizeFileName(mainImageFile.originalname)}`;
+    const uploaded = await uploadImageWithWebpCopy(key, mainImageFile);
     payload.mainImage = uploaded.url;
   }
 
@@ -81,12 +71,8 @@ export const buildContributionPayloadWithUploads = async ({
         payload.sections[index] = { title: "", content: "", image: "" };
       }
 
-      const key =
-        getS3KeyFromUrl(payload.sections[index].image) ||
-        `${baseFolder}/Section ${index + 1} Image/${sanitizeFileName(
-          file.originalname,
-        )}`;
-      const uploaded = await uploadFileToS3(key, file);
+      const key = `${baseFolder}/Section ${index + 1} Image/${sanitizeFileName(file.originalname)}`;
+      const uploaded = await uploadImageWithWebpCopy(key, file);
 
       payload.sections[index] = {
         ...payload.sections[index],

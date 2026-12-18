@@ -3,7 +3,10 @@ import Review from "../models/Reviews.js";
 import PointOfContact from "../models/PointOfContact.js";
 import { Readable } from "stream";
 import csvParser from "csv-parser";
-import { deleteFileFromS3ByUrl, uploadFileToS3 } from "../config/s3Config.js";
+import {
+  deleteFileFromS3ByUrl,
+  uploadImageWithWebpCopy,
+} from "../config/s3Config.js";
 import mongoose from "mongoose";
 import Lead from "../models/Lead.js";
 import axios from "axios";
@@ -627,7 +630,7 @@ export const createCompany = async (req, res, next) => {
     if (req.files?.logo?.[0]) {
       const logoFile = req.files.logo[0];
       const logoKey = `${folderPath}/logo/${logoFile.originalname}`;
-      const data = await uploadFileToS3(logoKey, logoFile);
+      const data = await uploadImageWithWebpCopy(logoKey, logoFile);
       savedCompany.logo = {
         url: data.url,
         id: data.id,
@@ -655,7 +658,7 @@ export const createCompany = async (req, res, next) => {
           const uniqueKey = `${folderPath}/images/${sanitizeFileName(
             file.originalname,
           )}`;
-          const data = await uploadFileToS3(uniqueKey, file);
+          const data = await uploadImageWithWebpCopy(uniqueKey, file);
           return {
             url: data.url,
             id: data.id,
@@ -1947,7 +1950,7 @@ export const addCompanyImage = async (req, res, next) => {
     // 3️⃣ Upload to S3
     let data;
     try {
-      data = await uploadFileToS3(s3Key, file);
+      data = await uploadImageWithWebpCopy(s3Key, file);
     } catch (err) {
       console.error("❌ S3 upload failed:", err.message);
       return res.status(500).json({ message: "Failed to upload image to S3" });
@@ -2099,7 +2102,7 @@ export const addCompanyImagesBulk = async (req, res, next) => {
         const uniqueKey = `${folderPath}/${folderType}/${sanitizeFileName(
           file.originalname,
         )}`;
-        const data = await uploadFileToS3(uniqueKey, file);
+        const data = await uploadImageWithWebpCopy(uniqueKey, file);
         return {
           url: data.url,
           id: data.id,
@@ -2236,7 +2239,7 @@ export const editCompanyImagesBulk = async (req, res, next) => {
         const uniqueKey = `${folderPath}/${folderType}/${sanitizeFileName(
           file.originalname,
         )}`;
-        const data = await uploadFileToS3(uniqueKey, file);
+        const data = await uploadImageWithWebpCopy(uniqueKey, file);
         return {
           url: data.url,
           id: data.id,
