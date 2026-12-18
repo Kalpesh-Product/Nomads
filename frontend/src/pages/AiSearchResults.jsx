@@ -12,7 +12,7 @@ import {
   HiOutlineX,
 } from "react-icons/hi";
 import { AiFillHeart, AiTwotoneHeart } from "react-icons/ai";
-import { FaCheck, FaSyncAlt } from "react-icons/fa";
+import { FaCheck } from "react-icons/fa";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { aiDestinationCards } from "../constants/aiDestinationCards";
@@ -31,6 +31,7 @@ import {
   goalFilterMap,
 } from "../constants/aiGoalFilters";
 import Seo from "../components/Seo";
+import CardImage from "../components/CardImage";
 
 const continentOptions = [
   "Explore The World",
@@ -1918,6 +1919,23 @@ const AiSearchResults = () => {
   ]);
 
   const shouldShowResultsContent = hasSelectedFilters && isResultsReady;
+
+  // Grey shimmer cards shown in place of the city cards while results are on their way
+  const destinationCardsSkeleton = (
+    <div
+      role="status"
+      aria-label="Loading destinations"
+      className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+    >
+      {Array.from({ length: INITIAL_VISIBLE_DESTINATIONS }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className="wono-shimmer aspect-square w-full rounded-xl border border-gray-200 md:rounded-2xl"
+        />
+      ))}
+    </div>
+  );
   const renderedDestinations = useMemo(
     () =>
       shouldShowResultsContent
@@ -2349,18 +2367,17 @@ const AiSearchResults = () => {
                             }}
                           >
                             <div className="relative overflow-hidden rounded-xl md:rounded-2xl group">
-                              <img
+                              <CardImage
                                 src={destination.image}
                                 alt={`${destination.city}, ${destination.country}`}
                                 draggable={false}
+                                wrapperClassName="peer rounded-xl md:rounded-2xl"
                                 className="prevent-image-download aspect-square w-full rounded-xl object-cover md:rounded-2xl transition-transform duration-500 group-hover:scale-110"
                                 loading={index < 4 ? "eager" : "lazy"}
                                 fetchPriority={index < 4 ? "high" : "auto"}
-                                decoding="async"
-                                sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
                               />
 
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/35 to-transparent md:inset-0 md:h-auto md:from-black/55 md:via-black/10 md:to-black/10" />
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/35 to-transparent transition-opacity duration-500 peer-data-[loaded=false]:opacity-0 md:inset-0 md:h-auto md:from-black/55 md:via-black/10 md:to-black/10" />
 
                               <div className="pointer-events-none absolute left-3 top-3 text-white text-xl  md:left-4 md:top-4 md:text-2xl">
                                 #
@@ -2497,6 +2514,24 @@ const AiSearchResults = () => {
                           </article>
                         );
                       })}
+                      {Array.from(
+                        {
+                          length: Math.max(
+                            0,
+                            Math.min(
+                              INITIAL_VISIBLE_DESTINATIONS,
+                              visibleDestinations.length,
+                            ) - renderedDestinations.length,
+                          ),
+                        },
+                        (_, index) => (
+                          <div
+                            key={`destination-placeholder-${index}`}
+                            aria-hidden="true"
+                            className="wono-shimmer aspect-square w-full rounded-xl border border-gray-200 md:rounded-2xl"
+                          />
+                        ),
+                      )}
                       {visibleDestinationCount < visibleDestinations.length && (
                         <div
                           ref={lazyLoadSentinelRef}
@@ -2507,6 +2542,7 @@ const AiSearchResults = () => {
                     </div>
                   ) : (
                     <>
+                      {hasSelectedFilters && destinationCardsSkeleton}
                       {/* <div className="mt-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
                       Results will appear here after you select both filters
                       above.
@@ -2517,10 +2553,7 @@ const AiSearchResults = () => {
                   {shouldShowResultsContent && !rankedDestinations.length && (
                     <>
                       {isDestinationsLoading ? (
-                        <div className="mt-10 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
-                          <FaSyncAlt className="text-xl text-primary-blue animate-spin" />
-                          <p>Loading destinations...</p>
-                        </div>
+                        destinationCardsSkeleton
                       ) : (
                         <div className="mt-10 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
                           {isVisaRequirementFilterActive(

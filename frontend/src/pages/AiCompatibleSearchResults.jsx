@@ -5,6 +5,7 @@ import {
   HiOutlineX,
 } from "react-icons/hi";
 import { useLocation, useNavigate } from "react-router-dom";
+import CardImage from "../components/CardImage";
 
 const compatibleBadges = [
   "Adventure",
@@ -263,9 +264,11 @@ const AiCompatibleSearchResults = () => {
                           }
                         }}
                       >
-                        <img
+                        <CardImage
                           src={destination.image}
                           alt={`${destination.city}, ${destination.country}`}
+                          loading="lazy"
+                          wrapperClassName="rounded-2xl"
                           className="h-56 w-full rounded-2xl object-cover"
                         />
                         <div className="mt-2 flex items-start justify-between gap-3">
