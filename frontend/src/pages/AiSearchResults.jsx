@@ -2455,7 +2455,7 @@ const AiSearchResults = () => {
                               {isDestinationComparisonMode && (
                                 <button
                                   type="button"
-                                  className={`absolute left-1/2 top-10 z-30 inline-flex min-h-8 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1 text-center text-[11px] font-semibold leading-tight touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:top-12 md:max-w-[calc(100%-2rem)] md:px-3 md:text-xs [@container(min-width:17rem)]:top-2.5 md:[@container(min-width:17rem)]:top-4 ${
+                                  className={`absolute left-1/2 top-10 z-30 inline-flex min-h-8 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1 text-center text-[11px] font-semibold leading-tight touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:top-12 md:max-w-[calc(100%-2rem)] md:px-3 md:text-xs [@container(min-width:16rem)]:top-2.5 [@container(min-width:16rem)]:whitespace-nowrap md:[@container(min-width:16rem)]:top-4 [@container(max-width:17rem)]:px-2 [@container(max-width:17rem)]:text-[11px] ${
                                     isSelectedForComparison
                                       ? "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
                                       : "border-white/50 bg-black/65 text-white hover:bg-black/80"
@@ -2489,7 +2489,9 @@ const AiSearchResults = () => {
 
                               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/35 to-transparent md:inset-0 md:h-auto md:from-black/55 md:via-black/10 md:to-black/10" />
 
-                              <div className="pointer-events-none absolute left-3 top-3 text-white text-xl  md:left-4 md:top-4 md:text-2xl">
+                              <div className={`pointer-events-none absolute left-3 top-3 text-white text-xl md:left-4 md:top-4 md:text-2xl ${
+                                isDestinationComparisonMode ? "[@container(max-width:17rem)]:text-xl" : ""
+                              }`}>
                                 #
                                 {destination?.rankLabel
                                   ? destination.rankLabel.replace(
@@ -2526,10 +2528,12 @@ const AiSearchResults = () => {
                                 </p>
                               </div>
 
-                              <div className="pointer-events-none absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-center p-2 md:p-4">
+                              <div className={`pointer-events-none absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-center p-2 md:p-4 ${
+                                isDestinationComparisonMode ? "comparison-card-hover" : ""
+                              }`}>
                                 <div className="translate-y-4 group-hover:translate-y-0 transition-all duration-300">
                                   <div className="mb-0 border-b border-white/30 pb-1">
-                                    <p className={`mb-1 text-center text-[0.55rem] font-medium uppercase tracking-wide text-white/85 sm:text-[0.65rem] md:text-base ${
+                                    <p className={`comparison-card-hover-title mb-1 text-center text-[0.55rem] font-medium uppercase tracking-wide text-white/85 sm:text-[0.65rem] md:text-base ${
                                       isDestinationComparisonMode ? "translate-y-2" : ""
                                     }`}>
                                       {`${destination.title || destination.displayCity || destination.city} - ${
@@ -2542,7 +2546,7 @@ const AiSearchResults = () => {
                                       {selectedGoalOption || "Attribute"}
                                     </h4>
                                   </div>
-                                  <div className="mb-1 mt-1 flex items-center justify-between gap-1 py-0 text-[0.65rem] font-semibold text-white sm:text-xs md:mb-2 md:mt-2 md:gap-2 md:text-sm">
+                                  <div className="comparison-card-hover-rank mb-1 mt-1 flex items-center justify-between gap-1 py-0 text-[0.65rem] font-semibold text-white sm:text-xs md:mb-2 md:mt-2 md:gap-2 md:text-sm">
                                     <h4 className="text-left">
                                       {`${selectedContinentDisplay || "World"} Rank ${
                                         destination?.rankLabel
@@ -2562,7 +2566,7 @@ const AiSearchResults = () => {
                                       )}
                                   </div>
 
-                                  <div className="grid grid-cols-1 gap-1 md:gap-2 text-[0.6rem] sm:text-xs md:text-sm text-white/90">
+                                  <div className="comparison-card-hover-factors grid grid-cols-1 gap-1 md:gap-2 text-[0.6rem] sm:text-xs md:text-sm text-white/90">
                                     {getQuickStatsForDestination(
                                       destination,
                                     ).map((stat, statIndex) => (
