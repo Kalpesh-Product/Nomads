@@ -110,7 +110,7 @@ const getDestinationFactorBadge = (destinationId, factors) => {
 
 const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
   <section aria-label="Destination scores" className="[container-type:inline-size]">
-    <div className="flex flex-wrap justify-center gap-4">
+    <div className="flex flex-wrap items-stretch justify-center gap-4">
       {destinations.map((destination) => {
         const imageUrl = Array.isArray(destination.imageUrl)
           ? destination.imageUrl[0]
@@ -126,18 +126,18 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
         return (
           <article
             key={destination._id}
-            className={`flex min-w-0 basis-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm [@container(min-width:32rem)]:basis-[calc((100%-1rem)/2)] ${DESTINATION_CARD_WIDTH_CLASSES[destinations.length] ?? ""} ${isOverallBest ? "border-primary-blue/60" : "border-slate-200"}`}
+            className={`flex min-w-0 basis-full flex-col overflow-hidden rounded-2xl border-2 bg-white [@container(min-width:32rem)]:basis-[calc((100%-1rem)/2)] ${DESTINATION_CARD_WIDTH_CLASSES[destinations.length] ?? ""} ${isOverallBest ? "border-primary-blue shadow-[0_3px_12px_rgba(0,174,239,0.14)]" : "border-slate-200/80 shadow-sm"}`}
           >
             <div className="relative h-36 shrink-0 bg-slate-100 sm:h-40 min-[2560px]:h-56">
               {imageUrl && <img src={imageUrl} alt="" className="h-full w-full object-cover" />}
               <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
                 {badge && (
-                  <span className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border border-primary-blue/25 px-3 py-1.5 text-[11px] font-semibold leading-4 text-sky-800 shadow-sm ${isOverallBest ? "bg-sky-50" : "bg-white"}`}>
+                  <span className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full border border-primary-blue/25 px-3 py-1.5 text-[11px] font-semibold leading-4 text-sky-800 shadow-sm ${isOverallBest ? "bg-sky-50" : "bg-white"}`}>
                     <BadgeIcon aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${badge.iconColor}`} />
                     {badge.label}
                   </span>
                 )}
-                <span aria-label={`Comparison rank ${rank}`} className="ml-auto shrink-0 rounded-full bg-primary-blue px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm">
+                <span aria-label={`Comparison rank ${rank}`} className="ml-auto inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary-blue px-2.5 text-xs font-semibold leading-4 text-white shadow-sm">
                   #{rank}
                 </span>
               </div>
@@ -153,10 +153,10 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className={`text-xl font-bold leading-tight tabular-nums sm:text-2xl ${isOverallBest ? "text-sky-700" : "text-slate-800"}`}>
+                  <p className="text-xl font-bold leading-tight tabular-nums text-sky-700 sm:text-2xl">
                     {fmtPercent(destination.overallScore)}
                   </p>
-                  <p className="text-[11px] text-slate-600">Overall match</p>
+                  <p className="mt-1 text-[11px] leading-4 text-slate-600">Overall match</p>
                 </div>
               </div>
               <div className="mt-auto pt-3">
@@ -169,7 +169,7 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
                     </>
                   )}
                 </div>
-                <ScoreBar value={destination.overallScore} label="Overall score" className="mt-2.5 h-2" />
+                <ScoreBar value={destination.overallScore} label="Overall score" className="mt-2.5 h-2.5" />
                 {destination.label && (
                   <p className="mt-1 break-words text-xs font-medium text-slate-600">{destination.label}</p>
                 )}
@@ -189,7 +189,7 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
                             <span className="shrink-0 font-semibold tabular-nums text-slate-800">{fmtPercent(stat?.value)}</span>
                           </div>
                           <div className="mt-1 flex items-center gap-2">
-                            <ScoreBar value={stat?.value} label={factor.label} className="h-2 min-w-0 flex-1" />
+                            <ScoreBar value={stat?.value} label={factor.label} className="h-2.5 min-w-0 flex-1" />
                             <span className="w-[78px] shrink-0 text-right text-[10px] leading-4 text-slate-600">
                               {stat?.ratingLabel || "—"}
                             </span>
@@ -279,6 +279,9 @@ const formatPointGap = (difference) => {
   return points === 0 && difference > 0 ? "less than 0.1" : String(points);
 };
 
+const formatList = (items) =>
+  new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(items);
+
 const FactorStrength = ({ entry }) => {
   if (entry.strengths.length) {
     return (
@@ -322,29 +325,39 @@ const FactorTradeOff = ({ entry }) => {
       : "A factor-level trade-off cannot be calculated.";
   }
 
+  const leaderNames = formatList(factor.leaders);
+
   return (
-    <>
-      On <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{factor.label}</strong>,{" "}
-      <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{factor.leaders.join(" and ")}</strong>{" "}
-      {factor.leaders.length === 1 ? "scores" : "score"} {formatPointGap(factor.deficit)} percentage points higher
-      ({fmtPercent(factor.highest)} vs {fmtPercent(factor.value)}).
-    </>
+    <div className="space-y-1.5">
+      <p className="text-xs font-semibold text-slate-800">{factor.label}</p>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="inline-flex flex-wrap items-baseline gap-1 rounded-md border border-slate-200 px-2 py-1">
+          {entry.name} <strong className="tabular-nums text-sky-800">{fmtPercent(factor.value)}</strong>
+        </span>
+        <span className="text-slate-400">vs</span>
+        <span className="inline-flex flex-wrap items-baseline gap-1 rounded-md border border-amber-200 bg-amber-50/60 px-2 py-1">
+          {leaderNames} <strong className="tabular-nums text-amber-800">{fmtPercent(factor.highest)}</strong>
+        </span>
+      </div>
+      <p className="text-xs leading-relaxed">
+        Better {factor.leaders.length === 1 ? "choice" : "choices"} for {factor.label}: <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{leaderNames}</strong>
+      </p>
+    </div>
   );
 };
 
 const QuickDecisionGuide = ({ entries, isTie }) => (
-  <div className="mt-4 rounded-xl border border-slate-200 bg-white">
-    <h3 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">
+  <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <h3 className="flex items-center gap-2 border-b border-slate-200 px-4 py-4 text-sm font-semibold text-slate-800 sm:px-5">
       <Compass aria-hidden="true" className="h-4 w-4 shrink-0 text-primary-blue" />
       Quick Decision Guide
     </h3>
-    <ul
-      className="grid grid-cols-1 gap-px overflow-hidden rounded-b-xl bg-slate-100 [@container(min-width:36rem)]:grid-cols-2 [@container(min-width:64rem)]:grid-cols-[repeat(var(--guide-count),minmax(0,1fr))]"
-      style={{ "--guide-count": entries.length }}
-    >
+    <ul className="flex flex-1 flex-col divide-y divide-slate-100">
       {entries.map((entry) => {
         const isOverallBest = entry.overallGap === 0;
-        const leadingFactor = entry.strengths[0];
+        const guideStrengths = entry.strengths.slice(0, 2);
+        const leadingFactor = guideStrengths[0];
+        const strengthNames = formatList(guideStrengths.map((strength) => strength.label));
         const factor = leadingFactor || entry.closestFactor;
         const [Icon, iconColor] = isOverallBest
           ? [FaTrophy, "text-amber-500"]
@@ -354,7 +367,7 @@ const QuickDecisionGuide = ({ entries, isTie }) => (
         const action = canChoose ? "Choose" : "Consider";
 
         return (
-          <li key={entry.id} className="min-w-0 bg-white px-4 py-3">
+          <li key={entry.id} className="flex min-w-0 flex-1 items-center bg-white px-4 py-3 sm:px-5">
             <div className="flex items-start gap-2.5">
               <Icon aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 ${iconColor}`} />
               <div className="min-w-0">
@@ -363,12 +376,14 @@ const QuickDecisionGuide = ({ entries, isTie }) => (
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   {isOverallBest ? (
-                    <>{isTie ? "Joint best" : "Best"} overall match at <strong className="text-sky-800">{fmtPercent(entry.score)}</strong>.</>
+                    <>
+                      {isTie ? "Joint best" : "Best"} overall match at <strong className="text-sky-800">{fmtPercent(entry.score)}</strong>.
+                      {guideStrengths.length > 0 && (<> Top scores for <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{strengthNames}</strong>.</>)}
+                    </>
                   ) : leadingFactor ? (
                     <>
-                      {isJointLead ? "Joint best for " : "If "}
-                      <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{leadingFactor.label}</strong>
-                      {isJointLead ? "" : " matters most"} ({fmtPercent(leadingFactor.value)}).
+                      {isJointLead ? "Top scores for " : "If you prioritise "}
+                      <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{strengthNames}</strong>.
                     </>
                   ) : factor ? (
                     <>Most competitive on <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{factor.label}</strong> ({fmtPercent(factor.value)}).</>
@@ -386,16 +401,11 @@ const QuickDecisionGuide = ({ entries, isTie }) => (
 );
 
 const ComparisonRecommendation = ({ recommendation, attributeLabel }) => {
-  const { winner, overallLeaders, nextDestination, entries, mostInfluentialDifference } = recommendation;
-  const lowestOverall = entries.at(-1);
-  const overallSpread = winner.overallScore - lowestOverall.score;
+  const { winner, overallLeaders, nextDestination, entries } = recommendation;
   const isTie = overallLeaders.length > 1;
   const winnerName = getDestinationName(winner);
   const leaderNames = overallLeaders.map(getDestinationName).join(" and ");
-  const factorScores = mostInfluentialDifference?.values.filter((item) => item.value !== null) || [];
-  const factorLeaders = factorScores.filter((item) => item.isLeader);
-  const lowestFactorScore = Math.min(...factorScores.map((item) => item.value));
-  const lowestFactorNames = factorScores.filter((item) => item.value === lowestFactorScore);
+  const bestEntries = entries.filter((entry) => entry.overallGap === 0);
 
   return (
     <section className={`min-w-0 [container-type:inline-size] ${SECTION_DIVIDER_CLASS}`} aria-label="WONO AI Recommendation">
@@ -403,98 +413,112 @@ const ComparisonRecommendation = ({ recommendation, attributeLabel }) => {
         <Sparkles aria-hidden="true" className="h-5 w-5 shrink-0 text-primary-blue" />
         <h2 className="text-lg font-semibold text-black/80">WONO AI Recommendation</h2>
       </div>
-      <div className="mt-3 rounded-xl border border-primary-blue/20 bg-sky-50/60 px-4 py-4 sm:px-5">
-        <div className="flex items-start gap-3">
-          <FaTrophy aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-          <div className="min-w-0">
-            <h3 className="font-semibold text-slate-800">
-              {isTie ? "Why these destinations stand out" : `Why ${winnerName} Destination Stands Out`}
-            </h3>
-            <p className="mt-1 text-sm leading-relaxed text-slate-700">
-              <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{leaderNames}</strong>{" "}
-              {isTie ? "share the best overall match" : "is the best overall match"} for{" "}
-              <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{attributeLabel}</strong> at{" "}
-              <strong className="text-sky-700">{fmtPercent(winner.overallScore)}</strong>{" "}
-              among the {entries.length} selected destinations.
-              {nextDestination && (
-                <> {isTie ? "They lead" : `${winnerName} leads`} {getDestinationName(nextDestination)} by {formatPointGap(winner.overallScore - nextDestination.overallScore)} percentage points.</>
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <QuickDecisionGuide entries={entries} isTie={isTie} />
-
-      <div className={`mt-4 grid gap-3 ${mostInfluentialDifference ? "[@container(min-width:38rem)]:grid-cols-2" : ""}`}>
-        <div className="rounded-lg border border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-sky-800">
-            <TrendingUp aria-hidden="true" className="h-4 w-4 text-primary-blue" />
-            Overall score spread
-          </div>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            {overallSpread === 0 ? (
-              <>All selected destinations share the same overall match of <strong className="text-slate-800">{fmtPercent(winner.overallScore)}</strong>.</>
-            ) : (
-              <>
-                <strong className="text-slate-800">{formatPointGap(overallSpread)} percentage points</strong>{" "}
-                separate the highest and lowest overall matches ({fmtPercent(winner.overallScore)}–{fmtPercent(lowestOverall.score)}).
-              </>
-            )}
-          </p>
-        </div>
-        {mostInfluentialDifference && (
-          <div className="rounded-lg border border-slate-200 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-sky-800">
-              <Lightbulb aria-hidden="true" className="h-4 w-4 text-amber-500" />
-              What makes the biggest difference?
-            </div>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{mostInfluentialDifference.label}</strong>{" "}
-              makes the biggest difference to the overall ranking.{" "}
-              <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{factorLeaders.map((item) => item.name).join(" and ")}</strong>{" "}
-              {factorLeaders.length === 1 ? "leads" : "share the lead"} at{" "}
-              <strong className="text-sky-700">{fmtPercent(factorLeaders[0].value)}</strong>, while{" "}
-              {lowestFactorNames.map((item) => item.name).join(" and ")}{" "}
-              {lowestFactorNames.length === 1 ? "scores" : "score"} {fmtPercent(lowestFactorScore)}.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <h3 className="mt-5 text-sm font-semibold text-slate-800">Which destination suits your priorities?</h3>
-      <div className="mt-1 divide-y divide-slate-200">
-        {entries.map((entry) => (
-          <article key={entry.id} className="grid gap-3 py-4 [@container(min-width:48rem)]:grid-cols-[minmax(8rem,.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] [@container(min-width:48rem)]:gap-6">
-            <div>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <h3 className="text-sm font-semibold text-black/90">{entry.name}</h3>
-                <span className="text-sm font-semibold tabular-nums text-sky-700">{fmtPercent(entry.score)}</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {entry.overallGap === 0
-                  ? (isTie ? "Joint best overall match" : "Best overall match")
-                  : `${formatPointGap(entry.overallGap)} percentage points behind the best match`}
+      <div className="mt-3 grid gap-4 [@container(min-width:48rem)]:grid-cols-2">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-primary-blue/20 bg-white">
+          <div className="flex items-start gap-3 bg-sky-50/60 px-4 py-4 sm:px-5">
+            <FaTrophy aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+            <div className="min-w-0">
+              <h3 className="font-semibold text-slate-800">
+                {isTie ? `${leaderNames} share the best overall match` : `${winnerName} is the best overall match`}
+              </h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                For <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{attributeLabel}</strong>,{" "}
+                {isTie ? "they score" : "it scores"} <strong className="text-sky-700">{fmtPercent(winner.overallScore)}</strong>{" "}
+                among the {entries.length} selected destinations.
+                {nextDestination && (
+                  <> {isTie ? "They lead" : `${winnerName} leads`} {getDestinationName(nextDestination)} by {formatPointGap(winner.overallScore - nextDestination.overallScore)} percentage points.</>
+                )}
               </p>
             </div>
-            <div className="min-w-0 text-sm leading-relaxed text-slate-600">
-              <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-sky-800">
+          </div>
+
+          <div className="flex flex-1 flex-col divide-y divide-slate-100 border-t border-primary-blue/15">
+            <div className="flex flex-1 flex-col justify-center px-4 py-4 sm:px-5">
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                 <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600" />
-                Why consider it
+                {isTie ? "What makes these destinations great choices" : `What makes ${winnerName} a great choice`}
               </h4>
-              <FactorStrength entry={entry} />
+              <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-slate-600">
+                {bestEntries.map((entry) => (
+                  <p key={entry.id}>
+                    <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{entry.name}</strong>{" "}
+                    {entry.strengths.length ? (
+                      <>has some of the best scores for <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{formatList(entry.strengths.slice(0, 3).map((factor) => factor.label))}</strong> among your selected destinations.</>
+                    ) : entry.closestFactor ? (
+                      <>is most competitive on <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{entry.closestFactor.label}</strong>.</>
+                    ) : (
+                      <>has a top overall match. Individual factor scores are unavailable for comparison.</>
+                    )}
+                  </p>
+                ))}
+              </div>
             </div>
-            <div className="min-w-0 text-sm leading-relaxed text-slate-600">
-              <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-sky-800">
+            <div className="flex flex-1 flex-col justify-center px-4 py-4 sm:px-5">
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                 <TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-500" />
-                Key trade-off
+                What to consider before choosing
               </h4>
-              <p><FactorTradeOff entry={entry} /></p>
+              <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-slate-600">
+                {bestEntries.map((entry) => (
+                  <p key={entry.id}>
+                    {entry.tradeOffs.length ? (
+                      entry.tradeOffs.slice(0, isTie ? 1 : 2).map((factor, index) => (
+                        <span key={factor.label}>
+                          {index > 0 && " "}
+                          <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{formatList(factor.leaders)}</strong>{" "}
+                          {factor.leaders.length === 1 ? "scores" : "score"} higher than {entry.name} for{" "}
+                          <strong className={NARRATIVE_HIGHLIGHT_CLASS}>{factor.label}</strong>.
+                        </span>
+                      ))
+                    ) : entry.closestFactor ? (
+                      <><strong className={NARRATIVE_HIGHLIGHT_CLASS}>{entry.name}</strong> matches or leads the other destinations on every comparable factor.</>
+                    ) : (
+                      <>More factor data is needed to compare {entry.name} with the alternatives.</>
+                    )}
+                  </p>
+                ))}
+              </div>
             </div>
-          </article>
-        ))}
+          </div>
+        </div>
+
+        <QuickDecisionGuide entries={entries} isTie={isTie} />
       </div>
-      <p className="mt-1 text-xs text-slate-600">
+      <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <h3 className="border-b border-slate-200 px-4 py-4 text-sm font-semibold text-slate-800 sm:px-5">Destination strengths and trade-offs</h3>
+        <div className="divide-y divide-slate-100">
+          {entries.map((entry) => (
+            <article key={entry.id} className="grid gap-3 px-4 py-4 sm:px-5 [@container(min-width:48rem)]:grid-cols-[minmax(8rem,.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] [@container(min-width:48rem)]:gap-6">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <h3 className="text-sm font-semibold text-black/90">{entry.name}</h3>
+                  <span className="text-sm font-semibold tabular-nums text-sky-700">{fmtPercent(entry.score)}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {entry.overallGap === 0
+                    ? (isTie ? "Joint best overall match" : "Best overall match")
+                    : `${formatPointGap(entry.overallGap)} percentage points behind the best match`}
+                </p>
+              </div>
+              <div className="min-w-0 text-sm leading-relaxed text-slate-600">
+                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-sky-800">
+                  <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600" />
+                  Why consider it
+                </h4>
+                <FactorStrength entry={entry} />
+              </div>
+              <div className="min-w-0 text-sm leading-relaxed text-slate-600">
+                <h4 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-sky-800">
+                  <TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-500" />
+                  Key trade-off
+                </h4>
+                <FactorTradeOff entry={entry} />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-600">
         Overall rankings use WONO’s scoring weights for your selected attribute. Recommendations reflect the scores of the destinations in this comparison.
       </p>
     </section>
@@ -663,9 +687,9 @@ const AiDestinationComparisonResults = () => {
       const closestFactor = [...comparisons].sort(
         (a, b) => a.deficit - b.deficit || b.value - a.value,
       )[0];
-      const tradeOff = [...comparisons]
+      const tradeOffs = comparisons
         .filter((factor) => factor.deficit > 0)
-        .sort((a, b) => b.deficit - a.deficit)[0];
+        .sort((a, b) => b.deficit - a.deficit);
 
       return {
         id: destination._id,
@@ -674,15 +698,12 @@ const AiDestinationComparisonResults = () => {
         overallGap: winner.overallScore - destination.overallScore,
         strengths,
         closestFactor,
-        tradeOff,
+        tradeOff: tradeOffs[0],
+        tradeOffs,
       };
     });
 
-    const mostInfluentialDifference = factorComparison
-      .filter((factor) => factor.gapPercent > 0 && factor.scoringWeight > 0)
-      .sort((a, b) => b.gapPercent * b.scoringWeight - a.gapPercent * a.scoringWeight)[0];
-
-    return { winner, overallLeaders, nextDestination, entries, mostInfluentialDifference };
+    return { winner, overallLeaders, nextDestination, entries };
   }, [selectedDestinations, factorComparison]);
 
   if (destinationIds.length < MIN_COMPARISON_DESTINATIONS) {
