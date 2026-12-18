@@ -812,6 +812,44 @@ const AiProduct = () => {
     canonicalUrl: canonicalListingUrl,
   });
   const productSeoImage = companyDetails?.images?.[0]?.url;
+  const productJsonLd = companyDetails?.companyName
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: listingTitle,
+          image: productSeoImage,
+          address: mapAddressLabel || undefined,
+          url: canonicalListingUrl || undefined,
+          aggregateRating:
+            companyDetails?.ratings && reviewCount
+              ? {
+                  "@type": "AggregateRating",
+                  ratingValue: companyDetails.ratings,
+                  reviewCount,
+                }
+              : undefined,
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://wono.co/" },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: companyDetails.companyType,
+              item: `https://wono.co/listings-list?country=${encodeURIComponent(
+                companyDetails.country || "",
+              )}&location=${encodeURIComponent(
+                companyDetails.state || companyDetails.city || "",
+              )}&category=${encodeURIComponent(companyDetails.companyType || "")}`,
+            },
+            { "@type": "ListItem", position: 3, name: listingTitle, item: canonicalListingUrl },
+          ],
+        },
+      ]
+    : undefined;
   const { data: productSeoDetails } = useQuery({
     queryKey: [
       "productSeoData",
@@ -1083,7 +1121,7 @@ const AiProduct = () => {
 
   return (
     <div className="pb-4 pt-4 px-4 sm:px-0 sm:pt-0 ">
-      <Seo details={productSeoDetails} image={productSeoImage} />
+      <Seo details={productSeoDetails} image={productSeoImage} jsonLd={productJsonLd} />
       {/* Share Modal - Shared between both views */}
       <TransparentModal
         open={shareMenuOpen}
