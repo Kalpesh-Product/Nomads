@@ -305,6 +305,36 @@ export const ATTRIBUTE_QUICK_STATS_CONFIG = {
   familyFriendlyLifestyle: { attributes: ["safety", "healthcareQuality", "costOfLiving", "healthcareCostIndex"], labels: ["Safety", "Healthcare Quality", "Affordability", "Healthcare Affordability"] },
 };
 
+// Generic display names for every raw 0-10 factor, independent of which
+// attribute's formula it belongs to — used for a formula's "additional"
+// factors beyond the 4 ATTRIBUTE_QUICK_STATS_CONFIG curates per attribute.
+export const FACTOR_LABELS = {
+  costOfLiving: "Affordability",
+  internet: "Internet Speed",
+  safety: "Safety",
+  nomadCommunity: "Nomad Community",
+  workInfrastructure: "Work Infra",
+  airQualityIndex: "Clean Air",
+  startupEcosystem: "Startup Ecosystem",
+  healthcareCostIndex: "Healthcare Affordability",
+  purchasingPower: "Purchasing Power",
+  inflationStability: "Cost Stability",
+  meetupsEvents: "Meetups & Events",
+  incubators: "Startup Support",
+  climateEnvironment: "Environmental Quality",
+  lowerTaxes: "Tax Friendliness",
+  natureNomadTravelling: "Nature & Exploration",
+  yoga: "Yoga & Wellness",
+  ventureCapitalPresence: "Investor Network",
+  ventureCapitalInvestments: "Startup Funding",
+  visaOpenness: "Visa Openness",
+  healthcareQuality: "Healthcare Quality",
+  flightConnectivity: "Flight Connections",
+  remoteJobs: "Remote Jobs",
+  techTalentDensity: "Tech Talent",
+  conferencesEvents: "Conferences & Events",
+};
+
 export const stateWiseWeightCalculation = (weight = {}) =>
   Object.fromEntries(
     Object.entries(STATEWISE_WEIGHT_FORMULAS).map(([formulaName, factors]) => [

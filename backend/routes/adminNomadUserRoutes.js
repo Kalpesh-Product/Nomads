@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   listNomadUsersForAdmin,
+  updateNomadUserAccessForAdmin,
   getDestinationListingAnalyticsForAdmin,
   getDestinationUsersForAdmin,
   getDestinationViewsForAdmin,
@@ -15,6 +16,7 @@ import {
 const router = Router();
 
 router.get("/", listNomadUsersForAdmin);
+router.patch("/:userId/access", updateNomadUserAccessForAdmin);
 router.get("/popular-destinations", getPopularDestinationsForAdmin);
 router.get("/popular-destinations/locations", getVisitorLocationBreakdownForAdmin);
 router.get("/popular-destinations/listings", getDestinationListingAnalyticsForAdmin);

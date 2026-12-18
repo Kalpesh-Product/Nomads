@@ -35,6 +35,33 @@
       white-space: normal;
     }
   }
+
+  @media (min-width: 768px) {
+    @container (min-width: 16rem) and (max-width: 20rem) {
+      html[data-nomad-sidebar="expanded"] .comparison-card-hover {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(3.25rem, 1fr) auto minmax(0, 1fr);
+        padding-block: 0;
+      }
+
+      html[data-nomad-sidebar="expanded"] .comparison-card-hover > div {
+        grid-row: 2;
+      }
+
+      html[data-nomad-sidebar="expanded"] .comparison-card-hover-title {
+        transform: none;
+      }
+
+      html[data-nomad-sidebar="expanded"] .comparison-card-hover-rank {
+        margin-block: 0.25rem;
+      }
+
+      html[data-nomad-sidebar="expanded"] .comparison-card-hover-factors {
+        gap: 0.25rem;
+      }
+    }
+  }
 }
 
 @font-face {
@@ -323,6 +350,12 @@ body {
   /* IE and Edge */
   scrollbar-width: none;
   /* Firefox */
+}
+
+html:has([data-destination-comparison-layout]),
+body:has([data-destination-comparison-layout]) {
+  overflow-y: hidden;
+  overscroll-behavior-y: none;
 }
 
 

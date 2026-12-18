@@ -40,7 +40,23 @@ export const showErrorAlert = (message) =>
     },
   });
 
+export const showInfoAlert = (title, message) =>
+  Swal.fire({
+    ...baseOptions,
+    icon: "info",
+    title,
+    text: message,
+    confirmButtonText: "Got it",
+    buttonsStyling: false,
+    customClass: {
+      confirmButton: "swal2-confirm swal2-confirm--gray",
+      popup: "swal2-popup--rounded",
+      title: "swal2-title--serif",
+    },
+  });
+
 export default {
   showSuccessAlert,
   showErrorAlert,
+  showInfoAlert,
 };
