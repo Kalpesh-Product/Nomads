@@ -27,7 +27,7 @@ const currencies = [
 ];
 
 export const AiBetaBanner = ({ className = "" }) => (
-  <div className={`sticky bottom-0 z-10 bg-white/95 py-6 text-nano text-gray-600 backdrop-blur supports-[backdrop-filter]:bg-white/80 ${className}`}>
+  <div className={`bg-white/95 px-4 py-4 sm:sticky sm:bottom-0 sm:z-10 sm:px-0 sm:py-6 text-nano text-gray-600 backdrop-blur supports-[backdrop-filter]:bg-white/80 ${className}`}>
     <div className="flex flex-col items-center gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
       <span className="text-center sm:col-start-2">
         WONO is currently in beta. We're continuously improving the platform
@@ -42,6 +42,9 @@ export const AiBetaBanner = ({ className = "" }) => (
 );
 
 const AiFooter = () => {
+  // Same edges as the header and page content.
+  const gutter = "px-4 md:px-20";
+
   const [showLangModal, setShowLangModal] = useState(false);
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [selectedLang, setSelectedLang] = useState(languages[0]);
@@ -93,7 +96,7 @@ const goToHostsContentUseRemoval = () => {
     <>
       <AiBetaBanner />
       <footer className="w-full bg-gray-100 text-black flex flex-col justify-center items-center shadow-lg">
-        <div className="w-full flex flex-wrap justify-center lg:justify-between items-center pt-12 pb-8 px-4 md:px-20">
+        <div className={`w-full flex flex-wrap justify-center lg:justify-between items-center pt-12 pb-8 ${gutter}`}>
           {/* Left Section */}
           <div className="flex flex-col items-center lg:items-start mb-8 lg:mb-0 w-full lg:w-auto text-center lg:text-left">
             <img
@@ -153,7 +156,7 @@ const goToHostsContentUseRemoval = () => {
         Rights Reserved.
       </div> */}
         {/* Copyright */}
-        <div className="w-full flex flex-col items-center justify-center text-center py-6 border-t-2 border-white px-4 md:px-20 lg:flex-row lg:justify-between lg:text-left">
+        <div className={`w-full flex flex-col items-center justify-center text-center py-6 border-t-2 border-white lg:flex-row lg:justify-between lg:text-left ${gutter}`}>
           {/* Left side — Copyright */}
           <div className="flex flex-col md:flex-row justify-center md:justify-start items-center gap-1 text-[10px] md:text-xs font-semibold text-gray-800 mb-3 lg:mb-0">
             <span>

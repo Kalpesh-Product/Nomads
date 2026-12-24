@@ -1,0 +1,250 @@
+.aih {
+  /* The header's own width decides which links fit, sidebar open or closed. */
+  container-type: inline-size;
+}
+
+.aih-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.aih-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: #0b1a35;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.4px;
+  text-transform: none;
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.aih-nav-item:hover {
+  color: #0a84c6;
+}
+
+.aih-services-wrap {
+  position: relative;
+}
+
+.aih-services-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.aih-services-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.aih-services-menu {
+  position: absolute;
+  top: 44px;
+  left: -12px;
+  z-index: 60;
+  display: flex;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(11, 26, 53, 0.12);
+  flex-direction: column;
+  white-space: normal;
+}
+
+.aih-services-link {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #0b1a35;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aih-services-link:hover {
+  background: #eef7fd;
+  color: #0a84c6;
+}
+
+.aih-divider {
+  width: 1px;
+  height: 30px;
+  background: #dfe4ea;
+  flex-shrink: 0;
+}
+
+.aih-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #0877b3;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.aih-login-btn:hover {
+  background: #066594;
+  color: #fff;
+}
+
+.aih-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 8px 0 4px;
+  border: 1px solid #d5dbe2;
+  border-radius: 22px;
+  background: #fff;
+  color: #0b1a35;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aih-profile-btn:hover {
+  border-color: #9fcde6;
+  box-shadow: 0 2px 10px rgba(11, 26, 53, 0.08);
+}
+
+.aih-profile-btn--guest {
+  height: 44px;
+  padding: 0 6px 0 4px;
+}
+
+.aih-profile-btn--guest .aih-profile-avatar {
+  background: #eef3f8;
+}
+
+.aih-profile-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e6f4fb;
+  color: #0b1a35;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.aih-profile-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.aih-profile-btn[aria-expanded="true"] .aih-profile-chevron {
+  transform: rotate(180deg);
+}
+
+.aih-menu {
+  display: flex;
+  flex-direction: column;
+  width: 180px;
+  padding: 6px;
+}
+
+.aih-menu-label {
+  padding: 8px 12px 6px;
+  color: #5b6675;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.aih-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #0b1a35;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aih-menu-item:hover {
+  background: #eef7fd;
+  color: #0a84c6;
+}
+
+.aih-menu-item--danger {
+  color: #b42318;
+}
+
+.aih-menu-item--danger:hover {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.aih-menu-item:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.aih-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: #eef1f4;
+}
+
+.aih-actions :focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #0aa1e6;
+  outline-offset: 3px;
+}
+
+.aih-login-btn:focus-visible,
+.aih-menu-item:focus-visible {
+  border-radius: 10px;
+}
+
+.aih-profile-btn:focus-visible {
+  border-radius: 22px;
+}
+
+@container (max-width: 1180px) {
+  .aih-actions {
+    gap: 14px;
+  }
+
+  .aih-services-wrap,
+  .aih-contributor-link {
+    display: none;
+  }
+}
+
+@container (max-width: 820px) {
+  .aih-host-link {
+    display: none;
+  }
+}

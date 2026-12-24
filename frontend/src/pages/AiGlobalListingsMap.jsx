@@ -1,7 +1,5 @@
 import {
-  Box,
   MenuItem,
-  Skeleton,
   TextField,
   useMediaQuery,
 } from "@mui/material";
@@ -16,7 +14,8 @@ import { useDispatch, useSelector } from "react-redux";
 import axios from "../utils/axios.js";
 import { createDriverGuide, destroyActiveGuide } from "../utils/driverGuide.js";
 import renderStars from "../utils/renderStarts.jsx";
-import SkeletonCard from "../components/Skeletons/SkeletonCard.jsx";
+import ListingCardsSkeleton from "../components/Skeletons/ListingCardsSkeleton.jsx";
+import CardImage from "../components/CardImage";
 import SkeletonMap from "../components/Skeletons/SkeletonMap.jsx";
 import CategoryShortcutSkeletons from "../components/Skeletons/CategoryShortcutSkeletons.jsx";
 import Select from "react-dropdown-select";
@@ -432,7 +431,6 @@ const AiGlobalListingsMap = () => {
     locationOptions,
   ]);
 
-  const skeletonArray = Array.from({ length: 6 });
   const countOptions = [
     { label: "1 - 5", value: "1-5" },
     { label: "5 - 10", value: "5-10" },
@@ -967,6 +965,9 @@ const AiGlobalListingsMap = () => {
     });
   };
 
+  // Desktop keeps the placeholders up until the heading has finished typing.
+  const showDesktopSkeleton = isLisitingLoading || !isHeadingSequenceComplete;
+
   const forMapsData = useMemo(
     () =>
       isLisitingLoading
@@ -1085,8 +1086,8 @@ const AiGlobalListingsMap = () => {
       <Seo fallbackPath={seoFallbackPath} image="/images/map-preview.jpeg" />
 
       {/* ==================== DESKTOP VIEW (lg and above) ==================== */}
-      <div className="hidden lg:flex flex-col gap-6 px-1 md:px-10">
-        <div className="min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0 w-full">
+      <div className="hidden lg:flex flex-col gap-6">
+        <div className="min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0 w-full">
           <AiSelectedBadgesSearchBar
             badges={searchBarBadges}
             stateLabel={selectedLocationLabel}
@@ -1123,7 +1124,7 @@ const AiGlobalListingsMap = () => {
           />
         </div>
         <div
-          className={`${isHeadingSequenceComplete ? "flex" : "hidden"} mx-auto min-w-[75%] w-full max-w-[80rem] flex-col gap-4 px-1 sm:px-6 lg:px-0`}
+          className="flex mx-auto min-w-[75%] w-full max-w-[80rem] lg:max-w-none flex-col gap-4 px-1 sm:px-6 lg:px-0"
         >
           <div className="w-full px-0">
             <div className="flex flex-col gap-4 justify-between items-center w-full h-full">
@@ -1132,13 +1133,15 @@ const AiGlobalListingsMap = () => {
                   data-tour="verticals-map-category-strip"
                   className="flex justify-between items-center"
                 >
-                  {isLisitingLoading ? (
+                  {showDesktopSkeleton && (
                     <CategoryShortcutSkeletons
                       itemClassName="px-1 py-2 flex items-center justify-center w-full"
                       iconBoxClassName="h-10 w-full"
                       labelClassName="w-14"
                     />
-                  ) : (
+                  )}
+                  {/* Mounted but hidden behind the placeholders so the icons load early. */}
+                  {!isLisitingLoading &&
                     categoryOptions.map((cat) => {
                       const iconSrc = getCategoryShortcutIconSrc(
                         cat.value,
@@ -1150,17 +1153,19 @@ const AiGlobalListingsMap = () => {
                           key={cat.value}
                           type="button"
                           onClick={() => handleCategoryClick(cat.value)}
-                          className="text-black px-1 py-2 hover:text-black transition flex items-center justify-center w-full"
+                          className={`${
+                            showDesktopSkeleton ? "hidden" : "flex"
+                          } text-black px-1 py-2 hover:text-black transition items-center justify-center w-full`}
                         >
                           <div className="h-10 w-full flex flex-col gap-0 items-center">
                             {iconSrc ? (
-                              <div className="h-10 w-full shrink-0">
-                                <img
-                                  src={iconSrc}
-                                  alt={cat.label}
-                                  className="h-full w-full object-contain"
-                                />
-                              </div>
+                              <CardImage
+                                useCardCopy={false}
+                                src={iconSrc}
+                                alt={cat.label}
+                                wrapperClassName="h-10 w-full shrink-0 rounded-md"
+                                className="h-full w-full object-contain"
+                              />
                             ) : null}
                             <span
                               className={`text-tiny border-b-2 pb-1 pt-1 ${
@@ -1174,8 +1179,7 @@ const AiGlobalListingsMap = () => {
                           </div>
                         </button>
                       );
-                    })
-                  )}
+                    })}
                 </div>
               </div>
 
@@ -1256,8 +1260,8 @@ const AiGlobalListingsMap = () => {
           </div>
         </div>
 
-        <div className={isHeadingSequenceComplete ? "block" : "hidden"}>
-          <Container padding={false}>
+        <div>
+          <Container padding={false} className="lg:!max-w-none">
             <div className="">
               <div className="border-t border-gray-300 mt-0 mb-6" />
               <h1 className="text-sm sm:text-base md:text-subtitle text-secondary-dark font-semibold truncate leading-tight mt-6 mb-2">
@@ -1265,57 +1269,42 @@ const AiGlobalListingsMap = () => {
               </h1>
               <div className="font-semibold text-md grid grid-cols-9 gap-4 pt-3">
                 <div className="custom-scrollbar-hide col-span-5">
-                  {isLisitingLoading ? (
-                    Array.from({ length: 4 }).map((_, i) => (
-                      <SkeletonCard key={i} />
-                    ))
+                  {showDesktopSkeleton ? (
+                    <ListingCardsSkeleton
+                      sections={1}
+                      cardsPerSection={9}
+                      showTitle={false}
+                      className="grid grid-cols-3 gap-2 gap-x-5"
+                    />
                   ) : (
                     <div className="col-span-full mb-6">
                       <PaginatedGrid
-                        data={
-                          isLisitingLoading ? skeletonArray : sortedListings
-                        }
+                        data={sortedListings}
                         allowScroll={false}
                         entriesPerPage={9}
                         persistPage={true}
                         persistKey="verticalsListingsPage"
                         columns={`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-5`}
-                        renderItem={(item, index) =>
-                          isLisitingLoading ? (
-                            <Box key={index} className="w-full h-full">
-                              <Skeleton
-                                variant="rectangular"
-                                height={200}
-                                sx={{ borderRadius: 2 }}
-                              />
-                              <Skeleton
-                                variant="text"
-                                width="80%"
-                                sx={{ mt: 1 }}
-                              />
-                              <Skeleton variant="text" width="60%" />
-                            </Box>
-                          ) : (
-                            <motion.div
-                              key={item._id}
-                              initial={{ opacity: 0, y: 20 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{
-                                duration: 0.4,
-                                delay: index * 0.1,
-                                ease: "easeOut",
-                              }}
-                            >
-                              <ListingCard
-                                item={item}
-                                showVertical={true}
-                                handleNavigation={() =>
-                                  handleListingNavigation(item)
-                                }
-                              />
-                            </motion.div>
-                          )
-                        }
+                        renderItem={(item, index) => (
+                          <motion.div
+                            key={item._id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.4,
+                              delay: index * 0.1,
+                              ease: "easeOut",
+                            }}
+                          >
+                            <ListingCard
+                              item={item}
+                              showVertical={true}
+                              handleNavigation={() =>
+                                handleListingNavigation(item)
+                              }
+                            />
+                          </motion.div>
+                        )}
                       />
                     </div>
                   )}
@@ -1324,10 +1313,13 @@ const AiGlobalListingsMap = () => {
                   data-tour="verticals-map-section"
                   className="col-span-4 sticky top-24 h-screen lg:h-[68%] pb-10"
                 >
-                  <div className="rounded-xl h-full overflow-hidden">
-                    {isLisitingLoading ? (
-                      <SkeletonMap />
-                    ) : forMapsData?.length ? (
+                  <div className="relative rounded-xl h-full overflow-hidden">
+                    {showDesktopSkeleton && (
+                      <div className="absolute inset-0 z-10">
+                        <SkeletonMap />
+                      </div>
+                    )}
+                    {isLisitingLoading ? null : forMapsData?.length ? (
                       <Map locations={forMapsData} />
                     ) : (
                       <div className="h-full flex items-center justify-center text-gray-500 text-sm border border-dotted rounded-lg">
@@ -1509,7 +1501,7 @@ const AiGlobalListingsMap = () => {
         </AnimatePresence>
 
         {/* Map Container */}
-        <Container padding={false}>
+        <Container padding={false} className="lg:!max-w-none">
           <div className="pt-16">
             {" "}
             {/* Add padding to account for floating search bar */}
@@ -1599,9 +1591,14 @@ const AiGlobalListingsMap = () => {
                       </h2>
                     </div>
                     {isLisitingLoading
-                      ? Array.from({ length: 4 }).map((_, i) => (
-                          <SkeletonCard key={i} />
-                        ))
+                      ? (
+                          <ListingCardsSkeleton
+                            sections={1}
+                            cardsPerSection={6}
+                            showTitle={false}
+                            className="grid grid-cols-2 gap-3 md:grid-cols-3"
+                          />
+                        )
                       : (() => {
                           const filteredItems = listingsData.filter(
                             (item) => item.companyType === formData.category,
@@ -1636,9 +1633,10 @@ const AiGlobalListingsMap = () => {
                   // Existing Grouped View
                   <>
                     {isLisitingLoading ? (
-                      Array.from({ length: 4 }).map((_, i) => (
-                        <SkeletonCard key={i} />
-                      ))
+                      <ListingCardsSkeleton
+                        className="flex gap-4 overflow-hidden"
+                        itemClassName="w-[calc(85%-0.5rem)] flex-shrink-0 md:w-[calc(33.33%-1.25rem)]"
+                      />
                     ) : groupedListings &&
                       Object.keys(groupedListings).length > 0 ? (
                       Object.entries(groupedListings).map(([type, items]) => {

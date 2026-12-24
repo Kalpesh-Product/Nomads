@@ -30,7 +30,7 @@ import { createClassicSearchOrigin } from "../utils/aiSearchOriginNavigation.js"
 
 const searchBarBadgeClassName =
   "inline-flex min-h-[40px] min-w-[5rem] items-center rounded-full border border-black/30 px-4 py-2 text-xs font-medium text-black/85";
-const contentAlignClassName = "max-[820px]:!px-0 md:px-10";
+const contentAlignClassName = "max-[820px]:!px-0 md:px-10 lg:px-0";
 
 // const countOptions = [
 //   { label: "1 - 5", value: "1-5" },
@@ -580,7 +580,7 @@ const AiManualSearch = () => {
         <link rel="canonical" href="https://wono.co/manual-search" />
       </Helmet>
       <main className="pb-8">
-        <div className="mx-0 w-full max-w-none px-3 sm:max-w-[20rem] sm:px-6 max-[820px]:!max-w-none max-[820px]:!px-3 lg:mx-auto lg:max-w-[85rem] lg:px-0 lg:min-w-[75%]">
+        <div className="mx-0 w-full max-w-none px-3 sm:max-w-[20rem] sm:px-6 max-[820px]:!max-w-none max-[820px]:!px-3 lg:mx-auto lg:max-w-none lg:px-0 lg:min-w-[75%]">
           <div className="rounded-[10px] bg-white px-0 pb-6">
             <div
               className={`mt-6 mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between ${contentAlignClassName}`}

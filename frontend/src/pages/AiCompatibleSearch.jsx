@@ -119,17 +119,17 @@ const AiCompatibleSearch = () => {
 
   return (
     <div className="min-h-full bg-white">
-      <main className="px-6 py-12 lg:px-14">
-        <div className="mx-auto max-w-5xl">
+      <main className="px-6 py-12 lg:px-0">
+        <div className="mx-auto max-w-[80rem] lg:max-w-none">
           <div className="flex justify-between">
             <div></div>
-            <h1 className="text-left text-[1.43rem] font-medium text-black/90 w-full px-28">
+            <h1 className="text-left text-[1.43rem] font-medium text-black/90 w-full">
               {typedHeading}
             </h1>
             <div></div>
           </div>
 
-          <div className=" mt-16 ml-28 flex max-w-3xl items-center rounded-full border border-black/15 px-3 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)] ">
+          <div className=" mt-16 flex max-w-3xl items-center rounded-full border border-black/15 px-3 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)] ">
             <div className="flex min-h-10 flex-1 flex-wrap items-center gap-2">
               {selectedBadges.length ? (
                 selectedBadges.map((badge) => (
@@ -167,7 +167,7 @@ const AiCompatibleSearch = () => {
 
           <div
             ref={badgeScrollerRef}
-            className="mt-6 ml-28 max-w-3xl overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-6 max-w-3xl overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             <div className="flex w-max items-center gap-8 pr-8">
               {[...compatibleBadges, ...compatibleBadges].map(

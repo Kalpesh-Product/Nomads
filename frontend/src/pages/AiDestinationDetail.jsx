@@ -484,7 +484,7 @@ const AiDestinationDetail = ({ type }) => {
   }, [item?.id, startEventDetailGuide, type]);
 
   return (
-    <main className="mx-auto w-full max-w-[80rem] px-4 pb-8 lg:px-0">
+    <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-8 lg:px-0">
       <header className="mb-5">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-bold text-black md:text-title">
@@ -531,7 +531,7 @@ const AiDestinationDetail = ({ type }) => {
         </div>
       </header>
 
-      <div className="h-64 w-full overflow-hidden rounded-2xl md:h-[23rem]">
+      <div className="h-64 w-full overflow-hidden rounded-2xl md:h-[23rem] 2xl:h-[30rem]">
         <img
           src={item.image}
           alt={item.title}
@@ -559,7 +559,7 @@ const AiDestinationDetail = ({ type }) => {
         </span>
       </div>
 
-      <section className="space-y-5 border-b border-gray-200 pb-8 text-sm leading-relaxed md:text-base">
+      <section className="space-y-5 border-b border-gray-200 pb-8 text-sm leading-relaxed md:text-base [&>p]:max-w-[80rem]">
         <p>{item.description}</p>
         <p>
           This placeholder details page follows the supplied product-page mock.

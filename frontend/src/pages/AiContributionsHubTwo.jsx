@@ -281,7 +281,7 @@ const AiContributionsHubTwo = () => {
   return (
     <>
       <Seo path="/contributions" />
-      <main className="mx-auto w-full max-w-[80rem] px-4 py-2 md:px-8 lg:px-8">
+      <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 py-2 md:px-8 lg:px-8">
         <div className="mt-6">
           <section className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.8fr)]">
             <div className="relative overflow-hidden rounded-[1.5rem] border border-sky-100 bg-gradient-to-br from-white via-[#f8fdff] to-[#eef9ff] p-6">

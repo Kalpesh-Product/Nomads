@@ -579,7 +579,7 @@ const AiProfile = () => {
   };
 
   return (
-    <div className="bg-white min-h-screen p-4 sm:p-6 font-sans text-[#364D59]">
+    <div className="bg-white min-h-screen p-4 sm:p-6 lg:px-0 font-sans text-[#364D59]">
       <Seo path={`/profile?tab=${seoTab}`} fallbackPath="/profile?tab=profile" />
       {/* Tabs - Desktop style preserved, stacks on very small screens */}
       {/* <div className="flex flex-col sm:flex-row mb-6 border rounded-lg overflow-hidden max-w-3xl mx-auto">
@@ -1089,9 +1089,10 @@ const AiProfile = () => {
           showDestinationFavorites
           useAiListingsRoute
           showRemoveFavoriteIcons
+          fullWidth
         />
       )}
-      {activeTab === "reviews" && <Reviews />}
+      {activeTab === "reviews" && <Reviews fullWidth />}
 
       <Dialog
         open={otpModalOpen}

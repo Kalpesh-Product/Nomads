@@ -131,17 +131,17 @@ const AiSavingsSearch = () => {
 
   return (
     <div className="min-h-full bg-white">
-      <main className="px-6 py-12 lg:px-14">
-        <div className="mx-auto max-w-5xl">
+      <main className="px-6 py-12 lg:px-0">
+        <div className="mx-auto max-w-[80rem] lg:max-w-none">
           <div className="flex justify-between">
             <div></div>
-            <h1 className="text-left text-[1.43rem] font-medium text-black/90 w-full px-28">
+            <h1 className="text-left text-[1.43rem] font-medium text-black/90 w-full">
               {typedHeading}
             </h1>
             <div></div>
           </div>
 
-          {/* <div className="mt-12 ml-28 flex max-w-3xl flex-col gap-3 sm:flex-row">
+          {/* <div className="mt-12 flex max-w-3xl flex-col gap-3 sm:flex-row">
             <TextField
               type="text"
               fullWidth
@@ -170,7 +170,7 @@ const AiSavingsSearch = () => {
             />
           </div> */}
 
-          <div className="mt-6 ml-28 flex max-w-3xl items-center rounded-full border border-black/15 px-4 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)]">
+          <div className="mt-6 flex max-w-3xl items-center rounded-full border border-black/15 px-4 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)]">
             <div className="flex w-full flex-wrap items-center gap-2">
               {selectedBadges.length ? (
                 selectedBadges.map(({ filter, value }) => (
@@ -197,7 +197,7 @@ const AiSavingsSearch = () => {
             </button>
           </div>
 
-          <div className="mt-6 ml-28 flex flex-wrap items-center justify-start gap-8">
+          <div className="mt-6 flex flex-wrap items-center justify-start gap-8">
             {/* {orderedFilters.map((filter) => { */}
             {filters.map((filter) => {
               const isActive = activeFilter === filter;

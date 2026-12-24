@@ -18,6 +18,7 @@ const Favorites = ({
   showDestinationFavorites = false,
   useAiListingsRoute = false,
   showRemoveFavoriteIcons = false,
+  fullWidth = false,
 }) => {
   const { auth } = useAuth();
   const userId = auth?.user?._id || auth?.user?.id;
@@ -168,7 +169,7 @@ const Favorites = ({
 
   if (isError) {
     return (
-      <Container padding={false}>
+      <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
         <div className="min-h-screen py-8 text-center text-red-500">
           {error?.response?.data?.message || "Failed to load favorites."}
         </div>
@@ -178,7 +179,7 @@ const Favorites = ({
 
   if (isDestinationError) {
     return (
-      <Container padding={false}>
+      <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
         <div className="min-h-screen py-8 text-center text-red-500">
           {destinationError?.response?.data?.message ||
             "Failed to load favorite destinations."}
@@ -188,7 +189,7 @@ const Favorites = ({
   }
 
   return (
-    <Container padding={false}>
+    <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
       <div className="min-h-screen rounded-xl bg-white p-6">
       
 

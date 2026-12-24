@@ -9,6 +9,7 @@ import {
 import { FaStar } from "react-icons/fa6";
 import { MdVerified } from "react-icons/md";
 import { useNavigate } from "react-router-dom";
+import SkeletonMap from "./Skeletons/SkeletonMap";
 
 const FALLBACK_CENTER = { lat: 15.501, lng: 73.8294 };
 const CONTAINER_STYLE = { width: "100%", height: "100%" };
@@ -195,7 +196,7 @@ export default function Map({
     [locations]
   );
 
-  if (!isLoaded) return <div>Loading...</div>;
+  if (!isLoaded) return <SkeletonMap />;
   const clusterOptions = {
     styles: [
       {

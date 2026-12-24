@@ -335,7 +335,7 @@ const ArticlePreview = ({ item, config, onEdit, onDelete, isDeleting }) => {
   return (
     <div
       data-contribution-draft={item.isDraft ? "" : undefined}
-      className="contribution-content mx-auto w-full max-w-[80rem] px-4 pb-10 pt-4 md:px-8 lg:px-8"
+      className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-10 pt-4 md:px-8 lg:px-8"
     >
       <PreviewHeader config={config} item={item} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
 
@@ -416,7 +416,7 @@ const DestinationPreview = ({ item, config, onEdit, onDelete, isDeleting }) => {
   return (
     <div
       data-contribution-draft={item.isDraft ? "" : undefined}
-      className="contribution-content mx-auto w-full max-w-[80rem] px-4 pb-10 pt-4 md:px-8 lg:px-8"
+      className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-10 pt-4 md:px-8 lg:px-8"
     >
       <PreviewHeader config={config} item={item} onEdit={onEdit} onDelete={onDelete} isDeleting={isDeleting} />
 
@@ -1064,7 +1064,7 @@ const ArticleInlineEdit = ({
   return (
     <main
       data-contribution-draft={isDraft ? "" : undefined}
-      className="contribution-content mx-auto w-full max-w-[80rem] px-4 pb-10 pt-4 md:px-8 lg:px-8"
+      className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-10 pt-4 md:px-8 lg:px-8"
     >
       <EditActions
         deleteAction={deleteAction}
@@ -1254,7 +1254,7 @@ const DestinationInlineEdit = ({
   return (
     <main
       data-contribution-draft={isDraft ? "" : undefined}
-      className="contribution-content mx-auto w-full max-w-[80rem] px-4 pb-10 pt-4 md:px-8 lg:px-8"
+      className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-10 pt-4 md:px-8 lg:px-8"
     >
       <EditActions
         config={config}
@@ -1536,7 +1536,7 @@ const AiBlogContributionPreview = ({ type = "blog" }) => {
 
   if (isLoading && !item) {
     return (
-      <div className="contribution-content mx-auto w-full max-w-[80rem] px-4 py-10 text-center text-sm text-slate-500 md:px-8 lg:px-8">
+      <div className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 py-10 text-center text-sm text-slate-500 md:px-8 lg:px-8">
         Loading {config.label.toLowerCase()} preview...
       </div>
     );
@@ -1544,7 +1544,7 @@ const AiBlogContributionPreview = ({ type = "blog" }) => {
 
   if (isError || !item) {
     return (
-      <div className="contribution-content mx-auto w-full max-w-[80rem] px-4 py-10 text-center md:px-8 lg:px-8">
+      <div className="contribution-content mx-auto w-full max-w-[80rem] lg:max-w-none px-4 py-10 text-center md:px-8 lg:px-8">
         <p className="text-sm text-red-500">
           Could not load this {config.label.toLowerCase()} contribution.
         </p>

@@ -16,6 +16,7 @@ import useAxiosPrivate from "../hooks/useAxiosPrivate";
 
 import useAuth from "../hooks/useAuth";
 import { showErrorAlert } from "../utils/alerts";
+import CardImage from "./CardImage";
 
 const ListingCard = ({
   item,
@@ -150,14 +151,16 @@ const ListingCard = ({
     >
       {/* <div className="h-full w-full overflow-hidden rounded-3xl border-2 relative"> */}
       <div className="w-full aspect-square overflow-hidden rounded-3xl relative">
-        <img
+        <CardImage
+          useCardCopy={false}
           src={
             thumbnailImage ||
             "https://biznest.co.in/assets/img/projects/subscription/Managed%20Workspace.webp"
           }
           alt={item.companyName}
           draggable={false}
-          className="prevent-image-download w-full h-full object-cover hover:scale-105 transition-all"
+          wrapperClassName="h-full w-full transition-transform hover:scale-105"
+          className="prevent-image-download w-full h-full object-cover"
           loading="lazy"
         />
 

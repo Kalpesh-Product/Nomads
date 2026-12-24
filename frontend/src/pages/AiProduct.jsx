@@ -1118,7 +1118,7 @@ const AiProduct = () => {
       </TransparentModal>
 
       {/* ==================== DESKTOP VIEW (lg and above) ==================== */}
-      <div className="hidden lg:block min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto">
+      <div className="hidden lg:block min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 lg:mx-auto">
         <div className="pb-4">
           {/* Breadcrumb - Desktop Only */}
           <nav
@@ -1207,12 +1207,12 @@ const AiProduct = () => {
           {/* Desktop Image Section */}
           {isCompanyDetails ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 overflow-hidden animate-pulse">
-              <div className="w-full h-[28.5rem] bg-gray-200 rounded-md" />
+              <div className="w-full h-[28.5rem] 2xl:h-[34.5rem] bg-gray-200 rounded-md" />
               <div className="grid grid-cols-2 gap-1">
                 {[1, 2, 3, 4].map((_, idx) => (
                   <div
                     key={idx}
-                    className="w-full h-56 bg-gray-200 rounded-md"
+                    className="w-full h-56 2xl:h-[17rem] bg-gray-200 rounded-md"
                   />
                 ))}
               </div>
@@ -1230,7 +1230,7 @@ const AiProduct = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 overflow-hidden">
-              <div className="w-full h-[28.5rem] overflow-hidden rounded-md">
+              <div className="w-full h-[28.5rem] 2xl:h-[34.5rem] overflow-hidden rounded-md">
                 <img
                   src={
                     companyDetails?.images?.[0]?.url ||
@@ -1256,7 +1256,7 @@ const AiProduct = () => {
                 {companyDetails?.images?.slice(1, 5).map((item, index) => (
                   <div
                     key={item._id}
-                    className={`relative w-full h-56 overflow-hidden rounded-md cursor-pointer border-2 ${
+                    className={`relative w-full h-56 2xl:h-[17rem] overflow-hidden rounded-md cursor-pointer border-2 ${
                       selectedImage?._id === item._id
                         ? "border-primary-dark"
                         : "border-transparent"
@@ -2154,12 +2154,12 @@ const AiProduct = () => {
           {/* Mobile Image Section */}
           {isCompanyDetails ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 overflow-hidden animate-pulse">
-              <div className="w-full h-[28.5rem] bg-gray-200 rounded-md" />
+              <div className="w-full h-[28.5rem] 2xl:h-[34.5rem] bg-gray-200 rounded-md" />
               <div className="grid grid-cols-2 gap-1">
                 {[1, 2, 3, 4].map((_, idx) => (
                   <div
                     key={idx}
-                    className="w-full h-56 bg-gray-200 rounded-md"
+                    className="w-full h-56 2xl:h-[17rem] bg-gray-200 rounded-md"
                   />
                 ))}
               </div>
@@ -2179,7 +2179,7 @@ const AiProduct = () => {
             <div className="w-full">
               {/* Tablet Grid Layout */}
               <div className="hidden md:grid grid-cols-2 gap-2 overflow-hidden">
-                <div className="w-full h-[28.5rem] overflow-hidden rounded-md">
+                <div className="w-full h-[28.5rem] 2xl:h-[34.5rem] overflow-hidden rounded-md">
                   <img
                     src={
                       companyDetails?.images?.[0]?.url ||
@@ -2205,7 +2205,7 @@ const AiProduct = () => {
                   {companyDetails?.images?.slice(1, 5).map((item, index) => (
                     <div
                       key={item._id}
-                      className={`relative w-full h-56 overflow-hidden rounded-md cursor-pointer border-2 ${
+                      className={`relative w-full h-56 2xl:h-[17rem] overflow-hidden rounded-md cursor-pointer border-2 ${
                         selectedImage?._id === item._id
                           ? "border-primary-dark"
                           : "border-transparent"

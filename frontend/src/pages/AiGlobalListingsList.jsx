@@ -14,7 +14,7 @@ import { useDispatch, useSelector } from "react-redux";
 import axios from "../utils/axios.js";
 import { createDriverGuide, destroyActiveGuide } from "../utils/driverGuide.js";
 import renderStars from "../utils/renderStarts.jsx";
-import SkeletonCard from "../components/Skeletons/SkeletonCard.jsx";
+import ListingCardsSkeleton from "../components/Skeletons/ListingCardsSkeleton.jsx";
 import SkeletonMap from "../components/Skeletons/SkeletonMap.jsx";
 import CategoryShortcutSkeletons from "../components/Skeletons/CategoryShortcutSkeletons.jsx";
 import Select from "react-dropdown-select";
@@ -41,6 +41,7 @@ import {
   useCroppedDesktopShortcutIcons,
 } from "../utils/categoryShortcutIcons.js";
 import AiDestinationHighlightSection from "../components/AiDestinationHighlightSection.jsx";
+import RevealGrid from "../components/RevealGrid.jsx";
 import { DESTINATION_HIGHLIGHT_FILTERS } from "../data/aiDestinationHighlights.js";
 import { navigateBackWithinApp } from "../utils/navigationHistory.js";
 import { buildSearchResultsReturnTarget } from "../utils/aiSearchResultsNavigation.js";
@@ -137,7 +138,7 @@ const CategoryShortcutButton = ({
           <div className={`relative overflow-hidden ${iconBoxClassName}`}>
             {!isIconLoaded && (
               <div
-                className="absolute inset-0 rounded-md bg-gray-200/80 animate-pulse"
+                className="wono-shimmer absolute inset-0 rounded-md"
                 aria-hidden="true"
               />
             )}
@@ -1001,6 +1002,9 @@ const AiGlobalListingsList = () => {
     popularLocationPlaces.length,
   ]);
 
+  // Desktop keeps the placeholders up until the heading has finished typing.
+  const showDesktopSkeleton = isLisitingLoading || !isHeadingSequenceComplete;
+
   const groupedListings = useMemo(
     () =>
       listingsData?.reduce((acc, item) => {
@@ -1606,8 +1610,8 @@ const AiGlobalListingsList = () => {
       <Seo fallbackPath={seoFallbackPath} image="/images/homepage.jpeg" />
 
       {/* ==================== DESKTOP VIEW (lg and above) ==================== */}
-      <div className="hidden lg:flex flex-col gap-6 px-1 md:px-10">
-        <div className="min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0 w-full">
+      <div className="hidden lg:flex flex-col gap-6">
+        <div className="min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0 w-full">
           <AiSelectedBadgesSearchBar
             badges={searchBarBadges}
             stateLabel={selectedLocationLabel}
@@ -1645,7 +1649,7 @@ const AiGlobalListingsList = () => {
           />
         </div>
         <div
-          className={`${isHeadingSequenceComplete ? "flex" : "hidden"} mx-auto min-w-[75%] w-full max-w-[80rem] flex-col gap-4 px-1 sm:px-6 lg:px-0`}
+          className="flex mx-auto min-w-[75%] w-full max-w-[80rem] lg:max-w-none flex-col gap-4 px-1 sm:px-6 lg:px-0"
         >
           <div className="w-full px-0">
             <div className="flex flex-col gap-4 justify-between items-center w-full h-full">
@@ -1654,13 +1658,15 @@ const AiGlobalListingsList = () => {
                   data-tour="verticals-category-strip"
                   className="flex justify-between items-center"
                 >
-                  {isLisitingLoading ? (
+                  {showDesktopSkeleton && (
                     <CategoryShortcutSkeletons
                       itemClassName="px-1 py-2 flex items-center justify-center w-full"
                       iconBoxClassName="h-10 w-full"
                       labelClassName="w-14"
                     />
-                  ) : (
+                  )}
+                  {/* Mounted but hidden behind the placeholders so the icons load early. */}
+                  {!isLisitingLoading &&
                     categoryOptions.map((cat) => {
                       const iconSrc = getCategoryShortcutIconSrc(
                         cat.value,
@@ -1674,7 +1680,9 @@ const AiGlobalListingsList = () => {
                           iconSrc={iconSrc}
                           onClick={() => handleCategoryClick(cat.value)}
                           contentClassName="h-10 w-full flex flex-col gap-0 items-center"
-                          buttonClassName="text-black px-1 py-2 hover:text-black transition flex items-center justify-center w-full"
+                          buttonClassName={`${
+                            showDesktopSkeleton ? "hidden" : "flex"
+                          } text-black px-1 py-2 hover:text-black transition items-center justify-center w-full`}
                           iconBoxClassName="h-10 w-full shrink-0"
                           imageClassName="h-full w-full object-contain"
                           labelClassName={`text-tiny border-b-2 pb-1 pt-1 ${
@@ -1684,8 +1692,7 @@ const AiGlobalListingsList = () => {
                           }`}
                         />
                       );
-                    })
-                  )}
+                    })}
                 </div>
               </div>
 
@@ -1766,15 +1773,16 @@ const AiGlobalListingsList = () => {
           </div>
         </div>
 
-        <div className={isHeadingSequenceComplete ? "block" : "hidden"}>
-          <Container padding={false}>
+        <div>
+          <Container padding={false} className="lg:!max-w-none">
             <div className="">
               <div className="font-semibold text-md">
                 <div className="custom-scrollbar-hide">
-                  {isLisitingLoading ? (
-                    Array.from({ length: 4 }).map((_, i) => (
-                      <SkeletonCard key={i} />
-                    ))
+                  {showDesktopSkeleton ? (
+                    <>
+                      <div className="border-t border-gray-300 mt-0 mb-6" />
+                      <ListingCardsSkeleton className="grid grid-cols-5 gap-5" />
+                    </>
                   ) : groupedListings &&
                     Object.keys(groupedListings).length > 0 ? (
                     <>
@@ -1859,28 +1867,20 @@ const AiGlobalListingsList = () => {
                               <h2 className="text-subtitle font-semibold mb-5 text-secondary-dark">
                                 {sectionTitle}
                               </h2>
-                              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
-                                {displayItems.map((item, itemIndex) => (
-                                  <motion.div
-                                    key={item._id}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{
-                                      duration: 0.4,
-                                      delay: itemIndex * 0.1,
-                                      ease: "easeOut",
-                                    }}
-                                  >
-                                    <ListingCard
-                                      item={item}
-                                      showVertical={false}
-                                      handleNavigation={() =>
-                                        handleListingNavigation(item)
-                                      }
-                                    />
-                                  </motion.div>
-                                ))}
-                              </div>
+                              <RevealGrid
+                                items={displayItems}
+                                getKey={(item) => item._id}
+                                className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5"
+                                renderItem={(item) => (
+                                  <ListingCard
+                                    item={item}
+                                    showVertical={false}
+                                    handleNavigation={() =>
+                                      handleListingNavigation(item)
+                                    }
+                                  />
+                                )}
+                              />
                               {showViewMore && (
                                 <div className="mt-0 text-right">
                                   <button
@@ -2099,7 +2099,7 @@ const AiGlobalListingsList = () => {
       {/* ==================== MOBILE/TABLET VIEW (below lg) ==================== */}
       <div className="lg:hidden flex flex-col gap-2 max-sm:gap-0">
         <div className="flex flex-col gap-4 justify-center items-center w-full lg:mt-0 max-sm:gap-2">
-          <div className="w-full lg:min-w-[82%] max-w-[80rem] lg:max-w-[80rem] mx-0 md:mx-auto px-2 sm:px-6 lg:px-0">
+          <div className="w-full lg:min-w-[82%] max-w-[80rem] lg:max-w-none mx-0 md:mx-auto px-2 sm:px-6 lg:px-0">
             <p className="mb-4 mt-2 flex items-center gap-2 text-sm font-medium leading-snug text-black/85 lg:hidden font-play">
               {!isSecondHeadingPhase && (
                 <span
@@ -2268,15 +2268,16 @@ const AiGlobalListingsList = () => {
           </AnimatePresence>
         </div>
 
-        <Container padding={false} className="max-sm:px-2">
+        <Container padding={false} className="max-sm:px-2 lg:!max-w-none">
           <div className="mt-6 mb-6 border-t border-gray-300 sm:hidden" />
           <div className="">
             <div className="font-semibold text-md">
               <div className="custom-scrollbar-hide">
                 {isLisitingLoading ? (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <SkeletonCard key={i} />
-                  ))
+                  <ListingCardsSkeleton
+                    className="flex gap-4 overflow-hidden md:gap-5 max-sm:gap-3"
+                    itemClassName="w-[calc(68%-0.5rem)] flex-shrink-0 sm:w-[calc(55%-0.5rem)] md:w-[calc(33.33%-1rem)]"
+                  />
                 ) : groupedListings &&
                   Object.keys(groupedListings).length > 0 ? (
                   <>

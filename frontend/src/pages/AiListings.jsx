@@ -1,7 +1,5 @@
 import {
-  Box,
   MenuItem,
-  Skeleton,
   TextField,
   useMediaQuery,
 } from "@mui/material";
@@ -17,7 +15,8 @@ import Map from "../components/Map";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "../utils/axios.js";
 import renderStars from "../utils/renderStarts.jsx";
-import SkeletonCard from "../components/Skeletons/SkeletonCard.jsx";
+import ListingCardsSkeleton from "../components/Skeletons/ListingCardsSkeleton.jsx";
+import CardImage from "../components/CardImage";
 import SkeletonMap from "../components/Skeletons/SkeletonMap.jsx";
 import CategoryShortcutSkeletons from "../components/Skeletons/CategoryShortcutSkeletons.jsx";
 import Select from "react-dropdown-select";
@@ -421,7 +420,6 @@ const AiListings = ({ forceListView = false }) => {
 
   const activeCategory = searchParams.get("category");
 
-  const skeletonArray = Array.from({ length: 6 });
 
   const { data: listingsData = [], isPending: isLisitingLoading } = useQuery({
     queryKey: ["listings", formData?.country, formData?.location, userId],
@@ -832,6 +830,19 @@ const AiListings = ({ forceListView = false }) => {
     },
   });
 
+  // The category icons keep their placeholders until the heading has finished typing.
+  const showCategorySkeleton = isLisitingLoading || !isHeadingSequenceComplete;
+
+  const contentCardsSkeleton = (
+    <div className="mt-6 border-t border-gray-300 pt-6">
+      <ListingCardsSkeleton
+        sections={1}
+        cardsPerSection={10}
+        className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-3 lg:grid-cols-5"
+      />
+    </div>
+  );
+
   const forMapsData = isLisitingLoading
     ? []
     : listingsData.map((item) => ({
@@ -1010,6 +1021,9 @@ const AiListings = ({ forceListView = false }) => {
     isNewsSelected ||
     isBlogsSelected;
   const showDesktopMap = !forceListView && mapOpen && !isFocusedContentSelected;
+  const listingGridColumns = `grid-cols-2 md:grid-cols-3 ${
+    showDesktopMap ? "lg:grid-cols-3" : "lg:grid-cols-4 xl:grid-cols-5"
+  } gap-4 md:gap-5`;
   const listingsBasePath =
     location.pathname === "/listings-list" ? "/listings-list" : "/listings";
   const selectedStateFromParams =
@@ -1318,12 +1332,10 @@ const AiListings = ({ forceListView = false }) => {
     <div className="flex flex-col gap:2 lg:gap-6 ">
       <Seo fallbackPath="/verticals" />
       <div
-        className={`${forceListView ? "flex" : "hidden lg:flex"} flex-col gap-6 ${
-          forceListView ? "lg:px-0" : "lg:px-10"
-        }`}
+        className={`${forceListView ? "flex" : "hidden lg:flex"} flex-col gap-6 lg:px-0`}
       >
         <div
-          className={`w-full lg:min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 md:mx-auto ${
+          className={`w-full lg:min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 md:mx-auto ${
             forceListView
               ? "px-2 sm:px-6 lg:px-0"
               : "px-4 sm:px-6 lg:px-0"
@@ -1374,7 +1386,7 @@ const AiListings = ({ forceListView = false }) => {
             className="mb-4 pb-4"
             fullWidth
           />
-          <div className={isHeadingSequenceComplete ? "block" : "hidden"}>
+          <div>
             <div className="lg:hidden w-full flex flex-col gap-4 mb-4">
               <div className="mx-auto flex min-h-[46px] w-[92%] items-center rounded-full border bg-white px-3 py-2 shadow-[0_5px_14px_rgba(0,0,0,0.12)] max-sm:w-full max-sm:px-2">
                 <div className="flex flex-1 items-center gap-1 overflow-x-auto pr-2 custom-scrollbar-hide">
@@ -1410,13 +1422,15 @@ const AiListings = ({ forceListView = false }) => {
             </div>
 
             <div className="lg:hidden flex justify-start overflow-x-auto snap-x snap-mandatory custom-scrollbar-hide gap-1 pb-4">
-              {isLisitingLoading ? (
+              {showCategorySkeleton && (
                 <CategoryShortcutSkeletons
                   itemClassName="flex-shrink-0 snap-start px-2 py-2 flex items-center justify-center w-[28%] sm:w-[20%] md:w-[15%] min-w-[5rem] md:min-w-[5.75rem]"
                   iconBoxClassName="h-10 w-full"
                   labelClassName="w-12"
                 />
-              ) : (
+              )}
+              {/* Mounted but hidden behind the placeholders so the icons load early. */}
+              {!isLisitingLoading &&
                 categoryOptions.map((cat) => {
                   const iconSrc = getCategoryShortcutIconSrc(cat.value, true);
                   const isActive = formData?.category === cat.value;
@@ -1425,13 +1439,17 @@ const AiListings = ({ forceListView = false }) => {
                       key={cat.value}
                       type="button"
                       onClick={() => handleCategoryClick(cat.value)}
-                      className="flex-shrink-0 snap-start text-black px-2 py-2 hover:text-black transition flex items-center justify-center w-[28%] sm:w-[20%] md:w-[15%] min-w-[5rem] md:min-w-[5.75rem]"
+                      className={`${
+                        showCategorySkeleton ? "hidden" : "flex"
+                      } flex-shrink-0 snap-start text-black px-2 py-2 hover:text-black transition items-center justify-center w-[28%] sm:w-[20%] md:w-[15%] min-w-[5rem] md:min-w-[5.75rem]`}
                     >
                       <div className="h-10 w-full flex flex-col items-center gap-1">
-                        <img
+                        <CardImage
+                          useCardCopy={false}
                           src={iconSrc}
                           alt={cat.label}
-                          className="h-full w-[90%] object-contain"
+                          wrapperClassName="h-10 w-[90%] shrink-0 rounded-md"
+                          className="h-full w-full object-contain"
                         />
                         <span
                           className={`text-[10px] font-medium whitespace-nowrap border-b-2 ${isActive ? "border-primary-blue text-primary-blue" : "border-transparent text-black"}`}
@@ -1441,8 +1459,7 @@ const AiListings = ({ forceListView = false }) => {
                       </div>
                     </button>
                   );
-                })
-              )}
+                })}
             </div>
           </div>
 
@@ -1543,13 +1560,14 @@ const AiListings = ({ forceListView = false }) => {
 
                   <div className="w-full pb-4">
                     <div className="flex justify-between items-center">
-                      {isLisitingLoading ? (
+                      {showCategorySkeleton && (
                         <CategoryShortcutSkeletons
                           itemClassName="px-1 py-2 flex items-center justify-center w-full"
                           iconBoxClassName="h-10 w-full"
                           labelClassName="w-14"
                         />
-                      ) : (
+                      )}
+                      {!isLisitingLoading &&
                         categoryOptions.map((cat) => {
                           const iconSrc = getCategoryShortcutIconSrc(
                             cat.value,
@@ -1562,13 +1580,17 @@ const AiListings = ({ forceListView = false }) => {
                               key={cat.value}
                               type="button"
                               onClick={() => handleCategoryClick(cat.value)}
-                              className="text-black px-1 py-2 hover:text-black transition flex items-center justify-center w-full"
+                              className={`${
+                                showCategorySkeleton ? "hidden" : "flex"
+                              } text-black px-1 py-2 hover:text-black transition items-center justify-center w-full`}
                             >
                               {iconSrc ? (
                                 <div className="h-10 w-full flex flex-col gap-0 items-center">
-                                  <img
+                                  <CardImage
+                                    useCardCopy={false}
                                     src={iconSrc}
                                     alt={cat.label}
+                                    wrapperClassName="h-10 w-full shrink-0 rounded-md"
                                     className="h-full w-full object-contain"
                                   />
                                   <span
@@ -1586,8 +1608,7 @@ const AiListings = ({ forceListView = false }) => {
                               )}
                             </button>
                           );
-                        })
-                      )}
+                        })}
                     </div>
                   </div>
 
@@ -1920,22 +1941,7 @@ const AiListings = ({ forceListView = false }) => {
                   </div>
                 ) : isAnnualEventsSelected ? (
                   isEventsLoading ? (
-                    <PaginatedGrid
-                      data={skeletonArray}
-                      entriesPerPage={isMobile ? 10 : isTablet ? 9 : 100}
-                      columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-                      renderItem={(_, index) => (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      )}
-                    />
+                    contentCardsSkeleton
                   ) : (
                     <AiDestinationHighlightSection
                       title={`Popular Annual Events in ${selectedStateLabel || "Unknown"}`}
@@ -1946,22 +1952,7 @@ const AiListings = ({ forceListView = false }) => {
                   )
                 ) : isPlacesSelected ? (
                   isPlacesLoading ? (
-                    <PaginatedGrid
-                      data={skeletonArray}
-                      entriesPerPage={isMobile ? 10 : isTablet ? 9 : 100}
-                      columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-                      renderItem={(_, index) => (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      )}
-                    />
+                    contentCardsSkeleton
                   ) : (
                     <AiDestinationHighlightSection
                       title={`Popular Places to visit in ${selectedStateLabel || "Unknown"}`}
@@ -1972,22 +1963,7 @@ const AiListings = ({ forceListView = false }) => {
                   )
                 ) : isRestaurantsSelected ? (
                   isRestaurantsLoading ? (
-                    <PaginatedGrid
-                      data={skeletonArray}
-                      entriesPerPage={isMobile ? 10 : isTablet ? 9 : 100}
-                      columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-                      renderItem={(_, index) => (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      )}
-                    />
+                    contentCardsSkeleton
                   ) : (
                     <AiDestinationHighlightSection
                       title={`Popular Restaurants in ${selectedStateLabel || "Unknown"}`}
@@ -1998,22 +1974,7 @@ const AiListings = ({ forceListView = false }) => {
                   )
                 ) : isNewsSelected ? (
                   isNewsLoading ? (
-                    <PaginatedGrid
-                      data={skeletonArray}
-                      entriesPerPage={isMobile ? 10 : isTablet ? 9 : 100}
-                      columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-                      renderItem={(_, index) => (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      )}
-                    />
+                    contentCardsSkeleton
                   ) : (
                     <AiDestinationHighlightSection
                       title={`Latest ${selectedStateLabel || "Unknown"} News`}
@@ -2024,22 +1985,7 @@ const AiListings = ({ forceListView = false }) => {
                   )
                 ) : isBlogsSelected ? (
                   isBlogsLoading ? (
-                    <PaginatedGrid
-                      data={skeletonArray}
-                      entriesPerPage={isMobile ? 10 : isTablet ? 9 : 100}
-                      columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5"
-                      renderItem={(_, index) => (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      )}
-                    />
+                    contentCardsSkeleton
                   ) : (
                     <AiDestinationHighlightSection
                       title={`Latest ${selectedStateLabel || "Unknown"} Blogs`}
@@ -2049,64 +1995,66 @@ const AiListings = ({ forceListView = false }) => {
                     />
                   )
                 ) : (
-                  <PaginatedGrid
-                    // data={isLisitingLoading ? skeletonArray : sortedListings}
-                    data={isLisitingLoading ? skeletonArray : filteredListings}
-                    entriesPerPage={
-                      isMobile ? 10 : isTablet ? 9 : !showDesktopMap ? 100 : 9
-                    }
-                    persistPage={true}
-                    resetPageKey={resetPageKey}
-                    columns={`grid-cols-2 md:grid-cols-3 ${
-                      showDesktopMap
-                        ? "lg:grid-cols-3"
-                        : "lg:grid-cols-4 xl:grid-cols-5"
-                    } gap-4 md:gap-5`}
-                    renderItem={(item, index) =>
-                      isLisitingLoading ? (
-                        <Box key={index} className="w-full h-full">
-                          <Skeleton
-                            variant="rectangular"
-                            height={200}
-                            sx={{ borderRadius: 2 }}
-                          />
-                          <Skeleton variant="text" width="80%" sx={{ mt: 1 }} />
-                          <Skeleton variant="text" width="60%" />
-                        </Box>
-                      ) : (
-                        <motion.div
-                          key={item._id}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{
-                            duration: 0.4,
-                            delay: index * 0.1,
-                            ease: "easeOut",
-                          }}
-                        >
-                          <ListingCard
-                            item={item}
-                            showVertical={false}
-                            handleNavigation={() => {
-                              navigate(
-                                `/listings/${encodeURIComponent(item.companyName)}`,
-                                {
-                                  state: {
-                                    companyId: item.companyId,
-                                    businessId: item.businessId,
-                                    type: item.companyType,
-                                    sourceView: "list",
-                                    selectedStateLabel,
-                                    searchBarBadges,
-                                  },
-                                },
-                              );
+                  <>
+                    {isLisitingLoading && (
+                      <ListingCardsSkeleton
+                        sections={1}
+                        cardsPerSection={showDesktopMap ? 9 : 10}
+                        showTitle={false}
+                        className={`grid ${listingGridColumns}`}
+                      />
+                    )}
+                    {/* Stays mounted while loading so the saved page number is kept. */}
+                    <div className={isLisitingLoading ? "hidden" : ""}>
+                      <PaginatedGrid
+                        data={isLisitingLoading ? [] : filteredListings}
+                        entriesPerPage={
+                          isMobile
+                            ? 10
+                            : isTablet
+                              ? 9
+                              : !showDesktopMap
+                                ? 100
+                                : 9
+                        }
+                        persistPage={true}
+                        resetPageKey={resetPageKey}
+                        columns={listingGridColumns}
+                        renderItem={(item, index) => (
+                          <motion.div
+                            key={item._id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.4,
+                              delay: index * 0.1,
+                              ease: "easeOut",
                             }}
-                          />
-                        </motion.div>
-                      )
-                    }
-                  />
+                          >
+                            <ListingCard
+                              item={item}
+                              showVertical={false}
+                              handleNavigation={() => {
+                                navigate(
+                                  `/listings/${encodeURIComponent(item.companyName)}`,
+                                  {
+                                    state: {
+                                      companyId: item.companyId,
+                                      businessId: item.businessId,
+                                      type: item.companyType,
+                                      sourceView: "list",
+                                      selectedStateLabel,
+                                      searchBarBadges,
+                                    },
+                                  },
+                                );
+                              }}
+                            />
+                          </motion.div>
+                        )}
+                      />
+                    </div>
+                  </>
                 )}
               </motion.div>
 

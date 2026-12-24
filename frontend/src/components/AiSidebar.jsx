@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -8,32 +8,32 @@ import {
 import useAuth from "../hooks/useAuth";
 import useContributorRoleSync from "../hooks/useContributorRoleSync";
 import useLogout from "../hooks/useLogout";
-import logo from "../assets/WONO_LOGO_Black_TP.svg";
 import {
-  HiChevronDown,
-  HiChevronUp,
-  HiOutlineMenu,
-  HiX,
-  HiOutlineViewGrid,
-  HiOutlineCog,
-  HiOutlineHeart,
-  HiOutlineUserCircle,
-  HiOutlineKey,
-  HiOutlineLink,
-  HiOutlineLogout,
-  HiOutlineLogin,
-} from "react-icons/hi";
-import { LuCircleDollarSign, LuMapPinned } from "react-icons/lu";
-import { FaGlobeAmericas, FaHandsHelping } from "react-icons/fa";
-import { MdOutlineWorkHistory } from "react-icons/md";
-import { HiOutlineCurrencyDollar } from "react-icons/hi";
-import { RiUserCommunityLine } from "react-icons/ri";
-import { TbAward, TbWorldWww } from "react-icons/tb";
-import { HiOutlineUserGroup } from "react-icons/hi";
-import { MdComputer } from "react-icons/md";
-import { IoBriefcaseSharp } from "react-icons/io5";
-import { MdRateReview } from "react-icons/md";
+  LuAward,
+  LuBriefcase,
+  LuChartNoAxesColumn,
+  LuChevronDown,
+  LuContact,
+  LuDatabase,
+  LuFileText,
+  LuGlobe,
+  LuHeart,
+  LuHouse,
+  LuKeyRound,
+  LuLaptop,
+  LuLayers,
+  LuLock,
+  LuLogOut,
+  LuMessagesSquare,
+  LuPencil,
+  LuSearch,
+  LuStar,
+  LuStore,
+  LuUser,
+  LuUsers,
+} from "react-icons/lu";
 import { companyLocationsQueryOptions } from "../utils/classicSearchLocations";
+import "./AiSidebar.css";
 
 const gatedRecommendationLabels = new Set([
   "Work From Anywhere",
@@ -60,302 +60,146 @@ const recommendationItems = [
     label: "World Ranking",
     description:
       "Global suggestions for the best nomad destinations based on the world index which includes 50+ global factors.",
-    icon: TbAward,
+    icon: LuAward,
     path: getSearchPathForGoal("World Ranking"),
   },
   {
     label: "Work From Anywhere",
     description:
       "Custom suggestions to help you discover and work from the best nomad destinations.",
-    icon: FaGlobeAmericas,
+    icon: LuGlobe,
     path: getSearchPathForGoal("Work From Anywhere"),
   },
   {
     label: "Increase Your Savings",
     description:
       "Tailored nomad destination suggestions to help you increase your savings as a nomad.",
-    icon: HiOutlineCurrencyDollar,
+    icon: LuDatabase,
     path: getSearchPathForGoal("Increase Your Savings"),
   },
   {
     label: "Advance Your Career",
     description:
       "Intelligent suggestions to help you find the most suitable nomad destinations to advance your career.",
-    icon: MdOutlineWorkHistory,
+    icon: LuChartNoAxesColumn,
     path: getSearchPathForGoal("Advance Your Career"),
   },
   {
     label: "Find Your Community",
     description:
       "Find like minded individuals & communities as per your preferences from nomad destinations.",
-    icon: RiUserCommunityLine,
+    icon: LuUsers,
     path: getSearchPathForGoal("Find Your Community"),
   },
-  { label: "Classic Search", icon: TbWorldWww, path: "/manual-search" },
+  { label: "Classic Search", icon: LuSearch, path: "/manual-search" },
 ];
 
 const valueAdditionItems = [
-  { label: "VISA Support", icon: LuMapPinned, path: "/visa-support" },
+  { label: "VISA Support", icon: LuContact, path: "/visa-support" },
   {
     label: "Activation Support",
-    icon: HiOutlineKey,
+    icon: LuHouse,
     path: "/overall-activation-support",
   },
   {
     label: "Company Setup",
-    icon: HiOutlineCog,
+    icon: LuLayers,
     path: "/new-company-setup",
   },
-  { label: "Consultation", icon: HiOutlineUserGroup, path: "/consultation" },
-  { label: "Workation", icon: MdComputer, path: "/workation" },
+  { label: "Consultation", icon: LuMessagesSquare, path: "/consultation" },
+  { label: "Workation", icon: LuLaptop, path: "/workation" },
   {
     label: "Apply for Jobs",
-    icon: IoBriefcaseSharp,
+    icon: LuBriefcase,
     badge: "Coming soon",
   },
 ];
 
-const becomeHostItem = [{ label: "Become a Host", icon: HiOutlineViewGrid }];
-
-const loggedOutPrompt = {
-  title: "Get responses tailored to you",
-  description:
-    "Login to explore your nomad lifestyle and discover where you should live, work, and save more.",
-  actionLabel: "Login as Nomad",
-};
+const becomeHostItem = { label: "Become a Host", icon: LuStore };
 
 const profileItems = [
-  { label: "userFullName", icon: HiOutlineUserCircle, tab: "profile" },
-  { label: "Favorites", icon: HiOutlineHeart, tab: "favorites" },
-  { label: "Reviews", icon: MdRateReview, tab: "reviews" },
-  { label: "Change Password", icon: HiOutlineKey, tab: "password" },
+  { label: "My Profile", icon: LuUser, tab: "profile" },
+  { label: "Favorites", icon: LuHeart, tab: "favorites" },
+  { label: "Reviews", icon: LuStar, tab: "reviews" },
+  { label: "Change Password", icon: LuKeyRound, tab: "password" },
 ];
 
-const contributionProfileItems = [
-  {
-    label: "Contributions",
-    icon: HiOutlineViewGrid,
-    path: "/contributions",
-    flags: ["isBlogger", "isNewsWriter", "isEventWriter", "isPlaceWriter"],
-  },
-  {
-    label: "Contributions 2",
-    icon: HiOutlineViewGrid,
-    path: "/contributions-2",
-    flags: ["isBlogger", "isNewsWriter", "isEventWriter", "isPlaceWriter"],
-    hiddenFromSidebar: true,
-  },
-  {
-    label: "All Contributions",
-    icon: HiOutlineLink,
-    path: "/contributions/all",
-    flags: ["isBlogger", "isNewsWriter", "isEventWriter", "isPlaceWriter"],
-    hiddenFromSidebar: true,
-  },
-  {
-    label: "Blog Contributions",
-    icon: HiOutlineLink,
-    path: "/contributions/blog",
-    flag: "isBlogger",
-    hiddenFromSidebar: true,
-  },
-  {
-    label: "News Contributions",
-    icon: HiOutlineLink,
-    path: "/contributions/news",
-    flag: "isNewsWriter",
-    hiddenFromSidebar: true,
-  },
-  {
-    label: "Event Contributions",
-    icon: HiOutlineLink,
-    path: "/contributions/event",
-    flag: "isEventWriter",
-    hiddenFromSidebar: true,
-  },
-  {
-    label: "Places Contributions",
-    icon: HiOutlineLink,
-    path: "/contributions/places",
-    flag: "isPlaceWriter",
-    hiddenFromSidebar: true,
-  },
+const contributionsItem = {
+  label: "Contributions",
+  icon: LuFileText,
+  path: "/contributions",
+};
+const contributorFlags = [
+  "isBlogger",
+  "isNewsWriter",
+  "isEventWriter",
+  "isPlaceWriter",
 ];
-const contributionProfilePaths = contributionProfileItems.map(
-  (item) => item.path,
-);
+const contributionPaths = ["/contributions", "/contributions-2"];
 
-const signOutItem = [{ label: "Log Out", icon: HiOutlineLogout }];
-
-const becomeContributorLink = {
+const becomeContributorItem = {
   label: "Become a Contributor",
-  icon: FaHandsHelping,
+  icon: LuPencil,
   path: "/become-a-contributor",
 };
 
-const collapsedSectionLabels = {
-  "WoNo Intelligence": "WOI",
-  "Value-Added Services": "VAS",
-  Profile: "PRO",
-};
+const normalizePath = (path) => path.replace(/\/$/, "") || "/";
+const isPathWithin = (path, base) =>
+  path === base || path.startsWith(`${base}/`);
 
-const getCollapsedSectionLabel = (title = "") =>
-  collapsedSectionLabels[title] ||
-  title
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
-
-const SidebarSection = ({
-  title,
-  items,
-  collapsed,
-  isExpandable = false,
-  isOpen = true,
-  showTopBorder = true,
-  compact = false,
-  onToggle,
-  onItemClick,
-  onTooltipChange,
-}) => {
-  const ChevronIcon = isOpen ? HiChevronUp : HiChevronDown;
-  const shouldShowItems = !isExpandable || isOpen;
+const SidebarItem = ({ item, isLocked, onClick }) => {
+  const Icon = item.icon;
 
   return (
-    <div className={`px-4 ${compact ? "pt-0" : "pt-3"}`}>
-      <div
-        className={`${showTopBorder && !compact ? "border-t border-black/10" : ""} ${compact ? "pt-0" : "pt-2"}`}
+    <li>
+      <button
+        type="button"
+        className="ais-item"
+        aria-current={item.active ? "page" : undefined}
+        aria-disabled={item.badge ? true : undefined}
+        onClick={() => onClick(item)}
       >
-        {isExpandable ? (
-          <button
-            type="button"
-            onClick={onToggle}
-            onMouseEnter={(event) => {
-              if (!collapsed) return;
-
-              const rect = event.currentTarget.getBoundingClientRect();
-              onTooltipChange?.({
-                label: title.toUpperCase(),
-                top: rect.top + rect.height / 2,
-                left: rect.right + 14,
-              });
-            }}
-            onMouseLeave={() => onTooltipChange?.(null)}
-            onFocus={(event) => {
-              if (!collapsed) return;
-
-              const rect = event.currentTarget.getBoundingClientRect();
-              onTooltipChange?.({
-                label: title.toUpperCase(),
-                top: rect.top + rect.height / 2,
-                left: rect.right + 14,
-              });
-            }}
-            onBlur={() => onTooltipChange?.(null)}
-            className="flex w-full items-center justify-between text-left text-xs font-semibold uppercase tracking-wide text-black/80"
-            aria-expanded={isOpen}
-            aria-label={`${isOpen ? "Collapse" : "Expand"} ${title}`}
-          >
-            <span>{collapsed ? getCollapsedSectionLabel(title) : title}</span>
-            <ChevronIcon size={16} className="shrink-0" />
-          </button>
-        ) : collapsed ? null : (
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-black/80">
-            {title}
-          </h3>
+        <Icon
+          size={20}
+          strokeWidth={1.7}
+          className="ais-item-icon"
+          aria-hidden="true"
+        />
+        <span>{item.label}</span>
+        {isLocked && (
+          <>
+            <span className="sr-only">, login required</span>
+            <LuLock size={15} className="ais-item-lock" aria-hidden="true" />
+          </>
         )}
-
-        {shouldShowItems && (
-          // <div className="mt-2 space-y-1">
-          <div className=" space-y-1">
-            {items.map((item) => {
-              const Icon = item.icon;
-              const isActive = !!item.active;
-
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => onItemClick?.(item)}
-                  onMouseEnter={(event) => {
-                    if (!collapsed) return;
-
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    onTooltipChange?.({
-                      label: item.label,
-                      top: rect.top + rect.height / 2,
-                      left: rect.right + 14,
-                    });
-                  }}
-                  onMouseLeave={() => onTooltipChange?.(null)}
-                  onFocus={(event) => {
-                    if (!collapsed) return;
-
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    onTooltipChange?.({
-                      label: item.label,
-                      top: rect.top + rect.height / 2,
-                      left: rect.right + 14,
-                    });
-                  }}
-                  onBlur={() => onTooltipChange?.(null)}
-                  className={`group relative flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left transition-all ${
-                    collapsed
-                      ? "before:absolute before:inset-y-0 before:left-0 before:-right-1 before:rounded-md before:transition-colors hover:before:bg-white"
-                      : "hover:bg-white"
-                  } ${
-                    isActive
-                      ? collapsed
-                        ? "text-black before:bg-white before:shadow-sm"
-                        : "bg-white text-black shadow-sm"
-                      : "text-black/80"
-                  }`}
-                  aria-label={collapsed ? item.label : undefined}
-                >
-                  <Icon
-                    size={18}
-                    className={`relative z-10 shrink-0 ${isActive ? "text-primary-blue" : "text-black/80"}`}
-                  />
-
-                  {!collapsed && (
-                    <>
-                      <span
-                        className={`text-xs font-medium ${isActive ? "font-semibold" : ""}`}
-                      >
-                        {item.label}
-                      </span>
-                      {item.badge && (
-                        <span className="ml-auto rounded-full border border-red-400 bg-red-200 px-1.5 py-0.5 text-[7px] font-semibold tracking-wide text-black shadow-sm">
-                          {item.badge}
-                        </span>
-                      )}
-                    </>
-                  )}
-                  {/* <span
-                    className={`absolute bottom-0 left-0 h-[0.5px] bg-black rounded-t transition-all duration-300 ease-out
-      ${isActive
-                        ? "w-full"
-                        : "w-0 group-hover:w-full"
-                      }`}
-                  /> */}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+        {item.badge && <span className="ais-badge">{item.badge}</span>}
+      </button>
+    </li>
   );
 };
 
-const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
-  const [collapsed, setCollapsed] = useState(true);
+const SidebarSection = ({ id, title, isOpen, onToggle, children }) => (
+  <section className="ais-section">
+    <button
+      type="button"
+      className="ais-heading"
+      onClick={onToggle}
+      aria-expanded={isOpen}
+      aria-controls={id}
+    >
+      {title}
+      <LuChevronDown size={16} aria-hidden="true" />
+    </button>
+    <ul id={id} className={isOpen ? "ais-items" : "hidden"}>
+      {children}
+    </ul>
+  </section>
+);
+
+const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
   const [isRecommendationsOpen, setIsRecommendationsOpen] = useState(true);
   const [isValueAdditionsOpen, setIsValueAdditionsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [tooltip, setTooltip] = useState(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -365,15 +209,8 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   useContributorRoleSync();
   const logout = useLogout();
   const userFullName = auth?.user?.fullName?.trim() || "Profile";
-
-  const profileItemsWithUserName = profileItems.map((item) =>
-    item.label === "userFullName" ? { ...item, label: userFullName } : item,
-  );
-  const visibleContributionProfileItems = contributionProfileItems.filter(
-    (item) =>
-      !item.hiddenFromSidebar &&
-      (Boolean(auth?.user?.[item.flag]) ||
-        item.flags?.some((flag) => Boolean(auth?.user?.[flag]))),
+  const isContributor = contributorFlags.some((flag) =>
+    Boolean(auth?.user?.[flag]),
   );
 
   useEffect(() => {
@@ -381,25 +218,17 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   }, [queryClient]);
 
   useEffect(() => {
-    const normalizedPath = location.pathname.replace(/\/$/, "") || "/";
+    const normalizedPath = normalizePath(location.pathname);
     const isAiHomePage = normalizedPath === "/";
     const isProfilePage =
       normalizedPath === "/profile" ||
-      contributionProfilePaths.some(
-        (path) => normalizedPath === path || normalizedPath.startsWith(`${path}/`),
-      );
-    const isValueAdditionPage = valueAdditionItems.some((item) => {
-      if (!item.path) return false;
-
-      const normalizedItemPath = item.path.replace(/\/$/, "");
-      return (
-        normalizedPath === normalizedItemPath ||
-        normalizedPath.startsWith(`${normalizedItemPath}/`)
-      );
-    });
+      contributionPaths.some((path) => isPathWithin(normalizedPath, path));
+    const isValueAdditionPage = valueAdditionItems.some(
+      (item) => item.path && isPathWithin(normalizedPath, item.path),
+    );
 
     if (isAiHomePage) {
-      setIsRecommendationsOpen(false);
+      setIsRecommendationsOpen(true);
       setIsValueAdditionsOpen(true);
       return;
     }
@@ -410,9 +239,9 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   }, [location.pathname]);
 
   const isLoggedIn = Boolean(auth?.user) || readStoredLoginState();
-  console.log(isLoggedIn);
 
   const handleRecommendationClick = (item) => {
+    onNavigate?.();
     const params = new URLSearchParams(location.search);
     const targetSearch = params.toString() ? `?${params.toString()}` : "";
     const targetRoute = `${item.path || "/search/results"}${targetSearch}`;
@@ -450,6 +279,7 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   const handleValueAdditionClick = (item) => {
     if (!item.path) return;
 
+    onNavigate?.();
     const params = new URLSearchParams(location.search);
     navigate({
       pathname: item.path,
@@ -458,6 +288,7 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   };
 
   const handleProfileClick = (item) => {
+    onNavigate?.();
     if (item.path) {
       const params = new URLSearchParams(location.search);
       navigate({
@@ -489,6 +320,7 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   };
 
   const handleLogInClick = () => {
+    onNavigate?.();
     navigate(`/login${location.search}`, {
       state: {
         redirectTo: getNomadLoginRedirectPath(),
@@ -505,6 +337,7 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
   };
 
   const handleBecomeContributorClick = (item) => {
+    onNavigate?.();
     const params = new URLSearchParams(location.search);
     navigate({
       pathname: item.path,
@@ -521,8 +354,8 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
     nextSearchParams.delete("login");
     clearStoredLoginState();
 
-    if (isMobileOverlay) {
-      onClose?.();
+    if (isDrawer) {
+      onNavigate?.();
       navigate("/login");
       return;
     }
@@ -542,279 +375,141 @@ const AiSidebar = ({ isMobileOverlay = false, onClose }) => {
     );
   };
 
-  const isCollapsed = isMobileOverlay ? false : collapsed;
-
   useEffect(() => {
-    if (isMobileOverlay) return undefined;
-
-    document.documentElement.dataset.nomadSidebar = isCollapsed
-      ? "collapsed"
-      : "expanded";
+    document.documentElement.dataset.nomadSidebar =
+      isOpen && !isDrawer ? "expanded" : "collapsed";
 
     return () => {
       delete document.documentElement.dataset.nomadSidebar;
     };
-  }, [isCollapsed, isMobileOverlay]);
+  }, [isOpen, isDrawer]);
 
-  const normalizedPath = location.pathname.replace(/\/$/, "") || "/";
-  const redirectGoal = location.pathname
-    .replace(/\/$/, "")
-    .match(/^\/login\/([^/]+)$/)?.[1];
-
-  // Active state logic for recommendations
-  const recommendationItemsWithActivePath = recommendationItems.map((item) => {
-    if (!item.path) return item;
-
-    const normalizedItemPath = item.path.replace(/\/$/, "");
-    const goalSlug = goalSlugByLabel[item.label];
-    const isActivePath =
-      normalizedPath === normalizedItemPath ||
-      normalizedPath.startsWith(`${normalizedItemPath}/`) ||
-      (normalizedPath.startsWith("/login/") &&
-        Boolean(goalSlug) &&
-        goalSlug === redirectGoal);
-
-    return {
-      ...item,
-      active: isActivePath,
-    };
+  const normalizedPath = normalizePath(location.pathname);
+  const redirectGoal = normalizedPath.match(/^\/login\/([^/]+)$/)?.[1];
+  const profileTab =
+    new URLSearchParams(location.search).get("tab") || "profile";
+  const withActivePath = (item) => ({
+    ...item,
+    active: Boolean(item.path) && isPathWithin(normalizedPath, item.path),
   });
 
-  // Active state logic for value additions
-  const valueAdditionItemsWithActivePath = valueAdditionItems.map((item) => {
-    if (!item.path) return item;
-
-    const normalizedItemPath = item.path.replace(/\/$/, "");
-    const isActivePath =
-      normalizedPath === normalizedItemPath ||
-      normalizedPath.startsWith(`${normalizedItemPath}/`);
-
-    return {
-      ...item,
-      active: isActivePath,
-    };
-  });
-
-  const becomeContributorItemWithActivePath = {
-    ...becomeContributorLink,
-    active:
-      normalizedPath === becomeContributorLink.path ||
-      normalizedPath.startsWith(`${becomeContributorLink.path}/`),
-  };
-  const profileItemsWithActivePath = profileItemsWithUserName.map((item) => ({
+  // The login page keeps the goal the visitor was heading to highlighted.
+  const recommendations = recommendationItems.map((item) => ({
     ...item,
     active:
-      item.path &&
-      (normalizedPath === item.path ||
-        normalizedPath.startsWith(`${item.path}/`)),
+      isPathWithin(normalizedPath, item.path) ||
+      (Boolean(redirectGoal) && goalSlugByLabel[item.label] === redirectGoal),
   }));
-  const contributionProfileItemsWithActivePath =
-    visibleContributionProfileItems.map((item) => ({
-      ...item,
-      active:
-        normalizedPath === item.path ||
-        normalizedPath.startsWith(`${item.path}/`),
-    }));
-  const finalProfileItems = [
-    ...profileItemsWithActivePath.slice(0, 3),
-    ...contributionProfileItemsWithActivePath,
-    ...profileItemsWithActivePath.slice(3),
+  const profileTabItems = profileItems.map((item) => ({
+    ...item,
+    active: normalizedPath === "/profile" && item.tab === profileTab,
+  }));
+  const visibleProfileItems = [
+    ...profileTabItems.slice(0, 3),
+    ...(isContributor ? [withActivePath(contributionsItem)] : []),
+    ...profileTabItems.slice(3),
   ];
 
   return (
-    <>
-      <aside
-        data-tour={isMobileOverlay ? "home-mobile-sidebar" : "home-sidebar"}
-        className={`flex h-full max-h-screen flex-col overflow-y-auto overscroll-contain border-r border-black/10 bg-[#efefef] transition-all duration-300 custom-scrollbar-hide ${
-          isMobileOverlay
-            ? "w-[calc(100%-52px)] max-w-[320px]"
-            : isCollapsed
-              ? "w-[70px]"
-              : "w-[260px]"
-        }`}
-        onClick={(event) => {
-          if (isMobileOverlay) event.stopPropagation();
-        }}
-      >
-        {/* Logo / Collapse Button */}
-        <div
-          className={`py-4 ${
-            !isMobileOverlay && isCollapsed ? "flex justify-center px-0" : "px-4"
-          }`}
-        >
-          {isMobileOverlay ? (
-            <div className="flex items-center justify-between gap-3">
-              <div className="h-10 w-24 overflow-x-hidden rounded-lg">
-                <img
-                  src={logo}
-                  alt="WONO logo"
-                  className="h-full w-fit object-contain"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded p-1 text-black/80"
-                aria-label="Close sidebar"
-              >
-                <HiX size={24} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setTooltip(null);
-                setCollapsed((prev) => !prev);
-              }}
-              className="flex items-center justify-center rounded p-1 text-black/80"
-              aria-label="Toggle sidebar"
-            >
-              <HiOutlineMenu size={24} />
-            </button>
-          )}
-        </div>
-
-        {/* Sections */}
+    <aside
+      id={id}
+      data-tour={isDrawer ? "home-mobile-sidebar" : "home-sidebar"}
+      aria-label="Main navigation"
+      className={`ais ${isDrawer ? "ais--drawer" : "ais--inline"} ${
+        isOpen ? "is-open" : ""
+      }`}
+    >
+      <nav className="ais-scroll" aria-label="Site sections">
         <SidebarSection
+          id="ais-intelligence"
           title="WoNo Intelligence"
-          items={recommendationItemsWithActivePath}
-          collapsed={isCollapsed}
-          isExpandable
           isOpen={isRecommendationsOpen}
           onToggle={() => setIsRecommendationsOpen((prev) => !prev)}
-          onItemClick={handleRecommendationClick}
-          onTooltipChange={setTooltip}
-        />
+        >
+          {recommendations.map((item) => (
+            <SidebarItem
+              key={item.label}
+              item={item}
+              isLocked={!isLoggedIn && gatedRecommendationLabels.has(item.label)}
+              onClick={handleRecommendationClick}
+            />
+          ))}
+        </SidebarSection>
 
         <SidebarSection
+          id="ais-services"
           title="Value-Added Services"
-          items={valueAdditionItemsWithActivePath}
-          collapsed={isCollapsed}
-          isExpandable
           isOpen={isValueAdditionsOpen}
           onToggle={() => setIsValueAdditionsOpen((prev) => !prev)}
-          onItemClick={handleValueAdditionClick}
-          onTooltipChange={setTooltip}
-        />
-
-        {isLoggedIn ? (
-          <>
-            <SidebarSection
-              title="Profile"
-              items={finalProfileItems}
-              collapsed={isCollapsed}
-              isExpandable
-              isOpen={isProfileOpen}
-              onToggle={() => setIsProfileOpen((prev) => !prev)}
-              onItemClick={handleProfileClick}
-              onTooltipChange={setTooltip}
-            />
-            <div className="mx-4 mt-3 border-t border-black/10"></div>
-            {/* Compact sections - minimal spacing */}
-            <SidebarSection
-              items={[becomeContributorItemWithActivePath]}
-              collapsed={isCollapsed}
-              onItemClick={handleBecomeContributorClick}
-              compact={true}
-              onTooltipChange={setTooltip}
-            />
-            <div className="mx-4 border-t border-black/10"></div>
-            <SidebarSection
-              items={becomeHostItem}
-              collapsed={isCollapsed}
-              onItemClick={handleBecomeHostClick}
-              compact={true}
-              onTooltipChange={setTooltip}
-            />
-            <div className="mx-4 border-t border-black/10"></div>
-            <SidebarSection
-              items={signOutItem}
-              collapsed={isCollapsed}
-              onItemClick={handleSignOutClick}
-              compact={true}
-              onTooltipChange={setTooltip}
-            />
-            <div className="mx-4 border-t border-black/10"></div>
-          </>
-        ) : (
-          <>
-            <div className="mx-4 mt-3 border-t border-black/10"></div>
-            <SidebarSection
-              items={[becomeContributorItemWithActivePath]}
-              collapsed={isCollapsed}
-              onItemClick={handleBecomeContributorClick}
-              compact={true}
-              onTooltipChange={setTooltip}
-            />
-            <div className="mx-4 border-t border-black/10"></div>
-            <SidebarSection
-              items={becomeHostItem}
-              collapsed={isCollapsed}
-              onItemClick={handleBecomeHostClick}
-              compact={true}
-              onTooltipChange={setTooltip}
-            />
-            {/* <div className="border-t border-black/10 mt-4 mx-4"></div> */}
-            <div className="border-t border-black/10 mx-4"></div>
-            {!isCollapsed ? (
-              <div className="mt-auto px-4 pb-4 pt-10">
-                <div className="rounded-[28px] p-4 ">
-                  <p className="mt-2 text-nano leading-[0.9rem] text-black/55">
-                    {loggedOutPrompt.description}
-                  </p>
-                  <p className="text-nano font-semibold leading-5 text-black/55">
-                    Powered by your preferences.
-                  </p>
-
-                  <div className="flex justify-center">
-                    <button
-                      type="button"
-                      onClick={handleLogInClick}
-                      className="mt-6 w-[70%] rounded-full border border-black/30 bg-[#efefef] px-0 py-2 text-nano text-black/80 hover:bg-[#e0e0e0]"
-                    >
-                      {loggedOutPrompt.actionLabel}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-auto flex justify-center px-2 pb-4">
-                <button
-                  type="button"
-                  onClick={handleLogInClick}
-                  onMouseEnter={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-
-                    setTooltip({
-                      label: loggedOutPrompt.actionLabel,
-                      top: rect.top + rect.height / 2,
-                      left: rect.right + 14,
-                    });
-                  }}
-                  onMouseLeave={() => setTooltip(null)}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 bg-white text-black/80 transition-all hover:bg-[#e0e0e0]"
-                  aria-label={loggedOutPrompt.actionLabel}
-                >
-                  <HiOutlineLogin size={20} />
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </aside>
-
-      {isCollapsed && tooltip && (
-        <div
-          className="pointer-events-none fixed z-[1000] -translate-y-1/2 whitespace-nowrap rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white shadow-lg"
-          style={{ top: `${tooltip.top}px`, left: `${tooltip.left}px` }}
-          role="tooltip"
         >
-          <span className="absolute left-[-5px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 bg-black" />
-          {tooltip.label}
-        </div>
-      )}
-    </>
+          {valueAdditionItems.map(withActivePath).map((item) => (
+            <SidebarItem
+              key={item.label}
+              item={item}
+              onClick={handleValueAdditionClick}
+            />
+          ))}
+        </SidebarSection>
+
+        {isLoggedIn && (
+          <SidebarSection
+            id="ais-profile"
+            title="Profile"
+            isOpen={isProfileOpen}
+            onToggle={() => setIsProfileOpen((prev) => !prev)}
+          >
+            {visibleProfileItems.map((item) => (
+              <SidebarItem
+                key={item.label}
+                item={item}
+                onClick={handleProfileClick}
+              />
+            ))}
+          </SidebarSection>
+        )}
+
+        <ul className="ais-items ais-links">
+          <SidebarItem
+            item={withActivePath(becomeContributorItem)}
+            onClick={handleBecomeContributorClick}
+          />
+          <SidebarItem item={becomeHostItem} onClick={handleBecomeHostClick} />
+        </ul>
+      </nav>
+
+      <div className="ais-foot">
+        {isLoggedIn ? (
+          <div className="ais-user">
+            <span className="ais-avatar" aria-hidden="true">
+              {userFullName.charAt(0).toUpperCase()}
+            </span>
+            <span className="ais-user-name">{userFullName}</span>
+            <button
+              type="button"
+              className="ais-logout"
+              onClick={handleSignOutClick}
+              aria-label="Log out"
+            >
+              <LuLogOut size={20} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="ais-login">
+            <h3 className="ais-login-title">Made for your goals</h3>
+            <p className="ais-login-text">
+              Log in to see where you should live, work and save more.
+            </p>
+            <button
+              type="button"
+              className="ais-login-btn"
+              onClick={handleLogInClick}
+            >
+              Login as Nomad
+            </button>
+          </div>
+        )}
+      </div>
+    </aside>
   );
 };
 

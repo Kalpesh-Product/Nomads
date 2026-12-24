@@ -50,7 +50,7 @@ const AiCareer = () => {
         <>
             <Seo path="/career" />
             <Container padding={false}>
-                <div className="py-8 md:py-12 lg:px-28 px-6">
+                <div className="py-8 md:py-12 px-6 lg:px-0">
                     <h3 className="font-comic text-3xl md:text-5xl lg:text-6xl font-semibold text-host mb-2">
                         JOIN OUR TEAM
                     </h3>

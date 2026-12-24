@@ -253,14 +253,14 @@ const AiBlogDetails = () => {
 
   if (sharedContentId && !location.state?.content && !searchParams.has("previewKey") && !sharedContent) {
     return (
-      <p role="status" className="mx-auto max-w-[80rem] p-4 text-gray-600">
+      <p role="status" className="mx-auto max-w-[80rem] p-4 text-gray-600 lg:mx-0 lg:px-0">
         {isSharedContentPending ? "Loading article..." : "This article is unavailable."}
       </p>
     );
   }
 
   return (
-    <div className="min-w-[70%] max-w-[80rem] lg:max-w-[80rem] mx-0 md:mx-auto p-4 lg:p-0">
+    <div className="min-w-[70%] max-w-[80rem] mx-0 md:mx-auto p-4 lg:mx-0 lg:p-0">
       {/* <button
         type="button"
         onClick={handleBackButtonClick}

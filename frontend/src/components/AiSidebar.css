@@ -1,0 +1,253 @@
+.ais {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 272px;
+  height: 100%;
+  border-right: 1px solid #e6ebf0;
+  background: #fff;
+  color: #0b1a35;
+  font-family: "Poppins", system-ui, sans-serif;
+}
+
+/* Desktop: slides away completely and gives its width back to the page. */
+.ais--inline {
+  margin-left: -272px;
+  visibility: hidden;
+  transition: margin-left 0.25s ease, visibility 0.25s;
+}
+
+.ais--inline.is-open {
+  margin-left: 0;
+  visibility: visible;
+}
+
+/* Tablet and mobile: slides over the page, below the header. */
+.ais--drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2101;
+  width: min(320px, calc(100% - 52px));
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease, visibility 0.25s;
+}
+
+.ais--drawer.is-open {
+  visibility: visible;
+  transform: none;
+}
+
+.ais-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2100;
+  background: rgba(11, 26, 53, 0.4);
+}
+
+.ais-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cfdbe5 transparent;
+}
+
+.ais-section + .ais-section,
+.ais-links {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e6ebf0;
+}
+
+.ais-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-family: "Playwrite US Modern", cursive;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.ais-heading:hover {
+  color: #0877b3;
+}
+
+.ais-heading svg {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.ais-heading[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.ais-items {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+}
+
+.ais-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.ais--drawer .ais-item {
+  min-height: 46px;
+  font-size: 14px;
+}
+
+.ais-item:hover {
+  background: #eef7fd;
+}
+
+.ais-item[aria-current] {
+  border-color: #bfe6f7;
+  background: #e6f6fd;
+  font-weight: 600;
+}
+
+.ais-item[aria-disabled="true"] {
+  background: transparent;
+  color: #5b6675;
+  cursor: default;
+}
+
+.ais-item-icon {
+  flex-shrink: 0;
+  color: #0a9fe0;
+}
+
+.ais-item-lock {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #7d8a99;
+}
+
+.ais-badge {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #e6f6fd;
+  color: #066594;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ais-foot {
+  flex-shrink: 0;
+  padding: 12px 14px 16px;
+}
+
+.ais-login {
+  padding: 16px;
+  border: 1px solid #dcebf4;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #e6f7fe, #f3fbff);
+}
+
+.ais-login-title {
+  font-family: "Playwrite US Modern", cursive;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ais-login-text {
+  margin: 4px 0 12px;
+  color: #2b3a52;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.ais-login-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: #0877b3;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.ais-login-btn:hover {
+  background: #066594;
+}
+
+.ais-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid #e6ebf0;
+  border-radius: 14px;
+}
+
+.ais-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e6f4fb;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ais-user-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ais-logout {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.ais-logout:hover {
+  background: #eef7fd;
+  color: #0877b3;
+}
+
+.ais :focus-visible {
+  outline: 2px solid #0a9fe0;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ais,
+  .ais-heading svg {
+    transition: none;
+  }
+}

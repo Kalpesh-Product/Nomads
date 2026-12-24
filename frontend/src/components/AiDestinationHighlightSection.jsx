@@ -1,5 +1,7 @@
 import { AiFillStar } from "react-icons/ai";
+import CardImage from "./CardImage";
 import ContentFavoriteButton from "./ContentFavoriteButton";
+import RevealGrid from "./RevealGrid";
 
 const DEFAULT_HIGHLIGHT_IMAGE = "/images/goa-image.jpg";
 
@@ -66,15 +68,14 @@ export const HighlightCard = ({ item, kind, onClick, showRemoveFavoriteIcon = fa
       className="flex w-full cursor-pointer flex-col gap-2 rounded-lg bg-white text-left transition-transform hover:scale-[1.01]"
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-gray-100">
-        <img
+        <CardImage
+          useCardCopy={false}
           src={imageSrc}
+          fallbackSrc={DEFAULT_HIGHLIGHT_IMAGE}
           alt={item.title}
-          className="h-full w-full object-cover transition-transform hover:scale-105"
+          wrapperClassName="h-full w-full transition-transform hover:scale-105"
+          className="h-full w-full object-cover"
           loading="lazy"
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = DEFAULT_HIGHLIGHT_IMAGE;
-          }}
         />
         {["blog", "news", "place", "event"].includes(kind) && item._id && (
           <ContentFavoriteButton item={item} kind={kind} showRemoveFavoriteIcon={showRemoveFavoriteIcon} />
@@ -157,16 +158,14 @@ const AiDestinationHighlightSection = ({
       <h2 className="mb-5 text-subtitle font-semibold text-secondary-dark">
         {title}
       </h2>
-      <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-3 lg:grid-cols-5">
-        {items.map((item) => (
-          <HighlightCard
-            key={item.id}
-            item={item}
-            kind={kind}
-            onClick={onCardClick}
-          />
-        ))}
-      </div>
+      <RevealGrid
+        items={items}
+        getKey={(item) => item.id}
+        className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-3 lg:grid-cols-5"
+        renderItem={(item) => (
+          <HighlightCard item={item} kind={kind} onClick={onCardClick} />
+        )}
+      />
       {onViewMore && (
         <div className="mt-4 text-right">
           <button

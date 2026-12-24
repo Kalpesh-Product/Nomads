@@ -195,8 +195,8 @@ const AiWorldRankings = () => {
   return (
     <div className="min-h-full bg-white">
       <main className="py-8">
-        <div className="min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 px-6 sm:px-6 lg:mx-auto lg:px-0">
-          <div className=" rounded-[10px] bg-white py-6 px-4">
+        <div className="min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 px-6 sm:px-6 lg:mx-auto lg:px-0">
+          <div className="rounded-[10px] bg-white py-6">
             <div className="flex items-center gap-5">
               <button
                 type="button"
@@ -207,7 +207,7 @@ const AiWorldRankings = () => {
                 <HiOutlineArrowLeft size={18} />
               </button>
 
-              <div className="flex flex-1 items-center rounded-full border border-black/15 bg-white px-4 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)] ml-20 mr-36 ">
+              <div className="flex flex-1 items-center rounded-full border border-black/15 bg-white px-4 py-2 shadow-[0_2px_6px_rgba(0,0,0,0.03)]">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="rounded-full border border-black/30 px-4 py-2 text-xs font-medium text-black/85">
                     World Rankings
@@ -233,8 +233,8 @@ const AiWorldRankings = () => {
               </div>
             </div>
 
-            <div className="relative px-28">
-              <div className="relative z-30 mt-6 mx-4">
+            <div className="relative">
+              <div className="relative z-30 mt-6">
                 <div className="flex flex-wrap gap-8">
                   {/* {filters.map((filter) => {
                     const isActive = filter === activeFilter;
@@ -290,7 +290,7 @@ const AiWorldRankings = () => {
                     {typedHeading}
                   </p>
 
-                  <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3 ">
+                  <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3 min-[1680px]:grid-cols-4">
                     {destinationCards.map((destination) => (
                       <article
                         key={`${destination.city}-${destination.country}`}

@@ -8,7 +8,6 @@ import {
 import Footer from "../components/Footer";
 // import { Toaster } from "react-hot-toast";
 import { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
 import AiHeader from "../components/AiHeader";
 import AiSidebar from "../components/AiSidebar";
 import AiFooter, { AiBetaBanner } from "../components/AiFooter";
@@ -59,7 +58,20 @@ const writeAiScrollPosition = (location, scrollTop) => {
 const readAiScrollPosition = (location) =>
   readAiScrollPositions()[getAiScrollPositionKey(location)];
 
-const MANUAL_SEARCH_COMPACT_WIDTH = 820;
+const SIDEBAR_ID = "nomad-ai-sidebar";
+const SIDEBAR_STORAGE_KEY = "nomadAiSidebarOpen";
+const SIDEBAR_DEFAULT_OPEN_WIDTH = 1536;
+
+// Remembers the visitor's choice; until they make one, only wide screens start open.
+const readSidebarOpen = () => {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (saved !== null) return saved === "true";
+  } catch {
+    // Fall through to the default in restricted browsers.
+  }
+  return window.innerWidth >= SIDEBAR_DEFAULT_OPEN_WIDTH;
+};
 
 const HIDE_STICKY_BAR_PREFIXES = [];
 
@@ -119,25 +131,34 @@ const NomadAiLayout = () => {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
   const contentRef = useRef(null);
+  const isHomePage = location.pathname === "/";
+
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(readSidebarOpen);
   const isContributionPage = /^\/contributions(?:\/|$)/.test(location.pathname);
   const [isTabletWidth, setIsTabletWidth] = useState(() => window.innerWidth < 1024);
-  const [isManualSearchCompact, setIsManualSearchCompact] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      location.pathname.startsWith("/manual-search") &&
-      window.innerWidth <= MANUAL_SEARCH_COMPACT_WIDTH,
-  );
+  const isMenuOpen = isTabletWidth ? isMobileSidebarOpen : isSidebarOpen;
 
-  const formData = useSelector((state) => state.location.formValues);
-  const useCompactNavigation = isManualSearchCompact || (isContributionPage && isTabletWidth);
+  const handleMenuToggle = () => {
+    if (isTabletWidth) {
+      setIsMobileSidebarOpen((prev) => !prev);
+      return;
+    }
+
+    const nextOpen = !isSidebarOpen;
+    setIsSidebarOpen(nextOpen);
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(nextOpen));
+    } catch {
+      // The choice just isn't remembered in restricted browsers.
+    }
+  };
 
   useEffect(() => {
     const updateTabletWidth = () => setIsTabletWidth(window.innerWidth < 1024);
     window.addEventListener("resize", updateTabletWidth);
     return () => window.removeEventListener("resize", updateTabletWidth);
   }, []);
-  console.log("formData from layout : ", formData);
 
   useEffect(() => {
     const scrollContainer = contentRef.current;
@@ -176,19 +197,14 @@ const NomadAiLayout = () => {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    const updateManualSearchCompactMode = () => {
-      setIsManualSearchCompact(
-        location.pathname.startsWith("/manual-search") &&
-          window.innerWidth <= MANUAL_SEARCH_COMPACT_WIDTH,
-      );
+    if (!isMobileSidebarOpen) return undefined;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setIsMobileSidebarOpen(false);
     };
-
-    updateManualSearchCompactMode();
-    window.addEventListener("resize", updateManualSearchCompactMode);
-
-    return () =>
-      window.removeEventListener("resize", updateManualSearchCompactMode);
-  }, [location.pathname]);
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isMobileSidebarOpen]);
 
   const shouldShowStickyBar = (() => {
     if (location.pathname === "/") return false;
@@ -361,34 +377,39 @@ const NomadAiLayout = () => {
     navigateBackWithinApp(navigate);
   };
 
+  const sidebar = (
+    <AiSidebar
+      id={SIDEBAR_ID}
+      isOpen={isMenuOpen}
+      isDrawer={isTabletWidth}
+      onNavigate={() => setIsMobileSidebarOpen(false)}
+    />
+  );
+
   return (
     <div className={`flex h-screen bg-white ${isContributionPage ? "contributions-layout" : ""}`}>
-      <div className={useCompactNavigation ? "hidden" : "hidden sm:block"}>
-        <AiSidebar />
+      {!isTabletWidth && sidebar}
+
+      {/* The header shares the page's column so its edges match the content and footer. */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative z-50 w-full shrink-0">
+        <AiHeader
+          onMenuToggle={handleMenuToggle}
+          isMenuOpen={isMenuOpen}
+          isMenuDrawer={isTabletWidth}
+          menuId={SIDEBAR_ID}
+        />
       </div>
 
-      {isMobileSidebarOpen && (
-        <div
-          className={`fixed inset-0 z-[2100] bg-black/35 ${
-            useCompactNavigation ? "" : "sm:hidden"
-          }`}
-          onClick={() => setIsMobileSidebarOpen(false)}
-          aria-hidden="true"
-        >
-          <AiSidebar
-            isMobileOverlay
-            onClose={() => setIsMobileSidebarOpen(false)}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {isTabletWidth && sidebar}
+        {isTabletWidth && isMobileSidebarOpen && (
+          <div
+            className="ais-scrim"
+            onClick={() => setIsMobileSidebarOpen(false)}
+            aria-hidden="true"
           />
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="sticky top-0 z-50 w-full">
-          <AiHeader
-            onMobileSidebarToggle={() => setIsMobileSidebarOpen(true)}
-            forceMobileNavigation={useCompactNavigation}
-          />
-        </div>
+        )}
         {shouldShowStickyBar && (
           <div className="w-full bg-white">
             <div
@@ -401,8 +422,8 @@ const NomadAiLayout = () => {
               <div
                 className={
                   isProductAlignedPage
-                    ? "mx-0 lg:min-w-[75%] lg:max-w-[80rem] lg:mx-auto"
-                    : "min-w-[75%] max-w-[80rem] lg:max-w-[80rem] mx-0 lg:mx-auto px-1 sm:px-6 lg:px-0"
+                    ? "mx-0"
+                    : "mx-0 px-1 sm:px-6 md:px-0"
                 }
               >
               <AiStickyBackBreadcrumb
@@ -422,15 +443,17 @@ const NomadAiLayout = () => {
         <div
           id="nomad-ai-scroll-container"
           ref={contentRef}
-          className="flex-1 overflow-auto custom-scrollbar-hide"
+          className="min-h-0 flex-1 overflow-auto custom-scrollbar-hide"
         >
           <div
             className={
-              isContributionPage
+              isHomePage
+                ? "min-w-0"
+                : isContributionPage
                 ? "contributions-body min-h-[calc(100vh-100px)] px-1 md:px-6 lg:px-20"
                 : isProductAlignedPage
                   ? "px-1 lg:px-20 min-h-[calc(100vh-100px)]"
-                  : "px-1 md:px-6 lg:px-6 xl:px-10 2xl:px-12 min-h-[calc(100vh-100px)]"
+                  : "px-1 md:px-6 lg:px-20 min-h-[calc(100vh-100px)]"
             }
           >
             <Outlet />
@@ -444,6 +467,7 @@ const NomadAiLayout = () => {
             )}
         </div>
         <BackToTopButton scrollContainerRef={contentRef} />
+      </div>
       </div>
     </div>
   );

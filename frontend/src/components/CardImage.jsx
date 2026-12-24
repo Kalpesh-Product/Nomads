@@ -11,6 +11,7 @@ const CardImage = ({
   className = "",
   wrapperClassName = "",
   useCardCopy = true,
+  fallbackSrc,
   ...imgProps
 }) => {
   const preferred = useCardCopy ? cardImageUrl(src) : src;
@@ -30,8 +31,12 @@ const CardImage = ({
   }, [current]);
 
   const handleError = () => {
-    if (current !== src && src) {
+    if (current !== src && current !== fallbackSrc && src) {
       setCurrent(src); // card copy missing - use the full-size picture
+      return;
+    }
+    if (fallbackSrc && current !== fallbackSrc) {
+      setCurrent(fallbackSrc);
       return;
     }
     setStatus("failed");
