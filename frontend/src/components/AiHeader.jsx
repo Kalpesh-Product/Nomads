@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Drawer, Avatar, Popover, CircularProgress } from "@mui/material";
 import { IoCloseSharp } from "react-icons/io5";
 import { LuMenu, LuX } from "react-icons/lu";
-import { FiChevronDown, FiUser } from "react-icons/fi";
+import { FiChevronDown } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useNomadLoginState from "../hooks/useNomadLoginState";
 import AiContainer from "./AiContainer";
@@ -597,26 +597,6 @@ const AiHeader = ({
                 </Link>
               )}
 
-              {!isLoggedIn && (
-                <button
-                  type="button"
-                  className="aih-profile-btn aih-profile-btn--guest"
-                  onClick={handleAvatarClick}
-                  aria-label="Account menu"
-                  aria-haspopup="menu"
-                  aria-expanded={openPopover}
-                >
-                  <span className="aih-profile-avatar" aria-hidden="true">
-                    <FiUser size={16} />
-                  </span>
-                  <FiChevronDown
-                    size={14}
-                    className="aih-profile-chevron"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-
               {isLoggedIn && (
                 <button
                   type="button"
@@ -641,6 +621,16 @@ const AiHeader = ({
 
           {/* Mobile Menu Button */}
           <div className="h-full px-2 lg:hidden flex items-center gap-2">
+            {!isLoggedIn && (
+              <Link
+                to={`/login${location.search}`}
+                state={{ redirectTo: getNomadLoginRedirectPath() }}
+                className="aih-login-btn"
+              >
+                Login
+              </Link>
+            )}
+
             {isLoggedIn && (
               <Avatar
                 onClick={handleAvatarClick}
@@ -683,17 +673,6 @@ const AiHeader = ({
               }}
             >
               <div className="aih-menu" role="menu" aria-label="Profile">
-                {!isLoggedIn && (
-                  <Link
-                    to={`/login${location.search}`}
-                    role="menuitem"
-                    state={{ redirectTo: getNomadLoginRedirectPath() }}
-                    onClick={handlePopoverClose}
-                    className="aih-menu-item"
-                  >
-                    Login as Nomad
-                  </Link>
-                )}
                 {isLoggedIn && (
                   <>
                     <button

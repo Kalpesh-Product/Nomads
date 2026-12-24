@@ -129,15 +129,6 @@
   box-shadow: 0 2px 10px rgba(11, 26, 53, 0.08);
 }
 
-.aih-profile-btn--guest {
-  height: 44px;
-  padding: 0 6px 0 4px;
-}
-
-.aih-profile-btn--guest .aih-profile-avatar {
-  background: #eef3f8;
-}
-
 .aih-profile-avatar {
   display: inline-flex;
   align-items: center;
