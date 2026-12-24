@@ -13,11 +13,16 @@ import {
 } from "../controllers/visaRuleController.js";
 
 // ---------------------------------------------------------------------------
-// WORLD RANKING TOOLS (Algo 2.0, statewiseweightsv2 only) - READ-ONLY
+// WORLD RANKING TOOLS (Algo 2.0, statewiseweightsv2 only)
 // Registered on the shared MCP server in visaRuleMcpTools.js. Scores come from
 // the same formulas as the website (stateWiseWeightCalculation.js), and only
 // active destinations are ranked because the website hides inactive ones.
+// update_ranking_scores is the only tool here that writes, and it can only
+// change base scores of an existing destination.
 // ---------------------------------------------------------------------------
+const FACTORS = Object.keys(FACTOR_LABELS);
+const MIN_SCORE = 1;
+const MAX_SCORE = 10;
 const CATEGORIES = Object.keys(STATEWISE_WEIGHT_FORMULAS);
 const DEFAULT_CATEGORY = "bestForNomads";
 const DEFAULT_LIMIT = 10;
@@ -27,6 +32,35 @@ const VISA_REQUIREMENTS = VisaRuleV2.schema
   .enumValues.filter(Boolean);
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+
+const destinationProperties = {
+  destination: {
+    type: "string",
+    description: "Destination city or state (e.g. 'Bali', 'Lisbon')",
+  },
+  country: {
+    type: "string",
+    description: "Country, needed only if the destination name exists in several countries",
+  },
+};
+
+const scoresSchema = (description, valueSchema) => ({
+  type: "object",
+  description,
+  properties: Object.fromEntries(
+    FACTORS.map((factor) => [
+      factor,
+      { ...valueSchema, description: FACTOR_LABELS[factor] },
+    ]),
+  ),
+  additionalProperties: false,
+  minProperties: 1,
+});
+
+const newScoresSchema = scoresSchema(
+  "New base scores from 1 to 10. Include only the scores to change.",
+  { type: "number", minimum: MIN_SCORE, maximum: MAX_SCORE },
+);
 
 export const worldRankingTools = [
   {
@@ -43,14 +77,7 @@ export const worldRankingTools = [
     inputSchema: {
       type: "object",
       properties: {
-        destination: {
-          type: "string",
-          description: "Destination city or state (e.g. 'Bali', 'Lisbon')",
-        },
-        country: {
-          type: "string",
-          description: "Country, needed only if the destination name exists in several countries",
-        },
+        ...destinationProperties,
         category: {
           type: "string",
           enum: CATEGORIES,
@@ -97,6 +124,40 @@ export const worldRankingTools = [
       },
     },
     annotations: READ_ONLY,
+  },
+  {
+    name: "preview_ranking_update",
+    description:
+      "Dry run: show how new base scores would change a destination's category scores, labels and worldwide positions. Saves nothing. Run this and show the user the result before update_ranking_scores.",
+    inputSchema: {
+      type: "object",
+      properties: { ...destinationProperties, scores: newScoresSchema },
+      required: ["destination", "scores"],
+    },
+    annotations: READ_ONLY,
+  },
+  {
+    name: "update_ranking_scores",
+    description:
+      "Save new base scores for one existing destination in statewiseweightsv2. Changes live rankings immediately. Needs the current values from preview_ranking_update, and is rejected if they are out of date.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...destinationProperties,
+        scores: newScoresSchema,
+        expectedCurrentScores: scoresSchema(
+          "The expectedCurrentScores returned by preview_ranking_update, for the same scores.",
+          { type: ["number", "null"] },
+        ),
+      },
+      required: ["destination", "scores", "expectedCurrentScores"],
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
   },
 ];
 
@@ -149,13 +210,12 @@ const listRankingCategories = () =>
     })),
   });
 
-const getDestinationRanking = async (args) => {
+// Returns { match } for exactly one destination, otherwise { notFound }.
+const findDestination = (all, args) => {
   const destination = clean(args.destination);
   const country = clean(args.country);
   if (!destination) throw new Error("destination is required.");
-  const categories = args.category ? [requireCategory(args.category)] : CATEGORIES;
 
-  const all = await loadDestinations();
   const key = normalizeCountryKey(destination);
   const inCountry = country
     ? all.filter(
@@ -164,13 +224,13 @@ const getDestinationRanking = async (args) => {
     : all;
   const matches = inCountry.filter((item) => normalizeCountryKey(item.state) === key);
 
-  if (matches.length !== 1) {
-    const options = matches.length
-      ? matches
-      : inCountry.filter(
-          (item) => key && normalizeCountryKey(item.state).includes(key),
-        );
-    return jsonResult({
+  if (matches.length === 1) return { match: matches[0] };
+
+  const options = matches.length
+    ? matches
+    : inCountry.filter((item) => key && normalizeCountryKey(item.state).includes(key));
+  return {
+    notFound: {
       found: false,
       message: matches.length
         ? `"${destination}" matches several destinations. Give the country too.`
@@ -178,10 +238,16 @@ const getDestinationRanking = async (args) => {
       suggestions: options
         .slice(0, 10)
         .map((item) => ({ destination: item.state, country: item.country })),
-    });
-  }
+    },
+  };
+};
 
-  const [match] = matches;
+const getDestinationRanking = async (args) => {
+  const categories = args.category ? [requireCategory(args.category)] : CATEGORIES;
+  const all = await loadDestinations();
+  const { match, notFound } = findDestination(all, args);
+  if (notFound) return jsonResult(notFound);
+
   const active = all.filter((item) => item.isActive === true);
   const isRanked = match.isActive === true;
 
@@ -197,10 +263,7 @@ const getDestinationRanking = async (args) => {
       : { note: "Inactive: hidden on the website, so it has no position." }),
     updatedAt: match.updatedAt,
     baseScores: Object.fromEntries(
-      Object.keys(FACTOR_LABELS).map((factor) => [
-        factor,
-        match.weight?.[factor] ?? null,
-      ]),
+      FACTORS.map((factor) => [factor, match.weight?.[factor] ?? null]),
     ),
     categories: categories.map((category) => ({
       category,
@@ -295,10 +358,118 @@ const searchWorldRanking = async (args) => {
   });
 };
 
+const parseNewScores = (scores) => {
+  if (!scores || typeof scores !== "object" || Array.isArray(scores)) {
+    throw new Error("scores must be an object, for example { internet: 8 }.");
+  }
+  const entries = Object.entries(scores);
+  if (!entries.length) throw new Error("Give at least one score to change.");
+  for (const [factor, value] of entries) {
+    if (!FACTORS.includes(factor)) {
+      throw new Error(`Unknown score "${factor}". Use one of: ${FACTORS.join(", ")}.`);
+    }
+    if (!Number.isFinite(value) || value < MIN_SCORE || value > MAX_SCORE) {
+      throw new Error(`${factor} must be a number from ${MIN_SCORE} to ${MAX_SCORE}.`);
+    }
+  }
+  return entries;
+};
+
+const previewRankingUpdate = async (args) => {
+  const entries = parseNewScores(args.scores);
+  const all = await loadDestinations();
+  const { match, notFound } = findDestination(all, args);
+  if (notFound) return jsonResult(notFound);
+
+  const weight = { ...match.weight, ...Object.fromEntries(entries) };
+  const updated = { ...match, weight, scores: stateWiseWeightCalculation(weight) };
+  const isRanked = match.isActive === true;
+  const activeBefore = all.filter((item) => item.isActive === true);
+  const activeAfter = activeBefore.map((item) => (item === match ? updated : item));
+  const positionOf = (list, item, category) =>
+    isRanked ? sortByCategory(list, category).indexOf(item) + 1 : null;
+
+  return jsonResult({
+    found: true,
+    saved: false,
+    destination: match.state,
+    country: match.country,
+    isActive: isRanked,
+    scoreChanges: entries.map(([factor, proposed]) => {
+      const current = match.weight?.[factor] ?? null;
+      return { factor, current, proposed, changed: current !== proposed };
+    }),
+    affectedCategories: CATEGORIES.filter(
+      (category) => updated.scores[category] !== match.scores[category],
+    ).map((category) => ({
+      category,
+      scoreBefore: match.scores[category],
+      scoreAfter: updated.scores[category],
+      labelBefore: getLabelForScore(category, match.scores[category]),
+      labelAfter: getLabelForScore(category, updated.scores[category]),
+      worldPositionBefore: positionOf(activeBefore, match, category),
+      worldPositionAfter: positionOf(activeAfter, updated, category),
+    })),
+    expectedCurrentScores: Object.fromEntries(
+      entries.map(([factor]) => [factor, match.weight?.[factor] ?? null]),
+    ),
+  });
+};
+
+const updateRankingScores = async (args) => {
+  const entries = parseNewScores(args.scores);
+  const expected = args.expectedCurrentScores ?? {};
+  for (const [factor] of entries) {
+    const value = expected[factor];
+    if (value !== null && !Number.isFinite(value)) {
+      throw new Error(
+        `expectedCurrentScores.${factor} is missing. Run preview_ranking_update first.`,
+      );
+    }
+  }
+  if (entries.every(([factor, value]) => expected[factor] === value)) {
+    throw new Error("Nothing to change: the new scores equal the current scores.");
+  }
+
+  const { match, notFound } = findDestination(await loadDestinations(), args);
+  if (notFound) throw new Error(`${notFound.message} Nothing was saved.`);
+
+  // The old values are part of the filter, so the check and the write are one
+  // atomic step: a change made since the preview means nothing is matched.
+  const filter = { _id: match._id };
+  const changes = {};
+  for (const [factor, value] of entries) {
+    filter[`weight.${factor}`] = expected[factor];
+    changes[`weight.${factor}`] = value;
+  }
+  const result = await StateWiseWeightV2.updateOne(
+    filter,
+    { $set: changes },
+    { runValidators: true },
+  );
+  if (result.matchedCount !== 1) {
+    throw new Error(
+      "Nothing was saved: the current scores differ from expectedCurrentScores. Run preview_ranking_update again.",
+    );
+  }
+
+  return jsonResult({
+    success: true,
+    destination: match.state,
+    country: match.country,
+    previousScores: Object.fromEntries(
+      entries.map(([factor]) => [factor, expected[factor]]),
+    ),
+    newScores: Object.fromEntries(entries),
+  });
+};
+
 const handlers = {
   list_ranking_categories: listRankingCategories,
   get_destination_ranking: getDestinationRanking,
   search_world_ranking: searchWorldRanking,
+  preview_ranking_update: previewRankingUpdate,
+  update_ranking_scores: updateRankingScores,
 };
 
 export const isWorldRankingTool = (name) => Object.hasOwn(handlers, name);
