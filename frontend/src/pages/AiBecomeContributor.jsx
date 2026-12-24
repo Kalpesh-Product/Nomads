@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  InputAdornment,
   MenuItem,
   TextField,
 } from "@mui/material";
@@ -17,6 +16,9 @@ import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { HiCheck } from "react-icons/hi";
 import Seo from "../components/Seo";
+import { normalizeCallingCode } from "../utils/validators";
+import CountryPhoneFields from "../components/CountryPhoneFields";
+import ValidatedEmailField from "../components/ValidatedEmailField";
 
 const floatingLabelSx = {
   color: "black",
@@ -142,14 +144,10 @@ const AiBecomeContributor = () => {
   const isLoggedIn = Boolean(auth?.user);
   const countries = useMemo(() => Country.getAllCountries(), []);
   const { handleSubmit, control, reset, setValue, watch } = useForm({
+    mode: "onChange",
     defaultValues,
   });
   const selectedContributionTypes = watch("contributionType");
-  const selectedCountry = watch("currentCountry");
-  const selectedCountryData = useMemo(
-    () => countries.find((country) => country.name === selectedCountry) || null,
-    [countries, selectedCountry],
-  );
   const messagePrefix = isLoggedIn
     ? (auth?.user?.fullName?.split(" ")[0] || "User") + ", "
     : "Hey, ";
@@ -266,7 +264,7 @@ const AiBecomeContributor = () => {
 
   const handleCountryChange = (countryName, onChange) => {
     const country = countries.find((item) => item.name === countryName);
-    const phonePrefix = country?.phonecode ? `+${country.phonecode}` : "";
+    const phonePrefix = normalizeCallingCode(country?.phonecode);
 
     onChange(countryName);
     setValue("contactCode", phonePrefix, {
@@ -557,91 +555,16 @@ const AiBecomeContributor = () => {
                   )}
                 />
 
-                <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
-                  <Controller
-                    name="contactCode"
-                    control={control}
-                    render={({ field }) => (
-                      <TextField
-                        {...field}
-                        label="Code"
-                        variant="standard"
-                        InputLabelProps={{ sx: floatingLabelSx }}
-                        InputProps={{
-                          startAdornment: selectedCountryData?.isoCode ? (
-                            <InputAdornment position="start">
-                              <Box
-                                component="img"
-                                src={getFlagIconUrl(
-                                  selectedCountryData.isoCode,
-                                )}
-                                alt={`${selectedCountryData.name} flag`}
-                                sx={{ width: 20, height: 15, flexShrink: 0 }}
-                                loading="lazy"
-                              />
-                            </InputAdornment>
-                          ) : null,
-                        }}
-                        inputProps={{ readOnly: true }}
-                        sx={{ width: "20%" }}
-                      />
-                    )}
-                  />
-                  <Box
-                    sx={{
-                      width: "1px",
-                      height: "100%",
-                      backgroundColor: "#ccc",
-                    }}
-                  />
-                  <Controller
-                    name="contactNumber"
-                    control={control}
-                    rules={{
-                      required: "Contact number is required",
-                      pattern: {
-                        value: /^[0-9]{7,15}$/,
-                        message: "Please enter a valid phone number",
-                      },
-                    }}
-                    render={({ field, fieldState }) => (
-                      <TextField
-                        {...field}
-                        fullWidth
-                        label="Contact Number"
-                        variant="standard"
-                        type="tel"
-                        error={!!fieldState.error}
-                        helperText={fieldState.error?.message}
-                        InputLabelProps={{ sx: floatingLabelSx }}
-                        sx={{ flex: 1 }}
-                      />
-                    )}
-                  />
-                </Box>
-
-                <Controller
-                  name="email"
+                <CountryPhoneFields
                   control={control}
-                  rules={{
-                    required: "Email is required",
-                    pattern: {
-                      value:
-                        /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
-                      message: "Invalid email address",
-                    },
-                  }}
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Email"
-                      variant="standard"
-                      error={!!fieldState.error}
-                      helperText={fieldState.error?.message}
-                      InputLabelProps={{ sx: floatingLabelSx }}
-                    />
-                  )}
+                  setValue={setValue}
+                  numberLabel="Contact Number"
+                  floatingLabelSx={floatingLabelSx}
+                />
+
+                <ValidatedEmailField
+                  control={control}
+                  floatingLabelSx={floatingLabelSx}
                 />
 
                 <div className="md:col-span-2">

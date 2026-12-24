@@ -81,6 +81,10 @@ const userSchema = new mongoose.Schema(
     favoriteNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
     favoritePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
     favoriteEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
+    likeBlogs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Blog" }],
+    likeNews: [{ type: mongoose.Schema.Types.ObjectId, ref: "News" }],
+    likePlaces: [{ type: mongoose.Schema.Types.ObjectId, ref: "Place" }],
+    likeEvents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Event" }],
     isBlogger: {
       type: Boolean,
       default: false,
@@ -94,6 +98,13 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
     isPlaceWriter: {
+      type: Boolean,
+      default: false,
+    },
+    // Testing-phase gate for the Destination Comparison feature — staff turn
+    // this on per user in Master Panel until the feature is verified and
+    // made public. See AiSidebar.jsx's flag-gated menu items.
+    hasDestinationComparisonAccess: {
       type: Boolean,
       default: false,
     },

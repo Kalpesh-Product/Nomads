@@ -26,6 +26,7 @@ const HIDE_STICKY_BAR_EXACT_PATHS = new Set([
 ]);
 
 const AI_SCROLL_POSITIONS_STORAGE_KEY = "nomadAiScrollPositions";
+const DEFAULT_OUTLET_GUTTERS_CLASS = "px-1 md:px-6 lg:px-20";
 
 const getAiScrollPositionKey = (location) =>
   location.key && location.key !== "default"
@@ -226,8 +227,13 @@ const NomadAiLayout = () => {
   const isDestinationDetailPage =
     location.pathname.startsWith("/places/") ||
     location.pathname.startsWith("/events/");
+  const isDestinationComparisonPage = /^\/destination-comparison\/?$/i.test(location.pathname);
 
   const routeBreadcrumbs = (() => {
+    if (isDestinationComparisonPage) {
+      return [{ label: "Destination Comparison" }];
+    }
+
     if (
       location.pathname === "/world-rankings" ||
       location.pathname === "/verticals" ||
@@ -239,6 +245,7 @@ const NomadAiLayout = () => {
       location.pathname.startsWith("/search/increaseyoursavings/results") ||
       location.pathname.startsWith("/search/advanceyourcareer/results") ||
       location.pathname.startsWith("/search/findyourcommunity/results") ||
+      location.pathname.startsWith("/search/destinationcomparison/results") ||
       location.pathname.startsWith("/listings-list") ||
       location.pathname.startsWith("/visa-support") ||
       location.pathname.startsWith("/overall-activation-support") ||
@@ -387,7 +394,10 @@ const NomadAiLayout = () => {
   );
 
   return (
-    <div className={`flex h-screen bg-white ${isContributionPage ? "contributions-layout" : ""}`}>
+    <div
+      data-destination-comparison-layout={isDestinationComparisonPage || undefined}
+      className={`flex bg-white ${isDestinationComparisonPage ? "h-dvh overflow-hidden" : "h-screen"} ${isContributionPage ? "contributions-layout" : ""}`}
+    >
       {!isTabletWidth && sidebar}
 
       {/* The header shares the page's column so its edges match the content and footer. */}
@@ -443,17 +453,19 @@ const NomadAiLayout = () => {
         <div
           id="nomad-ai-scroll-container"
           ref={contentRef}
-          className="min-h-0 flex-1 overflow-auto custom-scrollbar-hide"
+          className={`min-h-0 flex-1 overflow-auto custom-scrollbar-hide ${isDestinationComparisonPage ? "flex flex-col overscroll-y-none" : ""}`}
         >
           <div
             className={
               isHomePage
                 ? "min-w-0"
+                : isDestinationComparisonPage
+                ? `${DEFAULT_OUTLET_GUTTERS_CLASS} grow shrink-0`
                 : isContributionPage
                 ? "contributions-body min-h-[calc(100vh-100px)] px-1 md:px-6 lg:px-20"
                 : isProductAlignedPage
                   ? "px-1 lg:px-20 min-h-[calc(100vh-100px)]"
-                  : "px-1 md:px-6 lg:px-20 min-h-[calc(100vh-100px)]"
+                  : `${DEFAULT_OUTLET_GUTTERS_CLASS} min-h-[calc(100vh-100px)]`
             }
           >
             <Outlet />

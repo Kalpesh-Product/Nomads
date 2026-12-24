@@ -9,6 +9,7 @@ import useAuth from "../hooks/useAuth";
 import useContributorRoleSync from "../hooks/useContributorRoleSync";
 import useLogout from "../hooks/useLogout";
 import {
+  LuArrowLeftRight,
   LuAward,
   LuBriefcase,
   LuChartNoAxesColumn,
@@ -48,6 +49,7 @@ const goalSlugByLabel = {
   "Increase Your Savings": "increaseyoursavings",
   "Advance Your Career": "advanceyourcareer",
   "Find Your Community": "findyourcommunity",
+  "Destination Comparison": "destinationcomparison",
 };
 
 const getSearchPathForGoal = (goalLabel) => {
@@ -92,6 +94,17 @@ const recommendationItems = [
     path: getSearchPathForGoal("Find Your Community"),
   },
   { label: "Classic Search", icon: LuSearch, path: "/manual-search" },
+  {
+    label: "Destination Comparison",
+    description:
+      "Compare 2-4 nomad destinations side by side on the factors behind any WoNo attribute.",
+    icon: LuArrowLeftRight,
+    path: getSearchPathForGoal("Destination Comparison"),
+    // Testing-phase gate — staff turn this on per nomad user in Master
+    // Panel until the feature is verified and made public. See
+    // hasDestinationComparisonAccess on NomadUser and useContributorRoleSync.
+    flag: "hasDestinationComparisonAccess",
+  },
 ];
 
 const valueAdditionItems = [
@@ -386,20 +399,24 @@ const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
 
   const normalizedPath = normalizePath(location.pathname);
   const redirectGoal = normalizedPath.match(/^\/login\/([^/]+)$/)?.[1];
-  const profileTab =
+  const requestedTab =
     new URLSearchParams(location.search).get("tab") || "profile";
+  // "Liked" is a section of the Favorites tab.
+  const profileTab = requestedTab === "liked" ? "favorites" : requestedTab;
   const withActivePath = (item) => ({
     ...item,
     active: Boolean(item.path) && isPathWithin(normalizedPath, item.path),
   });
 
   // The login page keeps the goal the visitor was heading to highlighted.
-  const recommendations = recommendationItems.map((item) => ({
-    ...item,
-    active:
-      isPathWithin(normalizedPath, item.path) ||
-      (Boolean(redirectGoal) && goalSlugByLabel[item.label] === redirectGoal),
-  }));
+  const recommendations = recommendationItems
+    .filter((item) => !item.flag || Boolean(auth?.user?.[item.flag]))
+    .map((item) => ({
+      ...item,
+      active:
+        isPathWithin(normalizedPath, item.path) ||
+        (Boolean(redirectGoal) && goalSlugByLabel[item.label] === redirectGoal),
+    }));
   const profileTabItems = profileItems.map((item) => ({
     ...item,
     active: normalizedPath === "/profile" && item.tab === profileTab,

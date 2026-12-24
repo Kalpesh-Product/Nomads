@@ -25,6 +25,12 @@ import { FaCheck } from "react-icons/fa";
 import useAuth from "../../hooks/useAuth";
 import AiStickyBackBreadcrumb from "../../components/AiStickyBackBreadcrumb";
 import { navigateBackWithinApp } from "../../utils/navigationHistory";
+import {
+  isValidEmail,
+  normalizeCallingCode,
+} from "../../utils/validators";
+import CountryPhoneFields from "../../components/CountryPhoneFields";
+import ValidatedEmailField from "../../components/ValidatedEmailField";
 
 const AiHostPricing = React.lazy(() => import("./AiHostPricing"));
 const UploadFileInput = React.lazy(
@@ -134,52 +140,7 @@ const getFlagIconUrl = (isoCode) =>
 
 // country-state-city's phonecode is inconsistent ("355", "+1-684", "+358-18"
 // ...) — normalize to a plain "+<callingCode>" for display and comparison.
-const getCallingCode = (phonecode) => {
-  const raw = String(phonecode || "").replace(/^\+/, "").split("-")[0];
-  return raw ? `+${raw}` : "";
-};
-
-const isValidSignupEmail = (value = "") => {
-  const email = value.trim();
-  const invalidMessage = "Enter a valid email address";
-
-  if (!email) return "Email is required";
-  if (email.length > 254) return invalidMessage;
-  if (!/^[\x21-\x7E]+$/.test(email)) return invalidMessage;
-
-  const emailParts = email.split("@");
-  if (emailParts.length !== 2) return invalidMessage;
-
-  const [localPart, domain] = emailParts;
-  if (!localPart || !domain) return invalidMessage;
-  if (localPart.length > 64 || domain.length > 253) return invalidMessage;
-  if (
-    localPart.startsWith(".") ||
-    localPart.endsWith(".") ||
-    localPart.includes("..") ||
-    domain.includes("..")
-  ) {
-    return invalidMessage;
-  }
-  if (!/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$/.test(localPart)) {
-    return invalidMessage;
-  }
-
-  const domainLabels = domain.split(".");
-  if (domainLabels.length < 2) return invalidMessage;
-
-  const labelsAreValid = domainLabels.every((label) =>
-    /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label),
-  );
-  if (!labelsAreValid) return invalidMessage;
-
-  const tld = domainLabels[domainLabels.length - 1];
-  if (!/^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{2,59})$/.test(tld)) {
-    return invalidMessage;
-  }
-
-  return true;
-};
+const getCallingCode = normalizeCallingCode;
 
 const normalizeLocationName = (value = "") =>
   value
@@ -345,18 +306,6 @@ const AiHostSignup = () => {
     () => locationApi?.Country?.getAllCountries() || [],
     [locationApi],
   );
-  const phoneCodeOptions = useMemo(() => {
-    const seen = new Set();
-    const options = [];
-    countries.forEach((country) => {
-      const code = getCallingCode(country.phonecode);
-      if (!code || seen.has(code)) return;
-      seen.add(code);
-      options.push({ code, isoCode: country.isoCode, name: country.name });
-    });
-    return options.sort((a, b) => Number(a.code.slice(1)) - Number(b.code.slice(1)));
-  }, [countries]);
-
   useEffect(() => {
     let isMounted = true;
 
@@ -373,6 +322,7 @@ const AiHostSignup = () => {
 
   const { control, handleSubmit, trigger, reset, watch, setValue } =
     useForm({
+      mode: "onChange",
       defaultValues: {
         Goals: selectedPlanFromQuery,
         billingCycle: normalizeBillingCycleFromQuery(
@@ -548,7 +498,6 @@ const AiHostSignup = () => {
 
   const selectedCountryName = watch("country");
   const selectedStateName = watch("state");
-  const contactCode = watch("contactCode");
   const selectedCountry = useMemo(
     () =>
       countries.find((country) => country.name === selectedCountryName) || null,
@@ -684,20 +633,6 @@ const AiHostSignup = () => {
     setValue("city", "");
   };
 
-  const handleMobileChange = (event, onChange) => {
-    const digits = event.target.value.replace(/\D/g, "");
-
-    if (contactCode === "+91" && digits.length > 10) return;
-    if (digits.length > 15) return;
-
-    onChange(digits);
-  };
-
-  const handlePhoneCodeChange = (code, onChange) => {
-    onChange(code);
-    setValue("mobile", "", { shouldDirty: true, shouldTouch: true });
-  };
-
   const emailCheckTimerRef = React.useRef(null);
   const emailCheckRequestRef = React.useRef(0);
 
@@ -711,10 +646,7 @@ const AiHostSignup = () => {
     }
 
     if (
-      !value ||
-      !/^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(
-        value,
-      )
+      !value || isValidEmail(value) !== true
     ) {
       setEmailCheckState({ checking: false, exists: false, error: "" });
       return;
@@ -1014,52 +946,30 @@ const AiHostSignup = () => {
                 />
               )}
             />
-            <Controller
-              name="email"
+            <ValidatedEmailField
               control={control}
-              rules={{
-                validate: isValidSignupEmail,
-              }}
-              render={({ field, fieldState }) => {
-                const derivedHelperText =
-                  fieldState.error?.message ||
-                  (emailCheckState.checking
-                    ? "Checking email availability..."
-                    : emailCheckState.exists
-                      ? "This email is already registered. Please use a different email."
-                      : emailCheckState.error);
-
-                return (
-                  <TextField
-                    {...field}
-                    label="Email"
-                    type="email"
-                    fullWidth
-                    variant="standard"
-                    margin="none"
-                    sx={compactStepFieldSx}
-                    error={
-                      !!fieldState.error ||
-                      (!emailCheckState.checking && emailCheckState.exists) ||
-                      Boolean(emailCheckState.error)
-                    }
-                    helperText={derivedHelperText}
-                    InputLabelProps={{ sx: floatingLabelSx }}
-                    onChange={(event) =>
-                      handleEmailChange(event, field.onChange)
-                    }
-                    onBlur={(event) => {
-                      const trimmedEmail = event.target.value.trim();
-                      if (trimmedEmail !== event.target.value) {
-                        handleEmailChange(
-                          { target: { value: trimmedEmail } },
-                          field.onChange,
-                        );
-                      }
-                      field.onBlur();
-                    }}
-                  />
-                );
+              floatingLabelSx={floatingLabelSx}
+              sx={compactStepFieldSx}
+              helperText={
+                emailCheckState.checking
+                  ? "Checking email availability..."
+                  : emailCheckState.exists
+                    ? "This email is already registered. Please use a different email."
+                    : emailCheckState.error
+              }
+              externalError={
+                (!emailCheckState.checking && emailCheckState.exists) ||
+                Boolean(emailCheckState.error)
+              }
+              onFieldChange={handleEmailChange}
+              onFieldBlur={(event, onChange) => {
+                const trimmedEmail = event.target.value.trim();
+                if (trimmedEmail !== event.target.value) {
+                  handleEmailChange(
+                    { target: { value: trimmedEmail } },
+                    onChange,
+                  );
+                }
               }}
             />
             <Controller
@@ -1179,102 +1089,15 @@ const AiHostSignup = () => {
                 </TextField>
               )}
             />
-            <Box sx={{ display: "flex", gap: 2, width: "100%", mt: 0 }}>
-              <Controller
-                name="contactCode"
-                control={control}
-                rules={{ required: "Code is required" }}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    select
-                    label="Code"
-                    fullWidth
-                    variant="standard"
-                    sx={{ ...compactStepFieldSx, minWidth: 100, maxWidth: 140 }}
-                    error={!!fieldState.error}
-                    helperText={fieldState.error?.message}
-                    InputLabelProps={{ sx: floatingLabelSx }}
-                    SelectProps={{
-                      renderValue: (value) => {
-                        const option = phoneCodeOptions.find(
-                          (item) => item.code === value,
-                        );
-                        if (!option) return value;
-
-                        return (
-                          <Box
-                            sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-                          >
-                            <img
-                              src={getFlagIconUrl(option.isoCode)}
-                              alt={`${option.name} flag`}
-                              width={18}
-                              height={13}
-                              loading="lazy"
-                            />
-                            <span>{option.code}</span>
-                          </Box>
-                        );
-                      },
-                    }}
-                    onChange={(event) =>
-                      handlePhoneCodeChange(event.target.value, field.onChange)
-                    }
-                  >
-                    {phoneCodeOptions.map((option) => (
-                      <MenuItem key={option.isoCode} value={option.code}>
-                        <Box
-                          component="img"
-                          src={getFlagIconUrl(option.isoCode)}
-                          alt={`${option.name} flag`}
-                          sx={{ width: 18, height: 13, mr: 1, flexShrink: 0 }}
-                          loading="lazy"
-                        />
-                        <span>
-                          {option.code} {option.name}
-                        </span>
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
-              />
-              <Controller
-                name="mobile"
-                control={control}
-                rules={{
-                  required: "Phone Number is required",
-                  pattern: {
-                    value: /^[0-9]{7,15}$/,
-                    message: "Please enter a valid phone number",
-                  },
-                  validate: (value) =>
-                    contactCode !== "+91" ||
-                    value.length <= 10 ||
-                    "Indian phone numbers cannot exceed 10 digits",
-                }}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    type="tel"
-                    label="Phone Number"
-                    fullWidth
-                    variant="standard"
-                    sx={compactStepFieldSx}
-                    error={!!fieldState.error}
-                    helperText={fieldState.error?.message}
-                    InputLabelProps={{ sx: floatingLabelSx }}
-                    inputProps={{
-                      inputMode: "numeric",
-                      maxLength: contactCode === "+91" ? 10 : 15,
-                    }}
-                    onChange={(event) =>
-                      handleMobileChange(event, field.onChange)
-                    }
-                  />
-                )}
-              />
-            </Box>
+            <CountryPhoneFields
+              control={control}
+              setValue={setValue}
+              numberName="mobile"
+              numberLabel="Phone Number"
+              floatingLabelSx={floatingLabelSx}
+              fieldSx={compactStepFieldSx}
+              containerSx={{ mt: 0 }}
+            />
             <Controller
               name="companyName"
               control={control}

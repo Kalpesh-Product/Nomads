@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import axios from "../utils/axios";
 import { FaMapMarkerAlt } from "react-icons/fa";
 import { AiOutlineClose } from "react-icons/ai";
@@ -19,32 +19,21 @@ import Seo from "../components/Seo";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 // import toast from "react-hot-toast";
-import { isValidInternationalPhone } from "../utils/validators";
+import { toInternationalPhone } from "../utils/validators";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
-import { Country } from "country-state-city";
-import { HiCheck } from "react-icons/hi";
-
-const getFlagIconUrl = (isoCode) =>
-    `https://flagcdn.com/24x18/${isoCode.toLowerCase()}.png`;
-
-const tickMenuItemSx = {
-    "& .tick-icon": { opacity: 0, color: "#1976d2" },
-    "&:hover .tick-icon": { opacity: 1 },
-    "&.Mui-selected .tick-icon": { opacity: 1 },
-    "&.Mui-selected:hover .tick-icon": { opacity: 1 },
-};
+import CountryPhoneFields from "../components/CountryPhoneFields";
+import ValidatedEmailField from "../components/ValidatedEmailField";
 
 const AiContact = () => {
     const [loading] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    const countries = useMemo(() => Country.getAllCountries(), []);
-
-    const { control, handleSubmit, reset, getValues } = useForm({
+    const { control, handleSubmit, reset, setValue } = useForm({
+        mode: "onChange",
         defaultValues: {
             name: "",
             email: "",
             mobile: "",
-            contactCode: "+91",
+            contactCode: "",
             contactNumber: "",
             typeOfPartnerShip: "",
             message: "",
@@ -74,7 +63,7 @@ const AiContact = () => {
     const handleContactSubmit = ({ contactCode, contactNumber, ...data }) => {
         submitContactForm({
             ...data,
-            mobile: `${contactCode}${contactNumber}`,
+            mobile: toInternationalPhone(contactCode, contactNumber),
         });
     };
 
@@ -217,120 +206,18 @@ const AiContact = () => {
                                     />
 
                                     {/* Email */}
-                                    <Controller
-                                        name="email"
+                                    <ValidatedEmailField
                                         control={control}
-                                        rules={{
-                                            required: "Email is required",
-                                            pattern: {
-                                                value:
-                                                    /^(?!.*\.\.)[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
-                                                message: "Invalid email address",
-                                            },
-                                        }}
-                                        render={({ field, fieldState }) => (
-                                            <TextField
-                                                {...field}
-                                                fullWidth
-                                                label="Email"
-                                                variant="standard"
-                                                required
-                                                error={!!fieldState.error}
-                                                helperText={fieldState.error?.message}
-                                                InputLabelProps={{ sx: floatingLabelSx }}
-                                            />
-                                        )}
+                                        floatingLabelSx={floatingLabelSx}
                                     />
 
                                     {/* Contact Number */}
-                                    <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
-                                        <Controller
-                                            name="contactCode"
-                                            control={control}
-                                            rules={{ required: "Code is required" }}
-                                            render={({ field, fieldState }) => {
-                                                return (
-                                                    <TextField
-                                                        {...field}
-                                                        select
-                                                        label="Code"
-                                                        variant="standard"
-                                                        required
-                                                        error={!!fieldState.error}
-                                                        helperText={fieldState.error?.message}
-                                                        InputLabelProps={{ sx: floatingLabelSx }}
-                                                        sx={{ width: "35%" }}
-                                                    >
-                                                        {countries.map((country) => {
-                                                            const phoneCode = `+${country.phonecode}`;
-
-                                                            return (
-                                                                <MenuItem
-                                                                    key={`${country.isoCode}-${phoneCode}`}
-                                                                    value={phoneCode}
-                                                                    sx={tickMenuItemSx}
-                                                                >
-                                                                    <Box className="flex w-full items-center gap-2">
-                                                                        <HiCheck className="tick-icon" size={16} />
-                                                                        <Box className="flex items-center gap-1">
-                                                                            <Box
-                                                                                component="img"
-                                                                                src={getFlagIconUrl(country.isoCode)}
-                                                                                alt={`${country.name} flag`}
-                                                                                sx={{
-                                                                                    width: 20,
-                                                                                    height: 15,
-                                                                                    flexShrink: 0,
-                                                                                }}
-                                                                                loading="lazy"
-                                                                            />
-                                                                            <span>{phoneCode}</span>
-                                                                        </Box>
-                                                                    </Box>
-                                                                </MenuItem>
-                                                            );
-                                                        })}
-                                                    </TextField>
-                                                );
-                                            }}
-                                        />
-                                        <Box
-                                            sx={{
-                                                width: "1px",
-                                                height: "100%",
-                                                backgroundColor: "#ccc",
-                                            }}
-                                        />
-                                        <Controller
-                                            name="contactNumber"
-                                            control={control}
-                                            rules={{
-                                                required: "Contact number is required",
-                                                pattern: {
-                                                    value: /^[0-9]{7,15}$/,
-                                                    message: "Please enter a valid phone number",
-                                                },
-                                                validate: (value) =>
-                                                    isValidInternationalPhone(
-                                                        `${getValues("contactCode")}${value}`,
-                                                    ),
-                                            }}
-                                            render={({ field, fieldState }) => (
-                                                <TextField
-                                                    {...field}
-                                                    fullWidth
-                                                    label="Contact Number"
-                                                    variant="standard"
-                                                    type="tel"
-                                                    required
-                                                    error={!!fieldState.error}
-                                                    helperText={fieldState.error?.message}
-                                                    InputLabelProps={{ sx: floatingLabelSx }}
-                                                    sx={{ flex: 1 }}
-                                                />
-                                            )}
-                                        />
-                                    </Box>
+                                    <CountryPhoneFields
+                                        control={control}
+                                        setValue={setValue}
+                                        numberLabel="Contact Number"
+                                        floatingLabelSx={floatingLabelSx}
+                                    />
 
                                     {/* Reason to Connect */}
                                     <Controller

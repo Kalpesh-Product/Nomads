@@ -77,6 +77,14 @@ const eventSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    likeCount: {
+      type: Number,
+      default: 0,
+    },
+    shareCount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true },
 );

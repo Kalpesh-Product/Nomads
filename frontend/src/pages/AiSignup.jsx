@@ -13,8 +13,13 @@ import { Country } from "country-state-city";
 import { useMutation } from "@tanstack/react-query";
 import axios from "../utils/axios";
 import AiPrimaryButton from "../components/AiPrimaryButton";
-import { isValidEmail } from "../utils/validators";
+import {
+  isValidEmail,
+  normalizeCallingCode,
+} from "../utils/validators";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
+import CountryPhoneFields from "../components/CountryPhoneFields";
+import ValidatedEmailField from "../components/ValidatedEmailField";
 
 const SIGNUP_PROMPT =
   "Create your account to personalize your journey and unlock the full Nomad experience.";
@@ -25,10 +30,7 @@ const getFlagIconUrl = (isoCode) =>
 
 // country-state-city's phonecode is inconsistent ("355", "+1-684", "+358-18"
 // ...) — normalize to a plain "+<callingCode>" for display and comparison.
-const getCallingCode = (phonecode) => {
-  const raw = String(phonecode || "").replace(/^\+/, "").split("-")[0];
-  return raw ? `+${raw}` : "";
-};
+const getCallingCode = normalizeCallingCode;
 
 // Mirrors the backend's validateStrongPassword (authControllers.js) so the
 // frontend catches it before OTP verification instead of after.
@@ -127,18 +129,6 @@ export default function AiSignup() {
     }, 500);
   };
 
-  const handlePhoneCodeChange = (code, onChange) => {
-    onChange(code);
-    setValue("mobile", "", { shouldDirty: true, shouldTouch: true });
-  };
-
-  const handleMobileDigitsChange = (event, onChange, contactCode) => {
-    const digits = event.target.value.replace(/\D/g, "");
-    const maxDigits = contactCode === "+91" ? 10 : 15;
-    if (digits.length > maxDigits) return;
-    onChange(digits);
-  };
-
   const togglePasswordVisibility = () => setShowPassword((prev) => !prev);
   const toggleConfirmPasswordVisibility = () =>
     setShowConfirmPassword((prev) => !prev);
@@ -157,22 +147,9 @@ export default function AiSignup() {
     },
   });
 
-  const contactCode = watch("contactCode");
   const password = watch("password");
 
   const countries = useMemo(() => Country.getAllCountries(), []);
-
-  const phoneCodeOptions = useMemo(() => {
-    const seen = new Set();
-    const options = [];
-    countries.forEach((country) => {
-      const code = getCallingCode(country.phonecode);
-      if (!code || seen.has(code)) return;
-      seen.add(code);
-      options.push({ code, isoCode: country.isoCode, name: country.name });
-    });
-    return options.sort((a, b) => Number(a.code.slice(1)) - Number(b.code.slice(1)));
-  }, [countries]);
 
   const { mutate: submitRegistration, isPending } = useMutation({
     mutationFn: async (data) => {
@@ -332,53 +309,34 @@ export default function AiSignup() {
             )}
           />
 
-          <Controller
-            name="email"
+          <ValidatedEmailField
             control={control}
-            rules={{ required: "Email is required", validate: isValidEmail }}
-            render={({ field, fieldState }) => {
-              const emailHelperText =
-                fieldState.error?.message ||
-                (emailCheckState.checking
-                  ? "Checking email..."
-                  : emailCheckState.exists
-                    ? "This email is already registered. Please use a different email."
-                    : emailCheckState.error);
-
-              return (
-                <TextField
-                  {...field}
-                  label="Email"
-                  type="email"
-                  autoComplete="off"
-                  fullWidth
-                  variant="standard"
-                  sx={{
-                    ...stableFieldSx,
-                    "& .MuiFormHelperText-root": {
-                      ...stableFieldSx["& .MuiFormHelperText-root"],
-                      fontSize: "0.70rem",
-                      letterSpacing: "-0.2px",
-                      // explicit px breakpoint so this lines up with the
-                      // form grid's own Tailwind md: (768px), not MUI's
-                      // default md (900px)
-                      "@media (min-width:768px)": {
-                        fontSize: "0.75rem",
-                        letterSpacing: "normal",
-                      },
-                    },
-                  }}
-                  InputLabelProps={{ sx: floatingLabelSx }}
-                  error={
-                    !!fieldState.error ||
-                    (!emailCheckState.checking &&
-                      (emailCheckState.exists || Boolean(emailCheckState.error)))
-                  }
-                  helperText={emailHelperText}
-                  onChange={(event) => handleEmailChange(event, field.onChange)}
-                />
-              );
+            autoComplete="off"
+            floatingLabelSx={floatingLabelSx}
+            sx={{
+              ...stableFieldSx,
+              "& .MuiFormHelperText-root": {
+                ...stableFieldSx["& .MuiFormHelperText-root"],
+                fontSize: "0.70rem",
+                letterSpacing: "-0.2px",
+                "@media (min-width:768px)": {
+                  fontSize: "0.75rem",
+                  letterSpacing: "normal",
+                },
+              },
             }}
+            helperText={
+              emailCheckState.checking
+                ? "Checking email..."
+                : emailCheckState.exists
+                  ? "This email is already registered. Please use a different email."
+                  : emailCheckState.error
+            }
+            externalError={
+              !emailCheckState.checking &&
+              (emailCheckState.exists || Boolean(emailCheckState.error))
+            }
+            onFieldChange={handleEmailChange}
           />
 
 
@@ -443,102 +401,14 @@ export default function AiSignup() {
             )}
           />
 
-          <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
-            <Controller
-              name="contactCode"
-              control={control}
-              rules={{ required: "Code is required" }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  select
-                  label="Code"
-                  variant="standard"
-                  sx={{ ...stableFieldSx, minWidth: 100, maxWidth: 140 }}
-                  InputLabelProps={{ sx: floatingLabelSx }}
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                  SelectProps={{
-                    renderValue: (value) => {
-                      const option = phoneCodeOptions.find(
-                        (item) => item.code === value,
-                      );
-                      if (!option) return value;
-
-                      return (
-                        <Box
-                          sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-                        >
-                          <img
-                            src={getFlagIconUrl(option.isoCode)}
-                            alt={`${option.name} flag`}
-                            width={18}
-                            height={13}
-                            loading="lazy"
-                          />
-                          <span>{option.code}</span>
-                        </Box>
-                      );
-                    },
-                  }}
-                  onChange={(event) =>
-                    handlePhoneCodeChange(event.target.value, field.onChange)
-                  }
-                >
-                  {phoneCodeOptions.map((option) => (
-                    <MenuItem key={option.isoCode} value={option.code}>
-                      <Box
-                        component="img"
-                        src={getFlagIconUrl(option.isoCode)}
-                        alt={`${option.name} flag`}
-                        sx={{ width: 18, height: 13, mr: 1, flexShrink: 0 }}
-                        loading="lazy"
-                      />
-                      <span>
-                        {option.code} {option.name}
-                      </span>
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
-            />
-
-            <Controller
-              name="mobile"
-              control={control}
-              rules={{
-                required: "Mobile number is required",
-                pattern: {
-                  value: /^[0-9]{7,15}$/,
-                  message: "Please enter a valid phone number",
-                },
-                validate: (value) =>
-                  contactCode !== "+91" ||
-                  value.length <= 10 ||
-                  "Indian phone numbers cannot exceed 10 digits",
-              }}
-              render={({ field, fieldState }) => (
-                <TextField
-                  {...field}
-                  type="tel"
-                  label="Phone Number"
-                  fullWidth
-                  variant="standard"
-                  sx={stableFieldSx}
-                  InputLabelProps={{ sx: floatingLabelSx }}
-                  error={!!fieldState.error}
-                  helperText={fieldState.error?.message}
-                  inputProps={{
-                    inputMode: "numeric",
-                    maxLength: contactCode === "+91" ? 10 : 15,
-                  }}
-                  onChange={(event) =>
-                    handleMobileDigitsChange(event, field.onChange, contactCode)
-                  }
-                />
-              )}
-            />
-          </Box>
+          <CountryPhoneFields
+            control={control}
+            setValue={setValue}
+            numberName="mobile"
+            numberLabel="Phone Number"
+            floatingLabelSx={floatingLabelSx}
+            fieldSx={stableFieldSx}
+          />
 
           <Controller
             name="password"

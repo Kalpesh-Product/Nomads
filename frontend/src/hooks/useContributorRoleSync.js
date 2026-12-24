@@ -3,7 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import useAuth from "./useAuth";
 import useAxiosPrivate from "./useAxiosPrivate";
 
-const roleFields = ["isBlogger", "isNewsWriter", "isEventWriter", "isPlaceWriter"];
+const roleFields = [
+  "isBlogger",
+  "isNewsWriter",
+  "isEventWriter",
+  "isPlaceWriter",
+  "hasDestinationComparisonAccess",
+];
 
 export default function useContributorRoleSync() {
   const { auth, setAuth } = useAuth();

@@ -9,6 +9,11 @@ import {
   normalizeCountryKey,
   normalizeVisaRequirement,
 } from "../controllers/visaRuleController.js";
+import {
+  callWorldRankingTool,
+  isWorldRankingTool,
+  worldRankingTools,
+} from "./worldRankingMcpTools.js";
 
 // ---------------------------------------------------------------------------
 // MCP SERVER FACTORY (tools + handlers)
@@ -116,6 +121,7 @@ export function createVisaRuleMcpServer() {
             required: ["passport", "destination", "requirement"],
           },
         },
+        ...worldRankingTools,
       ],
     };
   });
@@ -127,6 +133,10 @@ export function createVisaRuleMcpServer() {
     const { name, arguments: args } = request.params;
 
     try {
+      if (isWorldRankingTool(name)) {
+        return await callWorldRankingTool(name, args);
+      }
+
       // ---------------------------------------------------------
       // TOOL 1: lookup_visa_rule
       // ---------------------------------------------------------
@@ -254,7 +264,7 @@ export function createVisaRuleMcpServer() {
           passport,
           destination,
           requirement,
-          durationDays = null,
+          durationDays,
           createIfMissing = false,
         } = args;
 
@@ -324,7 +334,7 @@ export function createVisaRuleMcpServer() {
         };
 
         rule.requirement = cleanedRequirement;
-        rule.durationDays = durationDays !== undefined ? durationDays : null;
+        if (durationDays !== undefined) rule.durationDays = durationDays;
         rule.normalizedPassport = normalizedPassport;
         rule.normalizedDestination = normalizedDestination;
 

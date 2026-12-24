@@ -812,7 +812,7 @@ const AiHeader = ({
                         }}
                         className="py-4 cursor-pointer"
                       >
-                        <p className="text-secondary-dark text-lg">Favorites</p>
+                        <p className="text-secondary-dark text-lg">Saved</p>
                       </div>
                       <div className="h-[0.2px] bg-gray-300"></div>
                     </li>

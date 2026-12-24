@@ -169,6 +169,7 @@ const JobApplicationForm = ({ title }) => {
               label="Date of Birth"
               value={field.value || null}
               onChange={field.onChange}
+              disableFuture
               slotProps={{
                 textField: {
                   fullWidth: true,

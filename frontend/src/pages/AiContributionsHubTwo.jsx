@@ -222,6 +222,17 @@ const AiContributionsHubTwo = () => {
     refetchInterval: 30000,
   });
 
+  const contributorRankQuery = useQuery({
+    queryKey: ["contributorRank", userId],
+    queryFn: async () => {
+      const { data } = await axiosPrivate.get("/user/content-favorites/rank");
+      return data;
+    },
+    enabled: Boolean(userId) && accessibleTypes.length > 0,
+    refetchOnMount: "always",
+    refetchInterval: 30000,
+  });
+
   useEffect(() => {
     if (!auth?.user) {
       navigate("/login", {
@@ -265,11 +276,9 @@ const AiContributionsHubTwo = () => {
   const approvedItems = submittedItems.filter(
     ({ item }) => (item.status || "pending").toLowerCase() === "approved",
   );
-  const draftItems = allItems.filter(({ item }) => item.isDraft);
-  const rankScore =
-    approvedItems.length * 4 + pendingItems.length * 2 + draftItems.length;
-  const communityRank = auth.user.rank ?? Math.max(7, 72 - rankScore * 5);
-  const hasRank = auth.user.rank != null && auth.user.rank !== "";
+  const communityRank = contributorRankQuery.data?.rank ?? null;
+  const totalContributors = contributorRankQuery.data?.totalContributors ?? null;
+  const hasRank = communityRank != null;
   const recentItems = sortRecent(allItems);
   const topItems = rankContributionsByFavorites(
     sortRecent(approvedItems),
@@ -302,10 +311,11 @@ const AiContributionsHubTwo = () => {
                     {hasRank ? (
                       <>
                         You are currently ranked{" "}
-                        <span className="font-bold text-black">#{communityRank}</span>{" "}
-                        in the contributor community. Keep publishing approved
-                        stories and moving drafts into review to climb the
-                        leaderboard.
+                        <span className="font-bold text-black">#{communityRank}</span>
+                        {totalContributors ? ` of ${totalContributors}` : ""}{" "}
+                        in the contributor community, based on the likes and shares
+                        your blogs, news, places, and events have earned. Keep
+                        publishing to climb the leaderboard.
                       </>
                     ) : (
                       "You can add your blogs, news, events, and places here. Share your stories and local discoveries to help the community explore more and stay informed."
@@ -467,7 +477,7 @@ const AiContributionsHubTwo = () => {
                         <span>Rank</span>
                         <span>Image</span>
                         <span>Title</span>
-                        <span className="justify-self-center">Favorites</span>
+                        <span className="justify-self-center">Saves</span>
                         <span className="justify-self-center">Category</span>
                       </div>
                       <div className="hidden border-t border-black/10 md:block" />

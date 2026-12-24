@@ -123,6 +123,7 @@ export const login = async (req, res) => {
         isNewsWriter: user.isNewsWriter,
         isEventWriter: user.isEventWriter,
         isPlaceWriter: user.isPlaceWriter,
+        hasDestinationComparisonAccess: user.hasDestinationComparisonAccess,
       },
       accessToken,
     });

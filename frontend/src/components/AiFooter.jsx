@@ -27,7 +27,7 @@ const currencies = [
 ];
 
 export const AiBetaBanner = ({ className = "" }) => (
-  <div className={`bg-white/95 px-4 py-4 sm:sticky sm:bottom-0 sm:z-10 sm:px-0 sm:py-6 text-nano text-gray-600 backdrop-blur supports-[backdrop-filter]:bg-white/80 ${className}`}>
+  <div data-ai-beta-banner className={`bg-white/95 px-4 py-4 sm:sticky sm:bottom-0 sm:z-10 sm:px-0 sm:py-6 text-nano text-gray-600 backdrop-blur supports-[backdrop-filter]:bg-white/80 ${className}`}>
     <div className="flex flex-col items-center gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
       <span className="text-center sm:col-start-2">
         WONO is currently in beta. We're continuously improving the platform

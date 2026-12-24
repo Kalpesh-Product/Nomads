@@ -34,7 +34,7 @@ test("submission records the signed-in account and never grants roles supplied i
   await createBecomeContributor({ userData: { _id: userId }, body: {
     contributionType: "Become a Nomad Blog & News Writer", fullName: "Test Contributor",
     currentCountry: "India", linkedinProfile: "https://example.com/test", email: "test@example.com",
-    contactCode: "+91", contactNumber: "1234567890", nomadUser: leadId, isBlogger: true,
+    contactCode: "+91", contactNumber: "9876543210", nomadUser: leadId, isBlogger: true,
   } }, res, fail);
   assert.equal(res.statusCode, 201);
   assert.equal(saved.nomadUser, userId);
@@ -50,12 +50,43 @@ test("the website form saves its pending lead before acknowledging submission", 
   await addB2CformSubmission({ userData: { _id: userId }, body: {
     sheetName: "AI_Become_Contributor", contributionType: "Become a Content Creator",
     fullName: "Test Contributor", currentCountry: "India", linkedinProfile: "https://example.com/test",
-    email: "test@example.com", contactCode: "+91", contactNumber: "1234567890", isEventWriter: true,
+    email: "test@example.com", contactCode: "+91", contactNumber: "9876543210", isEventWriter: true,
   } }, res, fail);
   assert.equal(res.statusCode, 201);
   assert.equal(saved.nomadUser, userId);
   assert.equal(saved.contributionType, "Become a Content Creator");
   assert.equal(saved.isEventWriter, undefined);
+});
+
+test("the website form rejects malformed contributor contact details", async () => {
+  const baseBody = {
+    sheetName: "AI_Become_Contributor",
+    contributionType: "Not Sure - Lets Connect & Explore",
+    fullName: "Test Contributor",
+    currentCountry: "India",
+    linkedinProfile: "https://example.com/test",
+    email: "test@example.com",
+    contactCode: "+91",
+    contactNumber: "9876543210",
+  };
+
+  const invalidEmailResponse = response();
+  await addB2CformSubmission(
+    { body: { ...baseBody, email: "wrong..email@example.com" } },
+    invalidEmailResponse,
+    fail,
+  );
+  assert.equal(invalidEmailResponse.statusCode, 400);
+  assert.match(invalidEmailResponse.body.message, /valid email address/i);
+
+  const invalidPhoneResponse = response();
+  await addB2CformSubmission(
+    { body: { ...baseBody, contactNumber: "98765432101" } },
+    invalidPhoneResponse,
+    fail,
+  );
+  assert.equal(invalidPhoneResponse.statusCode, 400);
+  assert.match(invalidPhoneResponse.body.message, /valid phone number/i);
 });
 
 test("a lead is inactive until approval and status follows the linked account rather than editable email", async (t) => {

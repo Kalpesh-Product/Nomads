@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,10 +13,11 @@ import {
   HiOutlineX,
 } from "react-icons/hi";
 import { AiFillHeart, AiTwotoneHeart } from "react-icons/ai";
-import { FaCheck } from "react-icons/fa";
+import { FaCheck, FaPlus, FaSyncAlt } from "react-icons/fa";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { aiDestinationCards } from "../constants/aiDestinationCards";
+import { AI_SEARCH_FRAME_CLASS } from "../constants/aiSearchLayout";
 import { createDriverGuide } from "../utils/driverGuide";
 import { persistSelectedDestination } from "../utils/selectedDestinationSession";
 import { createGoalSearchOrigin } from "../utils/aiSearchOriginNavigation.js";
@@ -23,7 +25,8 @@ import { createGoalSearchOrigin } from "../utils/aiSearchOriginNavigation.js";
 import axios from "../utils/axios";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
-import { showErrorAlert } from "../utils/alerts";
+import { showErrorAlert, showInfoAlert } from "../utils/alerts";
+import { toApiAttribute } from "../utils/apiAttribute";
 
 import {
   defaultGoal,
@@ -75,42 +78,6 @@ const getDestinationFavoriteKey = (destination) =>
 
 // Algo 2.0: one formula per attribute, shared across every Wono Filter tab
 // it appears under (no more WFA-suffixed variants).
-const goalOptionToApiAttributeMap = {
-  "Best for Nomads": "bestForNomads",
-  "Most Affordable": "mostAffordable",
-  "Safest Cities": "safestCities",
-  "Easy Visa / Long Stay": "easyVisaLongStay",
-  "Strong Nomad Community": "strongNomadCommunity",
-  "Healthcare Friendly": "healthcareFriendly",
-  "Startup / Business Opportunities": "startupBusinessOpportunities",
-  "Clean Air / Environment": "cleanAirEnvironment",
-  "Best Work Infrastructure": "bestWorkInfrastructure",
-  "Best for Remote Work Setup": "bestForRemoteWorkSetup",
-  "Best Connected Cities (Flights)": "bestConnectedCitiesFlights",
-  "Fast Internet Cities": "fastInternetCities",
-  "Maximum Savings": "maximumSavings",
-  "Low Taxation": "lowTaxation",
-  "Purchasing Power": "purchasingPower",
-  "Financial Stability(Low Risk)": "financialStabilityLowRisk",
-  "Startup Setup Cost": "startupSetupCost",
-  "Balanced Financial Lifestyle": "balancedFinancialLifestyle",
-  "Startup Ecosystems": "startupEcosystems",
-  "Remote Job Opportunities": "remoteJobOpportunities",
-  "Tech Talent Density": "techTalentDensity",
-  "Startup Funding & Support": "startupFundingSupport",
-  "Venture Capital Presence": "ventureCapitalPresence",
-  "Founder Nomads": "founderNomads",
-  "Balanced Career Growth": "balancedCareerGrowth",
-  "Conferences & Events": "conferencesEvents",
-  "Social & Party Lifestyle": "socialPartyLifestyle",
-  "Chill & Wellness Lifestyle": "chillWellnessLifestyle",
-  "Adventure & Exploration": "adventureExploration",
-  "Solo Nomads": "soloNomads",
-  "Couple - Friendly Lifestyle": "coupleFriendlyLifestyle",
-  "Family - Friendly Lifestyle": "familyFriendlyLifestyle",
-  "Female - Friendly Lifestyle": "femaleFriendlyLifestyle",
-};
-
 const formatLeftBadgeValue = (value) => {
   if (value === null || value === undefined || value === "") {
     return null;
@@ -278,31 +245,6 @@ const normalizeCountryKey = (value = "") => {
 const isVisaRequirementFilterActive = (value = "") =>
   value && value !== visaRequirementOptions[0];
 
-const toApiAttribute = (goalOption = "") => {
-  const normalizedGoalOption =
-    typeof goalOption === "string" ? goalOption : `${goalOption || ""}`;
-
-  if (goalOptionToApiAttributeMap[normalizedGoalOption]) {
-    return goalOptionToApiAttributeMap[normalizedGoalOption];
-  }
-
-  const normalized = normalizedGoalOption
-    .replace(/&/g, " ")
-    .replace(/[^a-zA-Z0-9 ]/g, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (!normalized.length) return "";
-
-  return normalized
-    .map((part, index) =>
-      index === 0
-        ? part.toLowerCase()
-        : `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`,
-    )
-    .join("");
-};
-
 // Algo 2.0: one formula per attribute regardless of which Wono Filter tab
 // it's selected under, so no more goal-specific (WFA) variants.
 const getApiAttributeForSelection = (_selectedGoal, selectedGoalOption) =>
@@ -397,7 +339,15 @@ const goalNameBySlug = {
   increaseyoursavings: "Increase Your Savings",
   advanceyourcareer: "Advance Your Career",
   findyourcommunity: "Find Your Community",
+  destinationcomparison: "Destination Comparison",
 };
+
+// Destination Comparison isn't one of the 5 Wono Filter categories — it's a
+// picker over all of them, so (unlike the other goals) it carries its own
+// Category dropdown and its attribute list comes from whichever category is
+// currently chosen, not from goalFilterMap["Destination Comparison"].
+const MAX_COMPARISON_DESTINATIONS = 4;
+const MIN_COMPARISON_DESTINATIONS = 2;
 
 const goalNarrativeTopHeadingMap = {
   "World Ranking":
@@ -620,6 +570,11 @@ const DropdownBadge = ({
   label,
   options,
   selectedValue,
+  displayValue = selectedValue,
+  wrapDisplayValue = false,
+  optionLabels,
+  showSelectionIndicator = true,
+  stretch = false,
   isOpen,
   onToggle,
   onSelect,
@@ -647,11 +602,13 @@ const DropdownBadge = ({
           isOpen
             ? "border-sky-500 bg-sky-500 text-white"
             : "border-black/20 bg-white text-black/85 hover:border-sky-500"
-        }`}
+        } ${stretch ? "sm:h-full" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className="truncate">{selectedValue}</span>
+        <span className={wrapDisplayValue ? "min-w-0 whitespace-normal text-left" : "truncate"}>
+          {displayValue}
+        </span>
         <HiOutlineChevronDown
           size={18}
           className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
@@ -676,25 +633,26 @@ const DropdownBadge = ({
                     type="button"
                     onClick={() => onSelect(option)}
                     className={`group flex w-full items-center rounded-xl px-4 py-2 text-left text-xs transition-colors ${
-                      isSelected
+                      isSelected && showSelectionIndicator
                         ? "bg-sky-50 font-medium text-sky-600"
                         : "text-black/80 hover:bg-slate-50"
                     }`}
                     role="option"
                     aria-selected={isSelected}
                   >
-                    <span className="mr-2 inline-flex w-4 shrink-0 items-center justify-center">
-                      <FaCheck
-                        size={13}
-                        className={`shrink-0 text-primary-blue transition-opacity ${
-                          isSelected
-                            ? "opacity-100"
-                            : "opacity-0 group-hover:opacity-100"
-                        }`}
-                        aria-hidden="true"
-                      />
+                    <span aria-hidden="true" className="mr-2 inline-flex w-4 shrink-0 items-center justify-center">
+                      {showSelectionIndicator && (
+                        <FaCheck
+                          size={13}
+                          className={`shrink-0 text-primary-blue transition-opacity ${
+                            isSelected
+                              ? "opacity-100"
+                              : "opacity-0 group-hover:opacity-100"
+                          }`}
+                        />
+                      )}
                     </span>
-                    <span className="pl-1">{option}</span>
+                    <span className="pl-1">{optionLabels?.[option] ?? option}</span>
                   </button>
                 </li>
               );
@@ -716,12 +674,15 @@ const AiSearchResults = () => {
   const { state } = location;
   const requestedGoalFromUrl = goal ? goalNameBySlug[goal.toLowerCase()] : null;
   const requestedGoal = state?.selectedGoal || requestedGoalFromUrl;
-  const selectedGoal =
-    requestedGoal && goalFilterMap[requestedGoal] ? requestedGoal : defaultGoal;
+  const isDestinationComparisonMode = requestedGoal === "Destination Comparison";
+  const selectedGoal = isDestinationComparisonMode
+    ? "Destination Comparison"
+    : requestedGoal && goalFilterMap[requestedGoal]
+      ? requestedGoal
+      : defaultGoal;
   const searchResultsBasePath = goal
     ? `/search/${encodeURIComponent(goal)}/results`
     : "/search/results";
-  const goalOptions = goalFilterMap[selectedGoal] || goalFilterMap[defaultGoal];
   const getPersistedGoal = () => {
       if (typeof window === "undefined") return null;
       return localStorage.getItem(SEARCH_RESULTS_GOAL_STORAGE_KEY);
@@ -765,6 +726,28 @@ const AiSearchResults = () => {
   const [selectedContinent, setSelectedContinent] = useState(initialContinent);
   const [selectedGoalOption, setSelectedGoalOption] =
     useState(initialGoalOption);
+  const chosenComparisonCategory = Object.hasOwn(goalFilterMap, state?.comparisonCategory)
+    ? state.comparisonCategory
+    : Object.entries(goalFilterMap).find(([, options]) => options.includes(initialGoalOption))?.[0] || null;
+  const selectedComparisonCategory = chosenComparisonCategory || Object.keys(goalFilterMap)[0];
+  const [comparisonSelection, setComparisonSelection] = useState(
+    isDestinationComparisonMode && Array.isArray(state?.restoredComparisonSelection)
+      ? state.restoredComparisonSelection
+      : [],
+  );
+  const comparisonActionsRef = useRef(null);
+
+  useLayoutEffect(() => {
+    // Search modules can reuse this component across navigation.
+    setComparisonSelection(
+      isDestinationComparisonMode && Array.isArray(state?.restoredComparisonSelection)
+        ? state.restoredComparisonSelection
+        : [],
+    );
+  }, [isDestinationComparisonMode, location.key, state?.restoredComparisonSelection]);
+  const goalOptions = isDestinationComparisonMode
+    ? goalFilterMap[selectedComparisonCategory] || goalFilterMap[Object.keys(goalFilterMap)[0]]
+    : goalFilterMap[selectedGoal] || goalFilterMap[defaultGoal];
   const [openDropdown, setOpenDropdown] = useState(null);
   const [selectedVisaRequirement, setSelectedVisaRequirement] = useState(
     initialSearchResultsPageState?.selectedVisaRequirement ||
@@ -809,16 +792,21 @@ const AiSearchResults = () => {
   const hasSelectedGoalOption = Boolean(selectedGoalOption);
   const hasSelectedFilters = hasSelectedContinent && hasSelectedGoalOption;
   const selectedContinentDropdownValue = hasSelectedContinent
-    ? selectedContinentDisplay === "World"
-      ? "You Intend To > Explore the World"
-      : `You Intend To > Explore ${selectedContinentDisplay}`
-    : "Where Do You Want To Go?";
+    ? isDestinationComparisonMode
+      ? `Your Region > ${selectedContinentDisplay === "World" ? "Worldwide" : selectedContinentDisplay}`
+      : selectedContinentDisplay === "World"
+        ? "You Intend To > Explore the World"
+        : `You Intend To > Explore ${selectedContinentDisplay}`
+    : isDestinationComparisonMode
+      ? "Where should we look for destinations?"
+      : "Where Do You Want To Go?";
   const selectedGoalOptionDropdownValue = hasSelectedGoalOption
-    ? `Your End Goal > ${
-        searchBarEndGoalLabelMap[selectedGoal]?.[selectedGoalOption] ||
-        selectedGoalOption
-      }`
-    : "Choose Your Goal!";
+    ? isDestinationComparisonMode
+      ? `Compare By > ${selectedGoalOption}`
+      : `Your End Goal > ${searchBarEndGoalLabelMap[selectedGoal]?.[selectedGoalOption] || selectedGoalOption}`
+    : isDestinationComparisonMode
+      ? "What matters most in this comparison?"
+      : "Choose Your Goal!";
   const selectedGoalSlug =
     Object.entries(goalNameBySlug).find(
       ([, goalName]) => goalName === selectedGoal,
@@ -1068,7 +1056,9 @@ const AiSearchResults = () => {
         const response = await axios.post(
           "/state-wise-weight-v2",
           {
-            selectionType: selectedGoal,
+            selectionType: isDestinationComparisonMode
+              ? selectedComparisonCategory
+              : selectedGoal,
             continent: selectedContinentDisplay,
             attribute: getApiAttributeForSelection(
               selectedGoal,
@@ -1175,6 +1165,8 @@ const AiSearchResults = () => {
     selectedGoalOption,
     selectedVisaRequirement,
     passportCountry,
+    isDestinationComparisonMode,
+    selectedComparisonCategory,
   ]);
 
   const searchBarBadges = useMemo(() => {
@@ -1335,7 +1327,35 @@ const AiSearchResults = () => {
     );
   };
 
+  const navigateComparisonFilters = (continent, category, option) => {
+    const normalizedContinent = normalizeSelectedContinent(continent);
+    setSelectedContinent(normalizedContinent);
+    setSelectedGoalOption(option);
+    setComparisonSelection([]);
+
+    const path = [
+      searchResultsBasePath,
+      normalizedContinent && encodeURIComponent(normalizedContinent),
+      option && encodeURIComponent(option),
+    ].filter(Boolean).join("/");
+
+    navigate(path, {
+      state: {
+        ...state,
+        comparisonCategory: category,
+        selectedFilters: { ...state?.selectedFilters, continent: normalizedContinent, goalOption: option },
+        restoredComparisonSelection: [],
+      },
+    });
+    setOpenDropdown(null);
+  };
+
   const handleContinentSelect = (continent) => {
+    if (isDestinationComparisonMode) {
+      navigateComparisonFilters(continent, chosenComparisonCategory, selectedGoalOption);
+      return;
+    }
+
     setSelectedContinent(continent);
     const encodedLoc = encodeURIComponent(continent);
     if (selectedGoalOption) {
@@ -1355,7 +1375,65 @@ const AiSearchResults = () => {
     }, 120);
   };
 
+  const handleComparisonCategorySelect = (category) => {
+    navigateComparisonFilters(
+      selectedContinent,
+      category,
+      category === chosenComparisonCategory ? selectedGoalOption : null,
+    );
+  };
+
+  const handleOpenComparisonResults = () => {
+    // Patch this page's own history entry with the latest selection first,
+    // so returning here (back button or browser back) restores it instead of
+    // starting the pick-destinations step over.
+    const restoredState = { ...state, restoredComparisonSelection: comparisonSelection };
+    navigate(`${location.pathname}${location.search}`, {
+      state: restoredState,
+      replace: true,
+    });
+    navigate("/destination-comparison", {
+      state: {
+        destinationIds: comparisonSelection,
+        attribute: selectedGoalOption,
+        category: selectedComparisonCategory,
+      },
+    });
+  };
+
+  const toggleComparisonSelection = (destinationKey) => {
+    if (
+      comparisonSelection.length >= MAX_COMPARISON_DESTINATIONS &&
+      !comparisonSelection.includes(destinationKey)
+    ) {
+      showInfoAlert(
+        `${MAX_COMPARISON_DESTINATIONS} destinations selected`,
+        `You can compare up to ${MAX_COMPARISON_DESTINATIONS} destinations at a time. Remove one to add another.`,
+      );
+      return;
+    }
+
+    setComparisonSelection((previous) => {
+      if (previous.includes(destinationKey)) {
+        return previous.filter((key) => key !== destinationKey);
+      }
+      if (previous.length >= MAX_COMPARISON_DESTINATIONS) {
+        return previous;
+      }
+      return [...previous, destinationKey];
+    });
+  };
+
   const handleGoalOptionSelect = (option) => {
+    if (isDestinationComparisonMode) {
+      navigateComparisonFilters(
+        selectedContinent || continentOptions[0],
+        selectedComparisonCategory,
+        option,
+      );
+      return;
+    }
+
     setSelectedGoalOption(option);
     const encodedLoc = selectedContinent
       ? encodeURIComponent(selectedContinentDisplay)
@@ -1374,6 +1452,9 @@ const AiSearchResults = () => {
   };
 
   const handleVisaRequirementSelect = (option) => {
+    if (isDestinationComparisonMode && option !== selectedVisaRequirement) {
+      setComparisonSelection([]);
+    }
     setSelectedVisaRequirement(option);
     if (closeDropdownTimeoutRef.current) {
       clearTimeout(closeDropdownTimeoutRef.current);
@@ -1626,7 +1707,7 @@ const AiSearchResults = () => {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (previousGoalRef.current !== selectedGoal) {
+    if (previousGoalRef.current !== selectedGoal && !isDestinationComparisonMode) {
       setSelectedContinent(null);
       setSelectedGoalOption(null);
       // If we are at a deep results URL, go back to root results on goal change
@@ -1642,6 +1723,7 @@ const AiSearchResults = () => {
     previousGoalRef.current = selectedGoal;
   }, [
     selectedGoal,
+    isDestinationComparisonMode,
     navigate,
     loc,
     attr,
@@ -1943,6 +2025,30 @@ const AiSearchResults = () => {
         : [],
     [shouldShowResultsContent, visibleDestinationCount, visibleDestinations],
   );
+  const showComparisonActions =
+    isDestinationComparisonMode &&
+    comparisonSelection.length > 0 &&
+    renderedDestinations.some((destination) => comparisonSelection.includes(destination._id));
+
+  useLayoutEffect(() => {
+    const actions = comparisonActionsRef.current;
+    const banner = getAiScrollContainer()?.querySelector("[data-ai-beta-banner]");
+    if (!showComparisonActions || !actions || !banner) return undefined;
+
+    const updateBannerHeight = () => {
+      // On phones the banner scrolls with the page, so there is nothing to clear.
+      const isPinned = window.getComputedStyle(banner).position === "sticky";
+      actions.style.setProperty(
+        "--comparison-banner-height",
+        `${isPinned ? banner.offsetHeight : 0}px`,
+      );
+    };
+    updateBannerHeight();
+    const observer = new ResizeObserver(updateBannerHeight);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, [showComparisonActions]);
+
   const isAiGoalResultsPage = goal
     ? Boolean(goalNameBySlug[goal.toLowerCase()])
     : Boolean(selectedGoal);
@@ -2147,7 +2253,7 @@ const AiSearchResults = () => {
     <div className="min-h-full bg-white">
       <Seo path={seoPath} fallbackPath={seoFallbackPath} />
       <main className="pb-8">
-        <div className="mx-0 w-full max-w-[80rem] lg:max-w-none px-3 sm:px-6 lg:mx-auto lg:px-0 lg:min-w-[75%]">
+        <div className={AI_SEARCH_FRAME_CLASS}>
           <div className="rounded-[10px] bg-white px-0 pb-6">
             <div
               data-tour="world-ranking-heading"
@@ -2216,17 +2322,40 @@ const AiSearchResults = () => {
                 <DropdownBadge
                   label="Continent"
                   options={continentOptions}
+                  optionLabels={isDestinationComparisonMode ? { "Explore The World": "Worldwide" } : undefined}
                   selectedValue={selectedContinentDropdownValue}
+                  wrapDisplayValue={isDestinationComparisonMode && !hasSelectedContinent}
+                  stretch={isDestinationComparisonMode}
                   isOpen={openDropdown === "continent"}
                   onToggle={() => handleDropdownToggle("continent")}
                   onSelect={handleContinentSelect}
                   tourId="world-ranking-continent-filter"
                 />
 
+                {isDestinationComparisonMode && (
+                  <DropdownBadge
+                    label="Category"
+                    options={Object.keys(goalFilterMap)}
+                    selectedValue={selectedComparisonCategory}
+                    displayValue={chosenComparisonCategory
+                      ? `Your Category > ${chosenComparisonCategory}`
+                      : "Which category do you want to compare?"}
+                    wrapDisplayValue={!chosenComparisonCategory}
+                    showSelectionIndicator={false}
+                    stretch
+                    isOpen={openDropdown === "comparisonCategory"}
+                    onToggle={() => handleDropdownToggle("comparisonCategory")}
+                    onSelect={handleComparisonCategorySelect}
+                    tourId="destination-comparison-category-filter"
+                  />
+                )}
+
                 <DropdownBadge
-                  label={selectedGoal}
+                  label={isDestinationComparisonMode ? selectedComparisonCategory : selectedGoal}
                   options={goalOptions}
                   selectedValue={selectedGoalOptionDropdownValue}
+                  wrapDisplayValue={isDestinationComparisonMode && !hasSelectedGoalOption}
+                  stretch={isDestinationComparisonMode}
                   isOpen={openDropdown === "goalOption"}
                   onToggle={() => handleDropdownToggle("goalOption")}
                   onSelect={handleGoalOptionSelect}
@@ -2245,7 +2374,7 @@ const AiSearchResults = () => {
                         data-tour="world-ranking-narrative"
                         className="mt-6 text-sm leading-relaxed text-black/85 lg:text-[0.9rem] font-play"
                       >
-                        <span className="block font-bold">
+                        <span className={isDestinationComparisonMode ? "block" : "block font-bold"}>
                           {formattedNarrative.introLine}
                         </span>
                         {formattedNarrative.poweredByLine && (
@@ -2341,6 +2470,8 @@ const AiSearchResults = () => {
                         const isDestinationLiked = likedDestinations.includes(
                           getDestinationFavoriteKey(destination),
                         );
+                        const isSelectedForComparison =
+                          isDestinationComparisonMode && comparisonSelection.includes(destination._id);
                         const destinationCardKey =
                           getSearchResultDestinationKey(destination);
 
@@ -2353,20 +2484,52 @@ const AiSearchResults = () => {
                                 : undefined
                             }
                             data-search-result-card-key={destinationCardKey}
-                            className="cursor-pointer translate-y-0 opacity-100 transition-all duration-300"
-                            role="button"
-                            tabIndex={0}
+                            className={`cursor-pointer translate-y-0 opacity-100 transition-all duration-300 ${
+                              isDestinationComparisonMode ? "[container-type:inline-size]" : ""
+                            }`}
+                            role={isDestinationComparisonMode ? undefined : "button"}
+                            tabIndex={isDestinationComparisonMode ? undefined : 0}
                             onClick={(event) =>
-                              handleDestinationClick(destination, event)
+                              isDestinationComparisonMode
+                                ? toggleComparisonSelection(destination._id)
+                                : handleDestinationClick(destination, event)
                             }
                             onKeyDown={(event) => {
-                              if (event.key === "Enter" || event.key === " ") {
+                              if (!isDestinationComparisonMode && (event.key === "Enter" || event.key === " ")) {
                                 event.preventDefault();
                                 handleDestinationClick(destination, event);
                               }
                             }}
                           >
-                            <div className="relative overflow-hidden rounded-xl md:rounded-2xl group">
+                            <div
+                              className={`relative overflow-hidden rounded-xl md:rounded-2xl group ${
+                                isSelectedForComparison ? "ring-2 ring-primary-blue ring-offset-1 ring-offset-white" : ""
+                              }`}
+                            >
+                              {isDestinationComparisonMode && (
+                                <button
+                                  type="button"
+                                  className={`absolute left-1/2 top-10 z-30 inline-flex min-h-8 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1 text-center text-[11px] font-semibold leading-tight touch-manipulation transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:top-12 md:max-w-[calc(100%-2rem)] md:px-3 md:text-xs [@container(min-width:16rem)]:top-2.5 [@container(min-width:16rem)]:whitespace-nowrap md:[@container(min-width:16rem)]:top-4 [@container(max-width:17rem)]:px-2 [@container(max-width:17rem)]:text-[11px] ${
+                                    isSelectedForComparison
+                                      ? "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
+                                      : "border-white/50 bg-black/65 text-white hover:bg-black/80"
+                                  }`}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    event.preventDefault();
+                                    toggleComparisonSelection(destination._id);
+                                  }}
+                                  aria-pressed={isSelectedForComparison}
+                                  aria-label={`Compare ${destination.title || destination.city}`}
+                                >
+                                  {isSelectedForComparison ? (
+                                    <FaCheck aria-hidden="true" className="shrink-0 text-[10px]" />
+                                  ) : (
+                                    <FaPlus aria-hidden="true" className="shrink-0 text-[10px]" />
+                                  )}
+                                  {isSelectedForComparison ? "Added" : "Add to compare"}
+                                </button>
+                              )}
                               <CardImage
                                 src={destination.image}
                                 alt={`${destination.city}, ${destination.country}`}
@@ -2379,7 +2542,9 @@ const AiSearchResults = () => {
 
                               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/35 to-transparent transition-opacity duration-500 peer-data-[loaded=false]:opacity-0 md:inset-0 md:h-auto md:from-black/55 md:via-black/10 md:to-black/10" />
 
-                              <div className="pointer-events-none absolute left-3 top-3 text-white text-xl  md:left-4 md:top-4 md:text-2xl">
+                              <div className={`pointer-events-none absolute left-3 top-3 text-white text-xl md:left-4 md:top-4 md:text-2xl ${
+                                isDestinationComparisonMode ? "[@container(max-width:17rem)]:text-xl" : ""
+                              }`}>
                                 #
                                 {destination?.rankLabel
                                   ? destination.rankLabel.replace(
@@ -2416,10 +2581,14 @@ const AiSearchResults = () => {
                                 </p>
                               </div>
 
-                              <div className="pointer-events-none absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-center p-2 md:p-4">
+                              <div className={`pointer-events-none absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-center p-2 md:p-4 ${
+                                isDestinationComparisonMode ? "comparison-card-hover" : ""
+                              }`}>
                                 <div className="translate-y-4 group-hover:translate-y-0 transition-all duration-300">
                                   <div className="mb-0 border-b border-white/30 pb-1">
-                                    <p className="mb-1 text-center text-[0.55rem] font-medium uppercase tracking-wide text-white/85 sm:text-[0.65rem] md:text-base">
+                                    <p className={`comparison-card-hover-title mb-1 text-center text-[0.55rem] font-medium uppercase tracking-wide text-white/85 sm:text-[0.65rem] md:text-base ${
+                                      isDestinationComparisonMode ? "translate-y-2" : ""
+                                    }`}>
                                       {`${destination.title || destination.displayCity || destination.city} - ${
                                         destination.displayCountry ||
                                         destination.country
@@ -2430,7 +2599,7 @@ const AiSearchResults = () => {
                                       {selectedGoalOption || "Attribute"}
                                     </h4>
                                   </div>
-                                  <div className="mb-1 mt-1 flex items-center justify-between gap-1 py-0 text-[0.65rem] font-semibold text-white sm:text-xs md:mb-2 md:mt-2 md:gap-2 md:text-sm">
+                                  <div className="comparison-card-hover-rank mb-1 mt-1 flex items-center justify-between gap-1 py-0 text-[0.65rem] font-semibold text-white sm:text-xs md:mb-2 md:mt-2 md:gap-2 md:text-sm">
                                     <h4 className="text-left">
                                       {`${selectedContinentDisplay || "World"} Rank ${
                                         destination?.rankLabel
@@ -2450,7 +2619,7 @@ const AiSearchResults = () => {
                                       )}
                                   </div>
 
-                                  <div className="grid grid-cols-1 gap-1 md:gap-2 text-[0.6rem] sm:text-xs md:text-sm text-white/90">
+                                  <div className="comparison-card-hover-factors grid grid-cols-1 gap-1 md:gap-2 text-[0.6rem] sm:text-xs md:text-sm text-white/90">
                                     {getQuickStatsForDestination(
                                       destination,
                                     ).map((stat, statIndex) => (
@@ -2587,6 +2756,27 @@ const AiSearchResults = () => {
               </div>
             </div>
           </div>
+          {showComparisonActions && (
+            <div ref={comparisonActionsRef} className="pointer-events-none sticky bottom-[calc(var(--comparison-banner-height,6rem)+10px)] z-40 mt-6 flex justify-center">
+              <div role="group" aria-label="Destination comparison actions" className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => setComparisonSelection([])}
+                  className="min-h-10 rounded-full px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 [@media(any-pointer:coarse)]:min-h-11"
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenComparisonResults}
+                  disabled={comparisonSelection.length < MIN_COMPARISON_DESTINATIONS}
+                  className="min-h-10 rounded-full bg-[#222222] px-4 text-sm font-semibold text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 [@media(any-pointer:coarse)]:min-h-11"
+                >
+                  Compare ({comparisonSelection.length})
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>

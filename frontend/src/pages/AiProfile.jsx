@@ -16,7 +16,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import useLogout from "../hooks/useLogout";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import Favorites from "./Favorites";
+import FavoritesHub from "../components/FavoritesHub";
+import Container from "../components/Container";
 import Reviews from "./Reviews";
 import { CircularProgress } from "@mui/material";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
@@ -149,7 +150,7 @@ const AiProfile = () => {
 
   const initialTab = searchParams.get("tab") || "profile";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const seoTab = ["profile", "favorites", "reviews", "password"].includes(
+  const seoTab = ["profile", "favorites", "liked", "reviews", "password"].includes(
     activeTab,
   )
     ? activeTab
@@ -1084,13 +1085,8 @@ const AiProfile = () => {
       )}
 
       {/* FAVORITES TAB */}
-      {activeTab === "favorites" && (
-        <Favorites
-          showDestinationFavorites
-          useAiListingsRoute
-          showRemoveFavoriteIcons
-          fullWidth
-        />
+      {(activeTab === "favorites" || activeTab === "liked") && (
+        <FavoritesHub initialSection={activeTab === "liked" ? "liked" : "destinations"} />
       )}
       {activeTab === "reviews" && <Reviews fullWidth />}
 

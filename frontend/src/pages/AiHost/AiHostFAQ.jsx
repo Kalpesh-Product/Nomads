@@ -1,7 +1,6 @@
 import React from "react";
 import blueUnderline from "../../assets/blue_underline.png";
-import { Link, useNavigate } from "react-router-dom";
-import { HiOutlineArrowLeft } from "react-icons/hi";
+import { Link } from "react-router-dom";
 
 const faqs = [
     {
@@ -122,24 +121,9 @@ const faqs = [
 ];
 
 const AiHostFAQ = () => {
-    const navigate = useNavigate();
-
-    const onBack = () => navigate("/");
-
     return (
-        <>
-            <div className="sticky top-0 z-[100] -mx-1 bg-white px-1 py-3 shadow-none md:-mx-6 md:px-[calc(7rem+1.5rem)] lg:-mx-10 lg:px-[calc(7rem+2.5rem)] xl:-mx-24 xl:px-[calc(7rem+6rem)]">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-500 bg-white text-sky-500"
-                    aria-label="Go back to search results"
-                >
-                    <HiOutlineArrowLeft size={18} />
-                </button>
-            </div>
-            <div className="flex flex-col gap-10 px-6 lg:px-28 pb-4 pt-12 text-[#364D59]">
-                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-[clamp(1.5rem,4vw,2.5rem)] leading-tight">
+        <div className="flex flex-col gap-10 px-6 md:px-12 lg:px-28 pb-8 md:pb-12 pt-0 text-[#364D59]">
+                <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-2xl md:text-3xl lg:text-4xl leading-tight">
                     <h3 className="text-center">Frequently Asked Questions (FAQ)</h3>
                     <img
                         src={blueUnderline}
@@ -148,16 +132,16 @@ const AiHostFAQ = () => {
                     />
                 </div>
 
-                <div>
+                <div className="space-y-8">
                     {faqs.map((item, i) => (
                         <div key={i}>
-                            <div className="flex flex-col gap-4 my-4 font-sans">
-                                <h4 className="font-sans text-subtitle font-semibold">
+                            <div className="flex flex-col gap-4 font-sans focus-within:bg-gray-50 transition-colors p-2 rounded-lg">
+                                <h4 className="font-sans text-lg md:text-xl font-semibold">
                                     {i + 1}. {item.q}
                                 </h4>
-                                <p className="text-content">{item.a}</p>
+                                <div className="text-content leading-relaxed">{item.a}</div>
                             </div>
-                            {i < faqs.length - 1 && <hr className="border-gray-300" />}
+                            {i < faqs.length - 1 && <hr className="border-gray-200" />}
                         </div>
                     ))}
 
@@ -172,8 +156,7 @@ const AiHostFAQ = () => {
                         page.
                     </p>
                 </div>
-            </div>
-        </>
+        </div>
     );
 };
 
