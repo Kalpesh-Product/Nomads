@@ -54,6 +54,7 @@ import { FaCheck } from "react-icons/fa";
 import { HiOutlineQuestionMarkCircle } from "react-icons/hi";
 import TransparentModal from "../components/TransparentModal";
 import useAuth from "../hooks/useAuth";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import VerifyBusinessButton from "../components/verification/VerifyBusinessButton";
@@ -78,6 +79,7 @@ const PRODUCT_DISCLAIMER_TOUR_SELECTOR =
 const AiProduct = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { company } = useParams();
   const [searchParams] = useSearchParams();
   const locationState = location.state || {};
@@ -548,7 +550,7 @@ const AiProduct = () => {
 
   const handleWriteReviewClick = () => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
     setIsAddReviewOpen(true);
@@ -1425,7 +1427,7 @@ const AiProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -1451,7 +1453,7 @@ const AiProduct = () => {
                       aria-pressed={!!savedClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newSaved = !savedClicked;
@@ -2456,7 +2458,7 @@ const AiProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -2482,7 +2484,7 @@ const AiProduct = () => {
                       aria-pressed={!!savedClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newSaved = !savedClicked;

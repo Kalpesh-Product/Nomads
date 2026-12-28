@@ -822,55 +822,31 @@ export const createCompany = async (req, res, next) => {
 //   }
 // };
 
+const exactIgnoreCase = (value) =>
+  new RegExp(`^${String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+
 export const getCompaniesData = async (req, res, next) => {
   try {
     const { country, state, type, userId } = req.query;
 
     // -----------------------------
-    // 1. Fetch all companies first
-    // (same as old behaviour)
+    // 1. Fetch the matching companies
+    // Filtering happens in the query: the whole collection is ~75 MB.
+    // Country and state only apply together, as before.
     // -----------------------------
-    const companies = await Company.find({
-      isActive: true,
-      companyType: { $ne: "privatestay" },
-    })
+    const filter = { isActive: true, companyType: { $ne: "privatestay" } };
+    if (type) filter.companyType.$eq = String(type).toLowerCase();
+    if (country && state) {
+      filter.country = exactIgnoreCase(country);
+      filter.state = exactIgnoreCase(state);
+    }
+
+    const filtered = await Company.find(filter)
       .lean()
       .select(
         "_id companyName companyId companyType country state city address about website businessId registeredEntityName images logo rating ratings totalReviews inclusions latitude longitude continent isRegistered isPublic",
       )
       .exec();
-
-    // -----------------------------
-    // 2. Apply EXACT same filtering
-    // IN MEMORY (original logic)
-    // -----------------------------
-    let filtered = companies;
-
-    // type + country + state
-    if (type && country && state) {
-      filtered = companies.filter(
-        (c) =>
-          c.companyType === type.toLowerCase() &&
-          c.country?.toLowerCase() === country.toLowerCase() &&
-          c.state?.toLowerCase() === state.toLowerCase(),
-      );
-    }
-    // only type
-    else if (type) {
-      filtered = companies.filter((c) => c.companyType === type.toLowerCase());
-    }
-    // only country + state
-    else if (country && state) {
-      filtered = companies.filter(
-        (c) =>
-          c.country?.toLowerCase() === country.toLowerCase() &&
-          c.state?.toLowerCase() === state.toLowerCase(),
-      );
-    }
-    // nothing → all companies
-    else {
-      filtered = companies;
-    }
 
     // -----------------------------
     // 3. Prepare IDs for reviews + POC
@@ -1007,12 +983,20 @@ export const getDestinationListingCounts = async (req, res, next) => {
   }
 };
 
+// With ?country=&type= only that group is returned, plus its logos. Without
+// them the full list is returned, as before.
 export const getCompaniesDataMaster = async (req, res, next) => {
   try {
-    const companies = await Company.find(
-      { isActive: true, companyType: { $ne: "privatestay" } },
-      "_id companyName companyId companyType country state",
-    )
+    const { country, type } = req.query;
+    const filter = { isActive: true, companyType: { $ne: "privatestay" } };
+    let fields = "_id companyName companyId companyType country state";
+    if (country && type) {
+      filter.country = String(country);
+      filter.companyType.$eq = String(type);
+      fields += " logo";
+    }
+
+    const companies = await Company.find(filter, fields)
       .lean()
       .exec();
 

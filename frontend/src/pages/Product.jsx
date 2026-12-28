@@ -43,6 +43,7 @@ import AmenitiesList from "../components/AmenitiesList";
 import { FaCheck } from "react-icons/fa";
 import TransparentModal from "../components/TransparentModal";
 import useAuth from "../hooks/useAuth";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import VerifyBusinessButton from "../components/verification/VerifyBusinessButton";
@@ -57,6 +58,7 @@ dayjs.extend(relativeTime);
 const Product = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { company } = useParams();
   const [searchParams] = useSearchParams();
   const locationState = location.state || {};
@@ -290,7 +292,7 @@ const Product = () => {
 
   const handleWriteReviewClick = () => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
     setIsAddReviewOpen(true);
@@ -906,7 +908,7 @@ const Product = () => {
                     <div
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -1840,7 +1842,7 @@ const Product = () => {
                     <div
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;

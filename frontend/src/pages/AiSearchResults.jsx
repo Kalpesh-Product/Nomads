@@ -1276,6 +1276,7 @@ const AiSearchResults = () => {
         navigate("/login", {
           state: {
             redirectTo: `${location.pathname}${location.search}`,
+            redirectState: location.state,
             loginContext: {
               title: "Save destination favorites",
               description:
@@ -1316,6 +1317,7 @@ const AiSearchResults = () => {
       likedDestinations,
       location.pathname,
       location.search,
+      location.state,
       navigate,
       userId,
     ],

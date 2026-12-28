@@ -6,6 +6,7 @@ if (process.env.FORCE_GOOGLE_DNS === 'true') {
   dns.setServers(['8.8.8.8', '8.8.4.4']);
   console.log('[dns-fix] Applied Google DNS servers for local dev');
 }
+import { buildExistingIndexes } from "./utils/lazyCollections.js"; // keep above anything that imports a model
 import express from "express";
 import { config } from "dotenv";
 import { corsConfig } from "./config/corsConfig.js";
@@ -163,6 +164,7 @@ app.use(errorHandler);
 
 try {
   await connectDb(process.env.MONGO_URL);
+  buildExistingIndexes().catch((error) => console.error("Index build error:", error?.message || error));
 
   app.listen(PORT, () => {
     console.log("connected");

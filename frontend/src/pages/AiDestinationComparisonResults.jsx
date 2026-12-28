@@ -10,6 +10,7 @@ import {
 import { AI_SEARCH_FRAME_CLASS, AI_SEARCH_CONTENT_INSET_CLASS } from "../constants/aiSearchLayout";
 import axios from "../utils/axios";
 import { toApiAttribute } from "../utils/apiAttribute";
+import { getAqiLevel, getBestRawMetrics, getRawMetric } from "../utils/rawMetrics";
 
 const DEFAULT_PASSPORT_COUNTRY = "India";
 const MIN_COMPARISON_DESTINATIONS = 2;
@@ -108,6 +109,52 @@ const getDestinationFactorBadge = (destinationId, factors) => {
   };
 };
 
+const RAW_METRIC_ITEMS = [
+  { key: "monthlyLivingCostUsd", label: "Cost / month", Icon: Wallet, color: "text-emerald-600", format: (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value) },
+  { key: "broadbandDownloadMbps", label: "Mbps", Icon: Wifi, color: "text-sky-600", flag: "broadbandProvisional" },
+  { key: "safetyIndex", label: "Safety Index", Icon: ShieldCheck, color: "text-green-600" },
+  { key: "airQualityIndex", label: "AQI", Icon: Wind, color: "text-teal-600", flag: "airQualityModeled" },
+];
+
+const DestinationRawMetrics = ({ metrics, best }) => (
+  <div className="mt-4 border-t border-slate-100 pt-3">
+    <div role="list" aria-label="Destination measurements" className="-mx-2.5 grid grid-cols-[auto_auto_auto_auto] divide-x divide-slate-100 text-center">
+      {RAW_METRIC_ITEMS.map((item) => {
+        const { key, label, Icon, color, format, flag } = item;
+        const value = getRawMetric(metrics, key);
+        const hasValue = value !== null;
+        const isFlagged = hasValue && flag && metrics?.[flag];
+        const isBest = hasValue && value === best[key];
+        const aqiLevel = key === "airQualityIndex" && hasValue ? getAqiLevel(value) : null;
+        return (
+          <div role="listitem" key={key} className="flex flex-col items-center gap-1 px-0.5">
+            <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${color}`} />
+            <span className={`whitespace-nowrap rounded px-1 text-xs font-semibold tabular-nums ${isBest ? "bg-emerald-50 text-emerald-700" : "text-slate-800"}`}>
+              {hasValue ? (format ? format(value) : value) : "N/A"}
+              {aqiLevel && " AQI"}
+              {isFlagged && <span className="text-amber-600">*</span>}
+              {isBest && <span className="sr-only"> (best of selected)</span>}
+            </span>
+            {aqiLevel ? (
+              <span className={`text-[10px] font-medium leading-tight ${aqiLevel.color}`}>{aqiLevel.label}</span>
+            ) : (
+              <span className="whitespace-nowrap text-[10px] leading-tight text-slate-600">{label}</span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+    {/* <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">
+      {metrics?.researchOnly ? "Research preview" : !metrics ? "Measurements unavailable" : "Destination measurements"}
+      {metrics?.broadbandProvisional || metrics?.airQualityModeled ? " · * Provisional or modeled" : ""}
+      {metrics?.airQualityObservedAtLocal && ` · AQI: ${metrics.airQualityObservedAtLocal}`}
+    </p> */}
+  </div>
+);
+
+const hasRawMetrics = (destination) =>
+  RAW_METRIC_ITEMS.some(({ key }) => destination.rawMetrics?.[key] != null);
+
 const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
   <section aria-label="Destination scores" className="[container-type:inline-size]">
     <div className="flex flex-wrap items-stretch justify-center gap-4">
@@ -174,6 +221,9 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
                   <p className="mt-1 break-words text-xs font-medium text-slate-600">{destination.label}</p>
                 )}
               </div>
+              {import.meta.env.DEV && destinations.some(hasRawMetrics) && (
+                <DestinationRawMetrics metrics={destination.rawMetrics} best={getBestRawMetrics(destinations)} />
+              )}
               {factors.length > 0 && (
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">

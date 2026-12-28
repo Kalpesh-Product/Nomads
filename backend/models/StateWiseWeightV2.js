@@ -48,7 +48,25 @@ const stateWiseWeightV2Schema = new mongoose.Schema(
       default: true,
     },
 
-    // Algo 2.0: only the 24 normalized metrics (1.0-10.0) are stored.
+    // Optional research measurements are kept separate from the ranking weights.
+    rawMetrics: {
+      monthlyLivingCostUsd: { type: Number, min: 0 },
+      broadbandDownloadMbps: { type: Number, min: 0 },
+      safetyIndex: { type: Number, min: 0, max: 100 },
+      airQualityIndex: { type: Number, min: 0 },
+      broadbandProvisional: Boolean,
+      airQualityModeled: Boolean,
+      airQualityObservedAtLocal: String,
+      sources: {
+        monthlyLivingCost: { url: String, period: String },
+        broadbandDownload: { url: String, period: String },
+        safety: { url: String, period: String },
+        airQuality: { url: String, period: String },
+      },
+      researchOnly: Boolean,
+    },
+
+    // Algo 2.0: the ranking uses 24 normalized metrics (1.0-10.0).
     // All 33 attribute labels are derived at runtime via getLabelForScore().
     weight: {
       costOfLiving: { type: Number, default: 0, required: true },

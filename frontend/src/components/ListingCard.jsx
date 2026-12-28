@@ -8,7 +8,7 @@ import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
 import { MdVerified } from "react-icons/md";
 import Swal from "sweetalert2";
 
-import { useNavigate } from "react-router-dom";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
@@ -27,7 +27,7 @@ const ListingCard = ({
   removeFavoriteType = "save",
 }) => {
   const isLikeRemoveMode = removeFavoriteType === "like";
-  const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const [favorites, setFavorites] = useState([]);
   // Track initial liked state per card
   const [isInitiallyLiked, setIsInitiallyLiked] = useState(
@@ -83,7 +83,7 @@ const ListingCard = ({
   const toggleFavorite = async (id) => {
     if (!userId) {
       // toast.error("You need to login to access this feature");
-      navigate("/login");
+      redirectToLogin();
       return;
     }
 
@@ -146,7 +146,7 @@ const ListingCard = ({
 
   const toggleSaved = async (id) => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
 

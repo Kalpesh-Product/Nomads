@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
-import { useNavigate } from "react-router-dom";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import { useIsMutating } from "@tanstack/react-query";
 import DetailIconButton from "./DetailIconButton";
 import Swal from "sweetalert2";
@@ -8,7 +8,7 @@ import useContentSaves from "../hooks/useContentSaves";
 import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
 export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon = false, variant = "card", position = "left" }) {
-  const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { saves, userId, mutation, isPending, isError } = useContentSaves();
   const updating = useIsMutating({ mutationKey: ["contentSaves", userId] }) > 0;
   const isSaved = saves.some((saved) =>
@@ -29,7 +29,7 @@ export default function ContentSaveButton({ item, kind, showRemoveFavoriteIcon =
       onClick={async (event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!userId) return navigate("/login");
+        if (!userId) return redirectToLogin();
         if (showRemoveFavoriteIcon && isSaved) {
           const result = await Swal.fire({
             title: "Remove from saved?",
