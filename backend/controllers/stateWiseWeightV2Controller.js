@@ -358,9 +358,7 @@ export const getStateWiseWeightV2 = async (req, res, next) => {
           rank: item.rank,
           isActive: item.isActive,
           weight: item.weight,
-          rawMetrics: item.rawMetrics?.researchOnly && StateWiseWeightV2.db.name !== "nomads_local"
-            ? undefined
-            : item.rawMetrics,
+          rawMetrics: item.rawMetrics,
           allScores,
           allLabels,
           [attribute]: scoreForSorting,

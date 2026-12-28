@@ -221,7 +221,7 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
                   <p className="mt-1 break-words text-xs font-medium text-slate-600">{destination.label}</p>
                 )}
               </div>
-              {import.meta.env.DEV && destinations.some(hasRawMetrics) && (
+              {destinations.some(hasRawMetrics) && (
                 <DestinationRawMetrics metrics={destination.rawMetrics} best={getBestRawMetrics(destinations)} />
               )}
               {factors.length > 0 && (

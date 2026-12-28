@@ -55,8 +55,7 @@ const run = async () => {
     if (!id) return errors.push(`Row ${rowNumber}: "${name}" is not in the database`);
     if (metricsById.has(String(id))) return errors.push(`Row ${rowNumber}: duplicate "${name}"`);
 
-    // Kept hidden outside nomads_local until usage rights are confirmed.
-    const rawMetrics = { researchOnly: true };
+    const rawMetrics = {};
     for (const [header, { key, max }] of Object.entries(COLUMNS)) {
       const cell = text(header);
       const value = Number(cell);
