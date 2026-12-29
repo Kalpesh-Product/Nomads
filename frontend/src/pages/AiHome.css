@@ -971,6 +971,30 @@
   transform: translateX(2px);
 }
 
+/* Not a link yet: no lift on hover, and the arrow only keeps its space. */
+.wh-support-card.is-coming-soon:hover {
+  box-shadow: 0 10px 26px rgba(10, 132, 198, 0.08);
+}
+
+.is-coming-soon .wh-support-arrow {
+  visibility: hidden;
+}
+
+.wh-support-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #e6f6fd;
+  color: #066594;
+  font-family: "Poppins", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 /* Host */
 .wh-host {
   background: #fff;
