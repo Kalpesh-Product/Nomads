@@ -17,7 +17,7 @@ import { FaCheck, FaPlus, FaSyncAlt } from "react-icons/fa";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { aiDestinationCards } from "../constants/aiDestinationCards";
-import { AI_SEARCH_FRAME_CLASS, AI_SEARCH_CONTENT_INSET_CLASS } from "../constants/aiSearchLayout";
+import { AI_SEARCH_FRAME_CLASS } from "../constants/aiSearchLayout";
 import { createDriverGuide } from "../utils/driverGuide";
 import { persistSelectedDestination } from "../utils/selectedDestinationSession";
 import { createGoalSearchOrigin } from "../utils/aiSearchOriginNavigation.js";
@@ -2009,7 +2009,7 @@ const AiSearchResults = () => {
     <div
       role="status"
       aria-label="Loading destinations"
-      className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+      className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-4 xl:grid-cols-4 min-[1680px]:grid-cols-5"
     >
       {Array.from({ length: INITIAL_VISIBLE_DESTINATIONS }, (_, index) => (
         <div
@@ -2038,7 +2038,12 @@ const AiSearchResults = () => {
     if (!showComparisonActions || !actions || !banner) return undefined;
 
     const updateBannerHeight = () => {
-      actions.style.setProperty("--comparison-banner-height", `${banner.offsetHeight}px`);
+      // On phones the banner scrolls with the page, so there is nothing to clear.
+      const isPinned = window.getComputedStyle(banner).position === "sticky";
+      actions.style.setProperty(
+        "--comparison-banner-height",
+        `${isPinned ? banner.offsetHeight : 0}px`,
+      );
     };
     updateBannerHeight();
     const observer = new ResizeObserver(updateBannerHeight);
@@ -2254,7 +2259,7 @@ const AiSearchResults = () => {
           <div className="rounded-[10px] bg-white px-0 pb-6">
             <div
               data-tour="world-ranking-heading"
-              className={`mt-2 mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between ${AI_SEARCH_CONTENT_INSET_CLASS}`}
+              className="mt-2 mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"
             >
               <p className="flex items-center gap-2 text-sm font-medium leading-snug text-black/85 lg:text-[0.9rem] font-play">
                 {isThinkingHeadingVisible && (
@@ -2284,7 +2289,7 @@ const AiSearchResults = () => {
 
             <div
               data-tour="world-ranking-search-summary"
-              className={`mt-2 hidden max-w-full items-center rounded-[30px] border bg-white px-4 py-2 shadow-[0_5px_14px_rgba(0,0,0,0.12)] sm:flex ${AI_SEARCH_CONTENT_INSET_CLASS}`}
+              className="mt-2 hidden max-w-full items-center rounded-[30px] border bg-white px-4 py-2 shadow-[0_5px_14px_rgba(0,0,0,0.12)] sm:flex"
             >
               <div className="flex flex-wrap items-center gap-2">
                 {searchBarBadges.map((badgeLabel, index) => (
@@ -2311,7 +2316,7 @@ const AiSearchResults = () => {
               </div>
             </div>
 
-            <div className={`relative mt-6 ${AI_SEARCH_CONTENT_INSET_CLASS}`}>
+            <div className="relative mt-6">
               <div
                 ref={dropdownContainerRef}
                 className="relative z-30 flex w-full flex-col gap-4 sm:flex-row sm:items-stretch"
@@ -2444,7 +2449,7 @@ const AiSearchResults = () => {
                   {shouldShowResultsContent ? (
                     <div
                       data-tour="world-ranking-results-grid"
-                      className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-4 xl:grid-cols-4"
+                      className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-4 xl:grid-cols-4 min-[1680px]:grid-cols-5"
                     >
                       {renderedDestinations.map((destination, index) => {
                         const shouldShowVisaDuration =
@@ -2754,7 +2759,7 @@ const AiSearchResults = () => {
             </div>
           </div>
           {showComparisonActions && (
-            <div ref={comparisonActionsRef} className={`pointer-events-none sticky bottom-[calc(var(--comparison-banner-height,6rem)+10px)] z-40 mt-6 flex justify-center ${AI_SEARCH_CONTENT_INSET_CLASS}`}>
+            <div ref={comparisonActionsRef} className="pointer-events-none sticky bottom-[calc(var(--comparison-banner-height,6rem)+10px)] z-40 mt-6 flex justify-center">
               <div role="group" aria-label="Destination comparison actions" className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white p-0.5 shadow-lg">
                 <button
                   type="button"

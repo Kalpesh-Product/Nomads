@@ -13,7 +13,7 @@ import { showSuccessAlert } from "../utils/alerts";
 const FALLBACK_IMAGE =
   "https://biznest.co.in/assets/img/projects/subscription/Managed%20Workspace.webp";
 
-const Reviews = () => {
+const Reviews = ({ fullWidth = false }) => {
   const axiosPrivate = useAxiosPrivate();
   const queryClient = useQueryClient();
   const { auth } = useAuth();
@@ -456,7 +456,7 @@ const Reviews = () => {
     isRestaurantReviewsError
   ) {
     return (
-      <Container padding={false}>
+      <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
         <div className="py-8 min-h-screen text-center text-red-500">
           {error?.response?.data?.message ||
             eventReviewsError?.response?.data?.message ||
@@ -469,7 +469,7 @@ const Reviews = () => {
   }
 
   return (
-    <Container padding={false}>
+    <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
       <div className="p-6 min-h-screen bg-white rounded-xl ">
         <h1 className="text-xl font-semibold mb-6 text-secondary-dark">
           My Reviews - Nomad Listings

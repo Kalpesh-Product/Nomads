@@ -115,12 +115,12 @@ const AiBlogsFetch = () => {
   const blogs = dest && Array.isArray(data) ? data : [];
 
   return (
-    <div className="hidden lg:flex flex-col gap-6 px-1 md:px-10 my-6 min-w-[75%] max-w-[80rem] lg:max-w-full mx-0 lg:mx-auto w-full">
+    <div className="hidden lg:flex flex-col gap-6 px-1 md:px-10 lg:px-0 my-6 min-w-[75%] max-w-[80rem] lg:max-w-none mx-0 lg:mx-auto w-full">
       <div className="flex justify-between items-center mb-4 flex-col sm:flex-col xs:flex-col md:flex-row lg:flex-row">
         <h2 className="text-title font-semibold text-host">Blog</h2>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 min-[1680px]:grid-cols-3">
         {dest && isPending && (
           <div className="h-screen">
             <span className="text-sm text-gray-500">Loading…</span>

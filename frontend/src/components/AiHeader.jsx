@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import logo from "../assets/WONO_LOGO_Black_TP.svg";
 import { useSelector } from "react-redux";
 import { Drawer, Avatar, Popover, CircularProgress } from "@mui/material";
 import { IoCloseSharp } from "react-icons/io5";
-import { HiOutlineMenu } from "react-icons/hi";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { LuMenu, LuX } from "react-icons/lu";
+import { FiChevronDown } from "react-icons/fi";
 import useAuth from "../hooks/useAuth";
 import useNomadLoginState from "../hooks/useNomadLoginState";
 import AiContainer from "./AiContainer";
@@ -14,11 +14,26 @@ import { clearStoredLoginState } from "../hooks/useNomadLoginState";
 import useLocationContentAvailability from "../hooks/useLocationContentAvailability";
 import { readSelectedDestination } from "../utils/selectedDestinationSession";
 import { destroyActiveGuide } from "../utils/driverGuide";
+import "./AiHeader.css";
 
-const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
+const VALUE_ADDED_SERVICES = [
+  { label: "Visa Support", to: "/visa-support" },
+  { label: "Activation Support", to: "/overall-activation-support" },
+  { label: "Company Setup", to: "/new-company-setup" },
+  { label: "Consultation", to: "/consultation" },
+  { label: "Workation", to: "/workation" },
+];
+
+const AiHeader = ({
+  onMenuToggle,
+  isMenuOpen = false,
+  menuId,
+}) => {
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
   const [isLogoutLoading, setIsLogoutLoading] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const servicesRef = useRef(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -110,6 +125,31 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
 
   const handleAvatarClick = (event) => setAnchorEl(event.currentTarget);
   const handlePopoverClose = () => setAnchorEl(null);
+
+  useEffect(() => {
+    if (!servicesOpen) return undefined;
+
+    const handleOutsideClick = (event) => {
+      if (servicesRef.current && !servicesRef.current.contains(event.target)) {
+        setServicesOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setServicesOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [servicesOpen]);
+
+  useEffect(() => {
+    setServicesOpen(false);
+    setOpen(false);
+  }, [location.pathname, location.search]);
 
   const handleProfileMenuClick = () => {
     navigate("/profile?tab=profile");
@@ -230,8 +270,6 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
   const showDetailCategoryLinks = isAiDetailCategoryHeaderPage;
   const showDestinationCategoryLinks =
     showDetailCategoryLinks || showNewsBlogLinks;
-  const shouldLockListingDetailHeaderLinks =
-    location.pathname.startsWith("/listings/");
 
   const currentSearch =
     location.search ||
@@ -327,35 +365,34 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
     location.pathname.startsWith("/listings") &&
     !location.pathname.startsWith("/listings");
 
+
+  const MenuIcon = isMenuOpen ? LuX : LuMenu;
+
   return (
     <div
-      className={`bg-white/80 backdrop-blur-md px-1 ${
-        forceMobileNavigation ? "" : "md:px-20"
-      } ${
-        shouldLockListingDetailHeaderLinks ? "lg:py-1" : ""
-      }`}
+      className="aih bg-white/95 backdrop-blur-md"
     >
-      <AiContainer padding={false}>
-        <div
-          className={`relative flex py-3 justify-between items-center lg:py-[0.625rem] ${
-            shouldLockListingDetailHeaderLinks ? "lg:min-h-[72px]" : ""
-          }`}
-        >
+      <AiContainer
+        padding={false}
+        className="!mx-0 !min-w-0 !max-w-none !px-4 md:!px-20"
+      >
+        {/* One fixed height, so the header never jumps between pages. */}
+        <div className="relative flex h-16 items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
             <button
               type="button"
-              onClick={() => onMobileSidebarToggle?.()}
-              className={`mr-2 rounded p-1 text-black ${
-                forceMobileNavigation ? "" : "sm:hidden"
-              }`}
-              aria-label="Open sidebar"
+              onClick={onMenuToggle}
+              className="-ml-[13px] mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMenuOpen}
+              aria-controls={menuId}
             >
-              <HiOutlineMenu size={24} />
+              <MenuIcon size={24} strokeWidth={1.7} aria-hidden="true" />
             </button>
             <div
               onClick={goToHostssMain}
-              className="w-24 h-10 lg:w-48 overflow-x-hidden rounded-lg flex gap-8 justify-start items-start cursor-pointer"
+              className="w-24 h-10 lg:w-40 overflow-x-hidden rounded-lg flex gap-8 justify-start items-start cursor-pointer"
             >
               <img
                 src={logo}
@@ -363,7 +400,7 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
                 className="w-fit h-full object-contain"
               />
             </div>
-            <div className="min-w-[80px] hidden lg:block">
+            <div className={`min-w-[80px] hidden ${showToggle ? "lg:block" : ""}`}>
               {showToggle && (
                 <ul>
                   {(isAiListingsListPage ||
@@ -455,99 +492,144 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
           </div>
 
           {/* Right Section - Desktop */}
-          <div
-            className={`hidden lg:flex items-center pl-10 gap-12 ${
-              shouldLockListingDetailHeaderLinks
-                ? "lg:absolute lg:right-0 lg:top-1 lg:h-[72px] lg:z-50"
-                : ""
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              {/* <button
-                type="button"
-                onClick={() => navigate(`/ai-host-signup?step=1`)}
-                className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm  text-black transition hover:border-black/20 hover:bg-black/5 min-w-48"
-              >
-                Sign up as Business
-              </button> */}
-            </div>
-
-            <li className="flex items-center gap-6">
+          <div className="hidden lg:flex items-center">
+            <div className="aih-actions">
               {showDestinationCategoryLinks && (
-                <ul>
-                  <li className="flex items-center gap-6">
-                    {headerLinks
-                      .filter(shouldShowDestinationCategoryLink)
-                      .map((item) => (
+                <ul
+                  className={`aih-category-list${stateLabel.length > 7 ? " is-long" : ""}`}
+                >
+                  {headerLinks
+                    .filter(shouldShowDestinationCategoryLink)
+                    .map((item) => (
+                      <li key={item.id} className="flex items-center">
                         <Link
-                          key={item.id}
                           to={item.to}
                           aria-current={activeDetailCategory === item.type ? "page" : undefined}
-                          className="group relative text-md text-black font-semibold whitespace-nowrap"
+                          aria-label={item.text}
+                          className="aih-category-link"
                         >
-                          <span className="relative z-10 group-hover:font-bold mb-2 text-sm whitespace-nowrap">
-                            {item.text}
-                          </span>
-                          <span className={`absolute left-0 bottom-0 top-6 h-[2px] bg-primary-blue transition-all duration-300 ${activeDetailCategory === item.type ? "w-full" : "w-0 group-hover:w-full"}`}></span>
+                          {/* The city name is dropped when the header is narrow. */}
+                          {stateLabel && item.text.startsWith(`${stateLabel} `) ? (
+                            <span>
+                              <span className="aih-category-city">
+                                {stateLabel}{" "}
+                              </span>
+                              {item.text.slice(stateLabel.length + 1)}
+                            </span>
+                          ) : (
+                            item.text
+                          )}
                         </Link>
-                      ))}
-
-                    {/* <span className="group relative text-md text-black font-semibold whitespace-nowrap">
-                      <span className="relative z-10 mb-2 text-sm whitespace-nowrap">
-                        {offersLabel}
-                      </span>
-                    </span> */}
-                  </li>
-
-                  {/* Original Map View / List View - UNCHANGED */}
+                      </li>
+                    ))}
                 </ul>
               )}
-              {!isLoggedIn && (
-                <div className="p-4 px-0 whitespace-nowrap">
-                  <Link
-                    to={`/login${location.search}`}
-                    state={{
-                      redirectTo: getNomadLoginRedirectPath(),
-                    }}
-                    data-tour="home-login-link"
-                    className="relative inline-block pb-1 transition-all cursor-pointer duration-300 group bg-transparent border-none text-sm text-primary-blue whitespace-nowrap"
-                  >
-                    Login as Nomad
-                    <span className="absolute left-0 bottom-0 top-6 w-0 h-[2px] bg-primary-blue transition-all duration-300 group-hover:w-full"></span>
-                  </Link>
-                </div>
-              )}
-              <div className="p-4 px-0 whitespace-nowrap">
-                <button
-                  onClick={goToHosts}
-                  className="relative pb-1 transition-all cursor-pointer duration-300 group bg-transparent border-none text-sm text-primary-blue"
-                >
-                  Become a Host
-                  <span className="absolute left-0 bottom-0 top-6 w-0 h-[2px] bg-primary-blue transition-all duration-300 group-hover:w-full"></span>
-                </button>
-              </div>
-            </li>
 
-            {isLoggedIn && (
-              <Avatar
-                onClick={handleAvatarClick}
-                className="bg-primary-blue"
-                sx={{
-                  cursor: "pointer",
-                  width: 32,
-                  height: 32,
-                  fontSize: "0.9rem",
-                  fontWeight: 600,
-                  backgroundColor: "#0ba9ef",
-                }}
+              {!showDestinationCategoryLinks && (
+                <>
+                  <div className="aih-services-wrap" ref={servicesRef}>
+                    <button
+                      type="button"
+                      className="aih-nav-item"
+                      aria-haspopup="menu"
+                      aria-expanded={servicesOpen}
+                      onClick={() => setServicesOpen((value) => !value)}
+                    >
+                      <span className="aih-services-label">
+                        Value Added Services
+                      </span>
+                      <FiChevronDown
+                        size={16}
+                        className={`aih-services-chevron${
+                          servicesOpen ? " is-open" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {servicesOpen && (
+                      <div
+                        className="aih-services-menu"
+                        role="menu"
+                        aria-label="Value Added Services"
+                      >
+                        {VALUE_ADDED_SERVICES.map((service) => (
+                          <Link
+                            key={service.to}
+                            to={service.to}
+                            role="menuitem"
+                            className="aih-services-link"
+                            onClick={() => setServicesOpen(false)}
+                          >
+                            {service.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    to="/become-a-contributor"
+                    className="aih-nav-item aih-contributor-link"
+                  >
+                    Become a Contributor
+                  </Link>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={goToHosts}
+                className="aih-nav-item aih-host-link"
               >
-                {userInitial}
-              </Avatar>
-            )}
+                Become a Host
+              </button>
+
+              <span className="aih-divider" aria-hidden="true" />
+
+              {!isLoggedIn && (
+                <Link
+                  to={`/login${location.search}`}
+                  state={{ redirectTo: getNomadLoginRedirectPath() }}
+                  data-tour="home-login-link"
+                  className="aih-login-btn"
+                >
+                  Login as Nomad
+                </Link>
+              )}
+
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  className="aih-profile-btn"
+                  onClick={handleAvatarClick}
+                  aria-label="Profile menu"
+                  aria-haspopup="menu"
+                  aria-expanded={openPopover}
+                >
+                  <span className="aih-profile-avatar" aria-hidden="true">
+                    {userInitial}
+                  </span>
+                  <FiChevronDown
+                    size={14}
+                    className="aih-profile-chevron"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="h-full px-2 lg:hidden flex items-center gap-2">
+          <div className="h-full pl-2 lg:hidden flex items-center gap-2">
+            {!isLoggedIn && (
+              <Link
+                to={`/login${location.search}`}
+                state={{ redirectTo: getNomadLoginRedirectPath() }}
+                className="aih-login-btn"
+              >
+                Login
+              </Link>
+            )}
+
             {isLoggedIn && (
               <Avatar
                 onClick={handleAvatarClick}
@@ -558,7 +640,7 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
                   height: 32,
                   fontSize: "0.9rem",
                   fontWeight: 600,
-                  backgroundColor: "#0ba9ef",
+                  backgroundColor: "#0BA9EF",
                 }}
               >
                 {userInitial}
@@ -580,45 +662,48 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
               slotProps={{
                 paper: {
                   style: {
-                    marginTop: "5px",
-                    borderRadius: "20px",
-                    overflow: "visible",
+                    marginTop: "8px",
+                    borderRadius: "12px",
+                    border: "1px solid #e3e8ee",
+                    boxShadow: "0 12px 32px rgba(11,26,53,0.12)",
+                    overflow: "hidden",
                   },
                 },
               }}
             >
-              <div className="p-[0.3rem] flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={handleProfileMenuClick}
-                  className="w-full min-w-[140px] h-10 px-5 rounded-2xl bg-white shadow-sm border border-gray-200 flex items-center gap-3 text-[#2f2f2f] text-[15px] font-medium hover:shadow-md active:bg-gray-50 transition-all"
-                >
-                  <span className="w-5 h-5 flex items-center justify-center text-gray-500">
-                    <FiUser />
-                  </span>
-                  <span>Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  disabled={isLogoutLoading}
-                  className="w-full min-w-[140px] h-10 px-5 rounded-2xl bg-white shadow-sm border border-gray-200 flex items-center gap-3 text-[#2f2f2f] text-[15px] font-medium hover:shadow-md active:bg-gray-50 transition-all disabled:opacity-70"
-                >
-                  <span className="w-5 h-5 flex items-center justify-center text-gray-500">
-                    {isLogoutLoading ? (
-                      <CircularProgress size={18} sx={{ color: "gray" }} />
-                    ) : (
-                      <FiLogOut />
-                    )}
-                  </span>
-                  <span>Log Out</span>
-                </button>
+              <div className="aih-menu" role="menu" aria-label="Profile">
+                {isLoggedIn && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleProfileMenuClick}
+                      className="aih-menu-item"
+                    >
+                      Profile
+                    </button>
+                    <div className="aih-menu-sep" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleSignOut}
+                      disabled={isLogoutLoading}
+                      className="aih-menu-item aih-menu-item--danger"
+                    >
+                      {isLogoutLoading ? (
+                        <CircularProgress size={16} sx={{ color: "#b42318" }} />
+                      ) : (
+                        "Log out"
+                      )}
+                    </button>
+                  </>
+                )}
               </div>
             </Popover>
 
             <button
               onClick={() => setOpen(true)}
-              className={`rounded-lg text-subtitle text-black ${onMobileSidebarToggle ? "hidden" : ""}`}
+              className={`rounded-lg text-subtitle text-black ${onMenuToggle ? "hidden" : ""}`}
             >
               ☰
             </button>
@@ -668,6 +753,18 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
 
                 <li className="items-center text-center">
                   <div
+                    onClick={() => handleNavigation("/become-a-contributor")}
+                    className="py-4 cursor-pointer"
+                  >
+                    <p className="text-secondary-dark text-lg">
+                      Become a Contributor
+                    </p>
+                  </div>
+                  <div className="h-[0.2px] bg-gray-300"></div>
+                </li>
+
+                <li className="items-center text-center">
+                  <div
                     onClick={() => {
                       goToHosts();
                       setOpen(false);
@@ -680,6 +777,19 @@ const AiHeader = ({ onMobileSidebarToggle, forceMobileNavigation = false }) => {
                   </div>
                   <div className="h-[0.2px] bg-gray-300"></div>
                 </li>
+
+                {!isLoggedIn && (
+                  <li className="px-4 py-4">
+                    <Link
+                      to={`/login${location.search}`}
+                      state={{ redirectTo: getNomadLoginRedirectPath() }}
+                      onClick={() => setOpen(false)}
+                      className="flex w-full items-center justify-center rounded-xl bg-primary-blue hover:bg-[#0996d5] transition-colors px-5 py-3 text-base font-semibold text-white"
+                    >
+                      Login as Nomad
+                    </Link>
+                  </li>
+                )}
 
                 {/* {auth?.user ? (
                   <>

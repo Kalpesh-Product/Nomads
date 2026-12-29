@@ -64,7 +64,7 @@ const AiAbout = () => {
     return (
         <div>
             <Seo path="/about" />
-            <section className="px-6 md:px-12 lg:px-28 py-8 md:py-2 flex flex-col gap-10">
+            <section className="mx-auto w-full max-w-[80rem] px-6 md:px-12 lg:px-0 py-8 md:py-2 flex flex-col gap-10">
                 {/* Header */}
                 <div className="flex flex-col items-center relative font-comic uppercase font-bold text-secondary-dark text-2xl md:text-4xl lg:text-5xl leading-tight mb-4">
                     <div className="relative inline-block text-center">
