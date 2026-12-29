@@ -396,23 +396,21 @@ const NomadAiLayout = () => {
   return (
     <div
       data-destination-comparison-layout={isDestinationComparisonPage || undefined}
-      className={`flex bg-white ${isDestinationComparisonPage ? "h-dvh overflow-hidden" : "h-screen"} ${isContributionPage ? "contributions-layout" : ""}`}
+      className={`flex flex-col bg-white ${isDestinationComparisonPage ? "h-dvh overflow-hidden" : "h-screen"} ${isContributionPage ? "contributions-layout" : ""}`}
     >
-      {!isTabletWidth && sidebar}
-
-      {/* The header shares the page's column so its edges match the content and footer. */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      {/* The header spans the full width, so opening the sidebar never moves it. */}
       <div className="relative z-50 w-full shrink-0">
         <AiHeader
           onMenuToggle={handleMenuToggle}
           isMenuOpen={isMenuOpen}
-          isMenuDrawer={isTabletWidth}
           menuId={SIDEBAR_ID}
         />
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        {isTabletWidth && sidebar}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {sidebar}
+
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {isTabletWidth && isMobileSidebarOpen && (
           <div
             className="ais-scrim"

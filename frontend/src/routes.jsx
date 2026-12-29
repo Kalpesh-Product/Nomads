@@ -1,10 +1,10 @@
 import { createBrowserRouter } from "react-router-dom";
 import { lazy, Suspense } from "react";
 
-const lazyPage = (loader) => {
+const lazyPage = (loader, fallback = null) => {
   const Component = lazy(loader);
   return (props) => (
-    <Suspense fallback={null}>
+    <Suspense fallback={fallback}>
       <Component {...props} />
     </Suspense>
   );
@@ -101,8 +101,19 @@ const WebsiteUnderMaintenance = lazyPage(() =>
   import("./pages/WebsiteUnderMaintenance"),
 );
 const NotFound = lazyPage(() => import("./pages/NotFound"));
-const NomadAiLayout = lazyPage(() => import("./pages/NomadAiLayout"));
-const AiHome = lazyPage(() => import("./pages/AiHome"));
+const loadAiHome = () => import("./pages/AiHome");
+const NomadAiLayout = lazyPage(() => {
+  // Fetch the homepage alongside its layout instead of after it.
+  if (window.location.pathname === "/") loadAiHome().catch(() => {});
+  return import("./pages/NomadAiLayout");
+});
+// Holds the hero's space so the footer doesn't show under the header first.
+const AiHome = lazyPage(
+  loadAiHome,
+  <div className="min-h-screen" aria-hidden="true">
+    <div className="h-[37.5rem] bg-[#dff1fb]" />
+  </div>,
+);
 const AiSearch = lazyPage(() => import("./pages/AiSearch"));
 const AiSearchResults = lazyPage(() => import("./pages/AiSearchResults"));
 const AiDestinationComparisonResults = lazyPage(() =>

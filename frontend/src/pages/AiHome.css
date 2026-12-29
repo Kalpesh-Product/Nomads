@@ -66,7 +66,8 @@
   padding-right: 16px;
 }
 
-@container (min-width: 768px) {
+/* Same breakpoint as the header and footer, so all edges line up. */
+@media (min-width: 768px) {
   .wh-section {
     padding-left: 80px;
     padding-right: 80px;
@@ -218,7 +219,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: 10px;
-  background: #0877b3;
+  background: theme("colors.primary.blue");
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -228,7 +229,7 @@
 }
 
 .wh-curate-btn:hover {
-  background: #066594;
+  background: #0996d5;
   color: #fff;
 }
 
@@ -746,7 +747,7 @@
   gap: 8px;
   padding: 13px 34px;
   border-radius: 10px;
-  background: #0877b3;
+  background: theme("colors.primary.blue");
   color: #fff;
   font-size: 18px;
   font-weight: 600;
@@ -755,7 +756,7 @@
 }
 
 .wh-explore-btn:hover {
-  background: #066594;
+  background: #0996d5;
   color: #fff;
 }
 
@@ -843,15 +844,13 @@
   margin: 0;
   color: #0b1a35;
   font-size: 52px;
-  text-align: center;
 }
 
 .wono-home p.wh-support-sub {
-  margin: 2px auto 0;
+  margin: 2px 0 0;
   color: #1f2d44;
   font-size: 16px;
   line-height: 1.9;
-  text-align: center;
 }
 
 .wh-support-grid {
@@ -1041,7 +1040,7 @@
   margin-top: 24px;
   padding: 16px 30px;
   border-radius: 16px;
-  background: #0877b3;
+  background: theme("colors.primary.blue");
   color: #fff;
   font-size: 24px;
   font-weight: 600;
@@ -1050,7 +1049,7 @@
 }
 
 .wh-host-cta:hover {
-  background: #066594;
+  background: #0996d5;
   color: #fff;
 }
 
@@ -1086,9 +1085,152 @@
   }
 }
 
-/* Three-column support cards are too narrow for thumbnails here. */
+/* The support cards need this room for their text. */
+@container (max-width: 1430px) {
+  .wono-home .wh-support-thumb {
+    display: none;
+  }
+}
+
+/* Small laptops: the same columns with less room. */
+@container (max-width: 1400px) {
+  .wh-intelligence-title,
+  .wh-journey-title,
+  .wh-support-title {
+    font-size: 42px;
+  }
+
+  .wh-intelligence-grid {
+    grid-template-columns: minmax(0, 600fr) minmax(0, 340fr) minmax(0, 560fr);
+  }
+
+  .wh-intel-card {
+    padding: 18px 14px;
+  }
+
+  .wh-intel-card-title {
+    font-size: 20px;
+  }
+
+  .wh-intel-center-title {
+    font-size: 18px;
+  }
+
+  .wh-intel-center-sub {
+    font-size: 13px;
+  }
+
+  /* Two columns keep this card short, so the shortlist photos aren't stretched. */
+  .wh-factor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wh-factor-chip {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .wh-factor-chip svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wh-factor-chip .wh-factor-name + svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .wh-factor-name {
+    font-size: 14px;
+  }
+
+  .wh-intel-head-divider {
+    display: none;
+  }
+
+  .wh-example-name {
+    padding: 24px 8px 8px;
+    font-size: 15px;
+  }
+
+  .wh-journey-step {
+    gap: 10px;
+    padding: 0 12px 0 16px;
+  }
+
+  .wh-journey-step-title {
+    font-size: 20px;
+  }
+
+  .wh-support-card {
+    height: auto;
+    min-height: 112px;
+  }
+
+  .wh-support-card-title {
+    white-space: normal;
+  }
+
+  .wh-host-panel {
+    aspect-ratio: auto;
+    min-height: 400px;
+  }
+
+  .wh-host-fade {
+    background: linear-gradient(
+      90deg,
+      #021b2f 0%,
+      #021b2f 38%,
+      rgba(2, 27, 47, 0.75) 52%,
+      rgba(2, 27, 47, 0) 74%
+    );
+  }
+
+  .wh-host-copy {
+    max-width: 460px;
+    padding: 32px 0 32px 32px;
+  }
+
+  .wh-host-copy h2 {
+    font-size: 40px;
+  }
+
+  .wh-host-cta {
+    font-size: 20px;
+  }
+}
+
+/* 13-inch laptops with the sidebar open: keep the shortlist to one row of tags. */
 @container (min-width: 1101px) and (max-width: 1400px) {
-  .wh-support-thumb {
+  .wh-intel-center-title {
+    font-size: 16px;
+  }
+
+  .wh-intel-shortlist-head {
+    gap: 4px 10px;
+  }
+
+  .wh-intel-example-label {
+    font-size: 12px;
+  }
+
+  .wh-curated-tags {
+    gap: 4px;
+  }
+
+  .wh-curated-tag {
+    padding: 6px 5px;
+    font-size: 11px;
+  }
+
+  .wh-curated-tag svg {
+    display: none;
+  }
+}
+
+/* The first heading line no longer fits beside the form. */
+@container (max-width: 1240px) {
+  .wh-hero-break {
     display: none;
   }
 }
@@ -1100,19 +1242,18 @@
     padding-top: 44px;
   }
 
-  .wh-hero-copy {
-    max-width: 760px;
-    margin-left: 0;
+  .wh-hero-break {
+    display: none;
   }
 
   .wh-activation {
-    flex-basis: 100%;
-    width: 100%;
-    max-width: none;
+    flex-basis: 400px;
+    width: 400px;
     min-height: 0;
-    min-width: 0;
-    margin-left: 0;
-    margin-right: 0;
+  }
+
+  .wh-goals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .wh-intelligence-title,
@@ -1148,16 +1289,9 @@
     border-right: 0;
   }
 
-  .wh-support-title {
-    font-size: 42px;
-  }
-
   .wh-support-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px;
-    max-width: 640px;
-    margin-left: auto;
-    margin-right: auto;
   }
 
   .wh-support-links {
@@ -1165,27 +1299,41 @@
   }
 
   .wh-support-visual {
+    order: -1;
+    grid-column: 1 / -1;
     max-width: 420px;
     margin: 0 auto;
   }
+}
 
-  .wh-host-panel {
-    aspect-ratio: auto;
-    min-height: 400px;
+@container (max-width: 960px) {
+  .wh-intelligence-title,
+  .wh-journey-title,
+  .wh-support-title {
+    font-size: 34px;
+  }
+
+  .wh-activation {
+    flex-basis: 100%;
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .wh-intelligence-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wh-intel-center {
+    grid-row: auto;
+  }
+
+  .wh-example-card {
+    min-height: 180px;
   }
 
   .wh-host-copy {
     padding: 32px;
-  }
-
-  .wh-host-copy h2 {
-    font-size: 42px;
-  }
-}
-
-@container (max-width: 900px) {
-  .wh-goals-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .wh-host-fade {
@@ -1200,11 +1348,6 @@
 
 /* Mobile */
 @container (max-width: 640px) {
-  .wh-section {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
   .wh-hero-inner {
     gap: 26px;
     padding-top: 32px;
@@ -1289,13 +1432,7 @@
   }
 
   .wh-intelligence-grid {
-    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-
-  .wh-intel-center {
-    grid-row: auto;
-    order: 3;
   }
 
   .wh-factor-grid {
@@ -1331,6 +1468,24 @@
     font-size: 16px;
   }
 
+  /* Too wide to read when shrunk to a phone, so it swipes sideways. */
+  .wh-journey-visual {
+    margin: 8px -16px 0;
+    padding: 0 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .wh-journey-visual::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wono-home .wh-journey-visual > img {
+    width: 720px;
+    max-width: none;
+  }
+
   .wh-journey-steps {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -1352,6 +1507,15 @@
     font-size: 30px;
   }
 
+  .wh-support-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .wh-support-column {
+    gap: 14px;
+  }
+
   .wono-home p.wh-support-sub {
     font-size: 16px;
     line-height: 1.8;
@@ -1359,6 +1523,7 @@
 
   .wh-support-card {
     gap: 10px;
+    min-height: 92px;
     padding: 10px 12px;
   }
 
@@ -1369,11 +1534,6 @@
   .wh-support-icon svg {
     width: 32px;
     height: 32px;
-  }
-
-  .wh-support-thumb {
-    width: 84px;
-    height: 64px;
   }
 
   .wh-support-card-title {

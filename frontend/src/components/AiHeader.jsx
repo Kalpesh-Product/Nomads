@@ -27,7 +27,6 @@ const VALUE_ADDED_SERVICES = [
 const AiHeader = ({
   onMenuToggle,
   isMenuOpen = false,
-  isMenuDrawer = false,
   menuId,
 }) => {
   const [open, setOpen] = useState(false);
@@ -271,8 +270,6 @@ const AiHeader = ({
   const showDetailCategoryLinks = isAiDetailCategoryHeaderPage;
   const showDestinationCategoryLinks =
     showDetailCategoryLinks || showNewsBlogLinks;
-  const shouldLockListingDetailHeaderLinks =
-    location.pathname.startsWith("/listings/");
 
   const currentSearch =
     location.search ||
@@ -368,27 +365,25 @@ const AiHeader = ({
     location.pathname.startsWith("/listings") &&
     !location.pathname.startsWith("/listings");
 
-  const MenuIcon = isMenuDrawer && isMenuOpen ? LuX : LuMenu;
+
+  const MenuIcon = isMenuOpen ? LuX : LuMenu;
 
   return (
     <div
-      className={`aih bg-white/95 backdrop-blur-md ${shouldLockListingDetailHeaderLinks ? "lg:py-1" : ""}`}
+      className="aih bg-white/95 backdrop-blur-md"
     >
       <AiContainer
         padding={false}
         className="!mx-0 !min-w-0 !max-w-none !px-4 md:!px-20"
       >
-        <div
-          className={`relative flex py-3 justify-between items-center lg:py-[0.625rem] ${
-            shouldLockListingDetailHeaderLinks ? "lg:min-h-[72px]" : ""
-          }`}
-        >
+        {/* One fixed height, so the header never jumps between pages. */}
+        <div className="relative flex h-16 items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
             <button
               type="button"
               onClick={onMenuToggle}
-              className="mr-2 grid h-11 w-11 shrink-0 place-items-center lg:absolute lg:-left-[52px] lg:top-1/2 lg:mr-0 lg:-translate-y-1/2 rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
+              className="mr-2 grid h-11 w-11 shrink-0 place-items-center md:absolute md:-left-[52px] md:top-1/2 md:mr-0 md:-translate-y-1/2 rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
               aria-label={isMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMenuOpen}
               aria-controls={menuId}
@@ -397,7 +392,7 @@ const AiHeader = ({
             </button>
             <div
               onClick={goToHostssMain}
-              className="w-24 h-10 lg:w-48 overflow-x-hidden rounded-lg flex gap-8 justify-start items-start cursor-pointer"
+              className="w-24 h-10 lg:w-40 overflow-x-hidden rounded-lg flex gap-8 justify-start items-start cursor-pointer"
             >
               <img
                 src={logo}
@@ -405,7 +400,7 @@ const AiHeader = ({
                 className="w-fit h-full object-contain"
               />
             </div>
-            <div className="min-w-[80px] hidden lg:block">
+            <div className={`min-w-[80px] hidden ${showToggle ? "lg:block" : ""}`}>
               {showToggle && (
                 <ul>
                   {(isAiListingsListPage ||
@@ -497,16 +492,12 @@ const AiHeader = ({
           </div>
 
           {/* Right Section - Desktop */}
-          <div
-            className={`hidden lg:flex items-center ${
-              shouldLockListingDetailHeaderLinks
-                ? "lg:absolute lg:right-0 lg:top-1 lg:h-[72px] lg:z-50"
-                : ""
-            }`}
-          >
+          <div className="hidden lg:flex items-center">
             <div className="aih-actions">
               {showDestinationCategoryLinks && (
-                <ul className="flex items-center gap-6">
+                <ul
+                  className={`aih-category-list${stateLabel.length > 7 ? " is-long" : ""}`}
+                >
                   {headerLinks
                     .filter(shouldShowDestinationCategoryLink)
                     .map((item) => (
@@ -514,12 +505,20 @@ const AiHeader = ({
                         <Link
                           to={item.to}
                           aria-current={activeDetailCategory === item.type ? "page" : undefined}
-                          className="group relative text-md text-black font-semibold whitespace-nowrap"
+                          aria-label={item.text}
+                          className="aih-category-link"
                         >
-                          <span className="relative z-10 group-hover:font-bold mb-2 text-sm whitespace-nowrap">
-                            {item.text}
-                          </span>
-                          <span className={`absolute left-0 bottom-0 top-6 h-[2px] bg-primary-blue transition-all duration-300 ${activeDetailCategory === item.type ? "w-full" : "w-0 group-hover:w-full"}`}></span>
+                          {/* The city name is dropped when the header is narrow. */}
+                          {stateLabel && item.text.startsWith(`${stateLabel} `) ? (
+                            <span>
+                              <span className="aih-category-city">
+                                {stateLabel}{" "}
+                              </span>
+                              {item.text.slice(stateLabel.length + 1)}
+                            </span>
+                          ) : (
+                            item.text
+                          )}
                         </Link>
                       </li>
                     ))}
@@ -620,7 +619,7 @@ const AiHeader = ({
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="h-full px-2 lg:hidden flex items-center gap-2">
+          <div className="h-full pl-2 lg:hidden flex items-center gap-2">
             {!isLoggedIn && (
               <Link
                 to={`/login${location.search}`}
@@ -641,7 +640,7 @@ const AiHeader = ({
                   height: 32,
                   fontSize: "0.9rem",
                   fontWeight: 600,
-                  backgroundColor: "#0877b3",
+                  backgroundColor: "#0BA9EF",
                 }}
               >
                 {userInitial}
@@ -785,7 +784,7 @@ const AiHeader = ({
                       to={`/login${location.search}`}
                       state={{ redirectTo: getNomadLoginRedirectPath() }}
                       onClick={() => setOpen(false)}
-                      className="flex w-full items-center justify-center rounded-xl bg-[#0877b3] hover:bg-[#066594] transition-colors px-5 py-3 text-base font-semibold text-white"
+                      className="flex w-full items-center justify-center rounded-xl bg-primary-blue hover:bg-[#0996d5] transition-colors px-5 py-3 text-base font-semibold text-white"
                     >
                       Login as Nomad
                     </Link>

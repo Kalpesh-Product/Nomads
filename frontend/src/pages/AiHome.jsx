@@ -648,10 +648,9 @@ const SUPPORT_ARROW = (
   </svg>
 );
 
-const getCardsPerView = () => {
-  if (typeof window === "undefined") return 3;
-  if (window.innerWidth <= 640) return 1;
-  if (window.innerWidth <= 900) return 2;
+const getCardsPerView = (width) => {
+  if (width <= 640) return 1;
+  if (width <= 960) return 2;
   return 3;
 };
 
@@ -687,7 +686,10 @@ const AiHome = () => {
   const [paused, setPaused] = useState(false);
   const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const [isCarouselFocused, setIsCarouselFocused] = useState(false);
-  const [cardsPerView, setCardsPerView] = useState(getCardsPerView);
+  const [cardsPerView, setCardsPerView] = useState(() =>
+    getCardsPerView(window.innerWidth),
+  );
+  const homeRef = useRef(null);
   const [trendingDestinations, setTrendingDestinations] = useState([]);
   const [isTrendingLoading, setIsTrendingLoading] = useState(true);
   const [trendingError, setTrendingError] = useState(false);
@@ -697,9 +699,15 @@ const AiHome = () => {
   const trendingUnavailable = isTrendingLoading || !trendingDestinations.length;
 
   useEffect(() => {
-    const handleResize = () => setCardsPerView(getCardsPerView());
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const home = homeRef.current;
+    if (!home) return undefined;
+
+    // The page's own width, so an open sidebar is accounted for.
+    const update = () => setCardsPerView(getCardsPerView(home.clientWidth));
+    const observer = new ResizeObserver(update);
+    observer.observe(home);
+    update();
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -934,7 +942,7 @@ const AiHome = () => {
         <link rel="canonical" href="https://wono.co/" />
       </Helmet>
 
-      <div className="wono-home" data-per-view={cardsPerView}>
+      <div className="wono-home" data-per-view={cardsPerView} ref={homeRef}>
         <main>
           <section className="wh-hero">
             <div className="wh-section wh-hero-inner">

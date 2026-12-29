@@ -1,5 +1,5 @@
 .aih {
-  /* The header's own width decides which links fit, sidebar open or closed. */
+  /* The header's own width decides which links fit. */
   container-type: inline-size;
 }
 
@@ -20,10 +20,10 @@
   background: transparent;
   color: #0b1a35;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.4px;
+  letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
   text-align: center;
@@ -33,6 +33,37 @@
 
 .aih-nav-item:hover {
   color: #0a84c6;
+}
+
+.aih-category-list {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.aih-category-link {
+  position: relative;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.aih-category-link::after {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #0aa9ef;
+  content: "";
+  transition: width 0.3s ease;
+}
+
+.aih-category-link:hover::after,
+.aih-category-link[aria-current="page"]::after {
+  width: 100%;
 }
 
 .aih-services-wrap {
@@ -96,7 +127,7 @@
   justify-content: center;
   padding: 12px 18px;
   border-radius: 10px;
-  background: #0877b3;
+  background: theme("colors.primary.blue");
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -106,7 +137,7 @@
 }
 
 .aih-login-btn:hover {
-  background: #066594;
+  background: #0996d5;
   color: #fff;
 }
 
@@ -221,6 +252,31 @@
 
 .aih-profile-btn:focus-visible {
   border-radius: 22px;
+}
+
+/* Four city links need the room more than the host link, which is in the sidebar. */
+@container (max-width: 1540px) {
+  .aih-category-list.is-long ~ .aih-host-link {
+    display: none;
+  }
+}
+
+@container (max-width: 1430px) {
+  .is-long .aih-category-city {
+    display: none;
+  }
+}
+
+@container (max-width: 1240px) {
+  .aih-category-list ~ .aih-host-link {
+    display: none;
+  }
+}
+
+@container (max-width: 1130px) {
+  .aih-category-city {
+    display: none;
+  }
 }
 
 @container (max-width: 1180px) {

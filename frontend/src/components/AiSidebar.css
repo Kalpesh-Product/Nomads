@@ -184,7 +184,7 @@
   min-height: 44px;
   padding: 8px 18px;
   border-radius: 10px;
-  background: #0877b3;
+  background: theme("colors.primary.blue");
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -192,7 +192,7 @@
 }
 
 .ais-login-btn:hover {
-  background: #066594;
+  background: #0996d5;
 }
 
 .ais-user {
