@@ -310,14 +310,14 @@ const AiBlogDetails = () => {
 
   if (sharedContentId && !location.state?.content && !searchParams.has("previewKey") && !sharedContent) {
     return (
-      <p role="status" className="mx-auto max-w-[80rem] p-4 text-gray-600">
+      <p role="status" className="mx-auto max-w-[80rem] p-4 text-gray-600 lg:mx-0 lg:px-0">
         {isSharedContentPending ? "Loading article..." : "This article is unavailable."}
       </p>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-[80rem] px-3 pb-10 pt-2 text-black sm:px-6 lg:px-0">
+    <div className="mx-auto w-full max-w-[80rem] lg:max-w-none px-3 pb-10 pt-2 text-black sm:px-6 lg:px-0">
       <Motion.header
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
@@ -375,7 +375,7 @@ const AiBlogDetails = () => {
         </div>
       </Motion.header>
 
-      <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_26rem] 2xl:gap-20">
         <main className="min-w-0">
           <Motion.div {...reveal} className="border-b border-slate-200 pb-9">
             <p className="whitespace-pre-line text-[0.875rem] leading-7 text-black/80">

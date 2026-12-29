@@ -1466,7 +1466,7 @@ const AiBlogContributionAdd = ({ type = "blog" }) => {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[80rem] px-4 pb-8 pt-2 md:px-8 lg:px-8">
+    <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-8 pt-2 md:px-8 lg:px-8">
       {!showForm ? (
         <section className="mt-4">
           <p className="font-play text-sm font-medium leading-snug text-black/85 lg:text-[0.95rem]">

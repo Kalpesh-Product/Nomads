@@ -13,10 +13,10 @@ const CategoryShortcutSkeletons = ({
       >
         <div className="flex min-h-[3.5rem] w-full flex-col items-center justify-start gap-1">
           <div
-            className={`${iconBoxClassName} animate-pulse rounded-md bg-gray-200/80`}
+            className={`${iconBoxClassName} wono-shimmer rounded-md`}
           />
           <div
-            className={`${labelClassName} h-2.5 animate-pulse rounded-full bg-gray-200/80`}
+            className={`${labelClassName} wono-shimmer h-2.5 rounded-full`}
           />
         </div>
       </div>

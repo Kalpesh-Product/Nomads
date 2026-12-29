@@ -579,7 +579,7 @@ const AiDestinationDetail = ({ type }) => {
   }, [item?.id, startEventDetailGuide, type]);
 
   return (
-    <main className="mx-auto w-full max-w-[80rem] px-4 pb-8 lg:px-0">
+    <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-8 lg:px-0">
       {type === "place" ? (
         <>
           <Motion.header
@@ -643,7 +643,7 @@ const AiDestinationDetail = ({ type }) => {
             </div>
           </Motion.header>
 
-          <div className="mt-9 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+          <div className="mt-9 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:gap-20">
             <section className="min-w-0 border-b border-slate-200 pb-10 lg:border-b-0 lg:pb-0">
               <h2 className="text-2xl font-bold tracking-[-0.02em] text-black sm:text-3xl">
                 About this place
@@ -746,7 +746,7 @@ const AiDestinationDetail = ({ type }) => {
           </div>
         </Motion.header>
 
-        <div className="mt-9 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="mt-9 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:gap-20">
           <section className="min-w-0 border-b border-slate-200 pb-10 lg:border-b-0 lg:pb-0">
             <h2 className="text-2xl font-bold tracking-[-0.02em] text-black sm:text-3xl">
               About this event

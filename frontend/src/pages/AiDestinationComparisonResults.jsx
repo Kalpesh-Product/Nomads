@@ -7,7 +7,7 @@ import {
   ReceiptText, Rocket, ShieldCheck, ShoppingCart, Sparkles, Star,
   TrendingUp, TriangleAlert, Users, Wallet, Wifi, Wind,
 } from "lucide-react";
-import { AI_SEARCH_FRAME_CLASS, AI_SEARCH_CONTENT_INSET_CLASS } from "../constants/aiSearchLayout";
+import { AI_SEARCH_FRAME_CLASS } from "../constants/aiSearchLayout";
 import axios from "../utils/axios";
 import { toApiAttribute } from "../utils/apiAttribute";
 import { getAqiLevel, getBestRawMetrics, getRawMetric } from "../utils/rawMetrics";
@@ -773,7 +773,7 @@ const AiDestinationComparisonResults = () => {
 
   return (
     <main className={`pb-8 ${AI_SEARCH_FRAME_CLASS}`}>
-      <div className={AI_SEARCH_CONTENT_INSET_CLASS}>
+      <div>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-play text-xl font-bold text-black/90 sm:text-2xl">
             Compare Destinations

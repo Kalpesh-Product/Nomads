@@ -551,7 +551,7 @@ const AiContributionDashboard = ({ type, initialFilter = "all" }) => {
   return (
     <>
       <Seo path={config.seoPath} />
-      <main className="mx-auto w-full max-w-[80rem] px-4 py-2 md:px-8 lg:px-8">
+      <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 py-2 md:px-8 lg:px-8">
         <div className="flex flex-col items-start gap-4 border-b border-black/10 pb-6 lg:flex-row lg:items-center lg:justify-between">
           <h1 className="text-lg font-semibold text-black">{config.heading}</h1>
           {isCombinedPage ? (

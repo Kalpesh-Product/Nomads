@@ -15,6 +15,7 @@ import useAxiosPrivate from "../hooks/useAxiosPrivate";
 
 import useAuth from "../hooks/useAuth";
 import { showErrorAlert } from "../utils/alerts";
+import CardImage from "./CardImage";
 import formatCount from "../utils/formatCount";
 import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
@@ -260,14 +261,16 @@ const ListingCard = ({
         className="w-full aspect-square overflow-hidden rounded-3xl relative"
         onClick={handleImageClick}
       >
-        <img
+        <CardImage
+          useCardCopy={false}
           src={
             thumbnailImage ||
             "https://biznest.co.in/assets/img/projects/subscription/Managed%20Workspace.webp"
           }
           alt={listingName}
           draggable={false}
-          className="prevent-image-download w-full h-full object-cover hover:scale-105 transition-all"
+          wrapperClassName="h-full w-full transition-transform hover:scale-105"
+          className="prevent-image-download w-full h-full object-cover"
           loading="lazy"
         />
 
