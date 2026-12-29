@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Tooltip } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -23,7 +24,6 @@ import {
   LuKeyRound,
   LuLaptop,
   LuLayers,
-  LuLock,
   LuLogOut,
   LuMessagesSquare,
   LuPencil,
@@ -160,33 +160,38 @@ const normalizePath = (path) => path.replace(/\/$/, "") || "/";
 const isPathWithin = (path, base) =>
   path === base || path.startsWith(`${base}/`);
 
-const SidebarItem = ({ item, isLocked, onClick }) => {
+const SidebarItem = ({ item, needsLogin, onClick }) => {
   const Icon = item.icon;
 
   return (
     <li>
-      <button
-        type="button"
-        className="ais-item"
-        aria-current={item.active ? "page" : undefined}
-        aria-disabled={item.badge ? true : undefined}
-        onClick={() => onClick(item)}
+      <Tooltip
+        title={needsLogin ? "Login required" : ""}
+        placement="right"
+        arrow
+        describeChild
+        disableTouchListener
+        slotProps={{ popper: { sx: { zIndex: 2200 } } }}
       >
-        <Icon
-          size={20}
-          strokeWidth={1.7}
-          className="ais-item-icon"
-          aria-hidden="true"
-        />
-        <span>{item.label}</span>
-        {isLocked && (
-          <>
-            <span className="sr-only">, login required</span>
-            <LuLock size={15} className="ais-item-lock" aria-hidden="true" />
-          </>
-        )}
-        {item.badge && <span className="ais-badge">{item.badge}</span>}
-      </button>
+        <button
+          type="button"
+          className="ais-item"
+          aria-current={item.active ? "page" : undefined}
+          aria-disabled={item.badge ? true : undefined}
+          onClick={() => onClick(item)}
+        >
+          <Icon
+            size={20}
+            strokeWidth={1.7}
+            className="ais-item-icon"
+            aria-hidden="true"
+          />
+          <span className={item.badge ? "ais-item-label" : undefined}>
+            {item.label}
+          </span>
+          {item.badge && <span className="ais-badge">{item.badge}</span>}
+        </button>
+      </Tooltip>
     </li>
   );
 };
@@ -447,7 +452,7 @@ const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
             <SidebarItem
               key={item.label}
               item={item}
-              isLocked={!isLoggedIn && gatedRecommendationLabels.has(item.label)}
+              needsLogin={!isLoggedIn && gatedRecommendationLabels.has(item.label)}
               onClick={handleRecommendationClick}
             />
           ))}

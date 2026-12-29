@@ -383,7 +383,7 @@ const AiHeader = ({
             <button
               type="button"
               onClick={onMenuToggle}
-              className="mr-2 grid h-11 w-11 shrink-0 place-items-center md:absolute md:-left-[52px] md:top-1/2 md:mr-0 md:-translate-y-1/2 rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
+              className="-ml-[13px] mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
               aria-label={isMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMenuOpen}
               aria-controls={menuId}

@@ -137,19 +137,21 @@
   color: #0a9fe0;
 }
 
-.ais-item-lock {
-  flex-shrink: 0;
-  margin-left: auto;
-  color: #7d8a99;
+/* A label with a badge stays on one line; the badge sits closer to the edge. */
+.ais-item-label {
+  margin-right: -4px;
+  white-space: nowrap;
 }
 
 .ais-badge {
+  flex-shrink: 0;
+  margin-right: -6px;
   margin-left: auto;
-  padding: 3px 8px;
+  padding: 2px 6px;
   border-radius: 20px;
   background: #e6f6fd;
   color: #066594;
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 600;
   white-space: nowrap;
 }

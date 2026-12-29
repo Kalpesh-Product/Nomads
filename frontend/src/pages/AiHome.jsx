@@ -322,6 +322,7 @@ const CURATED_EXAMPLES = [
   { city: "Dubai", image: "/images/home/intelligence-dubai.jpg" },
 ];
 
+// Keep these the same as the selected factors on the left card.
 const CURATED_TAGS = [
   {
     label: "Safety",
@@ -376,25 +377,6 @@ const CURATED_TAGS = [
         aria-hidden="true"
       >
         <path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l8-8" />
-      </svg>
-    ),
-  },
-  {
-    label: "Affordability",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#0a9fe0"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <ellipse cx="12" cy="6" rx="7" ry="3" />
-        <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
       </svg>
     ),
   },
@@ -648,6 +630,39 @@ const SUPPORT_ARROW = (
   </svg>
 );
 
+const HERO_FORM_STORAGE_KEY = "wonoHomeActivationForm";
+const EMPTY_HERO_FORM = { goal: "", region: "", attr: "" };
+
+// Brings back the last curated choices, e.g. after Back from the results.
+const readSavedHeroForm = () => {
+  try {
+    const saved = JSON.parse(
+      window.sessionStorage.getItem(HERO_FORM_STORAGE_KEY),
+    );
+    const isValid = HERO_FIELDS.every(({ key, options }) =>
+      (key === "attr"
+        ? goalFilterMap[saved?.goal] || options
+        : options
+      ).includes(saved?.[key]),
+    );
+    if (!isValid) return EMPTY_HERO_FORM;
+    return { goal: saved.goal, region: saved.region, attr: saved.attr };
+  } catch {
+    return EMPTY_HERO_FORM;
+  }
+};
+
+const saveHeroForm = (values) => {
+  try {
+    window.sessionStorage.setItem(
+      HERO_FORM_STORAGE_KEY,
+      JSON.stringify(values),
+    );
+  } catch {
+    // Storage can be blocked; the search still works without it.
+  }
+};
+
 const getCardsPerView = (width) => {
   if (width <= 640) return 1;
   if (width <= 960) return 2;
@@ -676,11 +691,7 @@ const AiHome = () => {
   const hasNomadLoginState = useNomadLoginState();
   const isLoggedIn = Boolean(auth?.user) || hasNomadLoginState;
 
-  const [formValues, setFormValues] = useState({
-    goal: "",
-    region: "",
-    attr: "",
-  });
+  const [formValues, setFormValues] = useState(readSavedHeroForm);
   const [page, setPage] = useState(0);
   const intelligenceGridRef = useRef(null);
   const [paused, setPaused] = useState(false);
@@ -811,6 +822,7 @@ const AiHome = () => {
 
   const handleCurate = () => {
     if (!formValues.goal || !formValues.region || !formValues.attr) return;
+    saveHeroForm(formValues);
     const selectedGoal = formValues.goal;
     const goalSlug = GOAL_SLUGS[selectedGoal] || "workfromanywhere";
     const mappedAttribute = formValues.attr;
@@ -891,8 +903,8 @@ const AiHome = () => {
     totalDestinations,
   );
   const rangeLabel =
-    rangeStart >= totalDestinations
-      ? `${totalDestinations} of ${totalDestinations}`
+    rangeStart >= rangeEnd
+      ? `${rangeEnd} of ${totalDestinations}`
       : `${rangeStart}–${rangeEnd} of ${totalDestinations}`;
 
   const leftSupportCards = SUPPORT_CARDS.filter(

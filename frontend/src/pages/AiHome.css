@@ -715,6 +715,7 @@
 .wh-curated-tags {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   margin-top: 10px;
 }
@@ -1028,6 +1029,7 @@
 
 .wh-host-copy h2 span {
   color: #1fb4f0;
+  white-space: nowrap;
 }
 
 .wh-host-copy p {
@@ -1333,7 +1335,12 @@
   }
 
   .wh-host-copy {
+    max-width: 500px;
     padding: 32px;
+  }
+
+  .wh-host-copy p {
+    max-width: 396px;
   }
 
   .wh-host-fade {
@@ -1445,21 +1452,14 @@
     white-space: normal;
   }
 
-  .wh-example-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wh-example-card:last-child {
-    grid-column: 1 / -1;
-  }
-
+  /* The photos are small files: at full width they blur and crop badly. */
   .wh-example-card {
-    min-height: 110px;
+    min-height: 135px;
   }
 
   .wh-example-name {
-    font-size: 15px;
-    padding: 22px 8px 8px;
+    padding: 22px 6px 8px;
+    font-size: 12px;
   }
 
   .wh-explore-btn {
@@ -1567,11 +1567,13 @@
     padding: 28px 20px;
   }
 
+  /* Shrinks on narrow phones so "Welcome the world." stays on one line. */
   .wh-host-copy h2 {
-    font-size: 30px;
+    font-size: min(30px, 7.5cqi);
   }
 
   .wh-host-copy p {
+    max-width: none;
     font-size: 16px;
     line-height: 1.9;
   }
