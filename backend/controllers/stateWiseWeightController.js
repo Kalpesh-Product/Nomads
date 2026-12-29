@@ -10,6 +10,8 @@ import {
   deleteFileFromS3ByKey,
   deleteFileFromS3ByUrl,
   uploadFileToS3,
+  saveCardCopy,
+  cardKeyOf,
 } from "../config/s3Config.js";
 import csvParser from "csv-parser";
 import { Readable } from "stream";
@@ -554,7 +556,10 @@ export const createStateWiseWeight = async (req, res, next) => {
             .replace(/[/\\?%*:|"<>]/g, "_")
             .replace(/\s+/g, "_");
           const fileKey = `nomads/states/${createPayload.country}/${createPayload.state}/${newId}/${Date.now()}-${index}-${fileName}`;
-          return uploadFileToS3(fileKey, file);
+          return uploadFileToS3(fileKey, file).then(async (data) => {
+            await saveCardCopy(fileKey, file.buffer);
+            return data;
+          });
         }),
       );
       createPayload.images = uploadedImages.reduce((acc, img, index) => {
@@ -695,7 +700,10 @@ export const updateStateWiseWeight = async (req, res, next) => {
             .replace(/[/\\?%*:|"<>]/g, "_")
             .replace(/\s+/g, "_");
           const fileKey = `nomads/states/${updatePayload.country || existingStateWiseWeight.country}/${updatePayload.state || existingStateWiseWeight.state}/${id}/${Date.now()}-${index}-${fileName}`;
-          return uploadFileToS3(fileKey, file);
+          return uploadFileToS3(fileKey, file).then(async (data) => {
+            await saveCardCopy(fileKey, file.buffer);
+            return data;
+          });
         }),
       );
 
@@ -726,6 +734,7 @@ export const updateStateWiseWeight = async (req, res, next) => {
     for (const oldImg of Object.values(existingImagesMap)) {
       if (oldImg.s3Key && !newS3Keys.includes(oldImg.s3Key)) {
         await deleteFileFromS3ByKey(oldImg.s3Key);
+        await deleteFileFromS3ByKey(cardKeyOf(oldImg.s3Key));
       }
     }
 

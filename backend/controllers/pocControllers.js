@@ -368,8 +368,63 @@ export const createPOC = async (req, res, next) => {
   }
 };
 
+const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Opt-in via ?page= — callers that omit it still get the full array.
+const getPagedPocs = async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
+  const search = String(req.query.search || "").trim();
+
+  const filter = {};
+  if (req.query.companyId) filter.companyId = String(req.query.companyId);
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), "i");
+    const companyIds = await Company.find({ companyName: regex }).distinct("_id");
+    filter.$or = [
+      { name: regex },
+      { designation: regex },
+      { email: regex },
+      { company: { $in: companyIds } },
+    ];
+  }
+
+  const [items, total, counts] = await Promise.all([
+    // _id is unique, so rows bulk-inserted together never repeat or go missing across pages.
+    PointOfContact.find(filter)
+      .sort({ _id: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select("name designation email createdAt company")
+      .populate({ path: "company", select: "companyName" })
+      .lean(),
+    PointOfContact.countDocuments(filter),
+    // Whole-collection counts only change the stat tiles, so page 1 carries them.
+    page === 1
+      ? Promise.all([
+          PointOfContact.countDocuments({}),
+          PointOfContact.distinct("company"),
+        ]).then(([pocs, companies]) => ({
+          pocs,
+          companies: companies.filter(Boolean).length,
+        }))
+      : undefined,
+  ]);
+
+  return res.status(200).json({
+    items,
+    page,
+    limit,
+    total,
+    hasMore: page * limit < total,
+    counts,
+  });
+};
+
 export const getPocDetails = async (req, res, next) => {
   try {
+    if (req.query.page) return await getPagedPocs(req, res);
+
     const { companyId } = req.query;
     let query = {};
 
@@ -387,6 +442,26 @@ export const getPocDetails = async (req, res, next) => {
     }
 
     return res.status(200).json(pocDetails);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Counts only, no contact details. Grouped by minute rather than month so the
+// dashboards can still apply date ranges and month boundaries in local time.
+export const getPocCounts = async (req, res, next) => {
+  try {
+    const counts = await PointOfContact.aggregate([
+      {
+        $group: {
+          _id: { $dateTrunc: { date: "$createdAt", unit: "minute" } },
+          count: { $sum: 1 },
+        },
+      },
+      { $project: { _id: 0, createdAt: "$_id", count: 1 } },
+    ]);
+
+    return res.status(200).json(counts);
   } catch (error) {
     next(error);
   }

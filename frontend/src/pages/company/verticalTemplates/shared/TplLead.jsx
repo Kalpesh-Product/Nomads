@@ -212,10 +212,8 @@ export const LeadFormPanel = ({ service, item, compact, defaultMode = "enquiry" 
 
       {def.fields.map((field) => (<Field key={`${mode}-${field.key}`} def={field} value={String((field.target === "form" ? t.leadForm?.[field.key] : t.leadExtras?.[field.key]) ?? "")} onChange={(value) => setField(field, value)}/>))}
 
-      {kind === "menu" && (coverPolicy || draft?.reservation?.reservationPolicy?.type === "free") ? (<p className="tp-soft tp-muted col-span-2 px-4 py-3 text-[13px] leading-relaxed">
-          {coverPolicy
-            ? `${priceWithUnit(String(coverPolicy.coverChargeAmount), "", draft?.currency)} advance cover charge ${coverPolicy.chargeBasis === "per_person" ? "per guest" : "per table"} — adjusted against your final food and drink bill.`
-            : "Free table reservation — no advance payment required."}
+      {kind === "menu" && coverPolicy ? (<p className="tp-soft tp-muted col-span-2 px-4 py-3 text-[13px] leading-relaxed">
+          {`${priceWithUnit(String(coverPolicy.coverChargeAmount), "", draft?.currency)} advance cover charge ${coverPolicy.chargeBasis === "per_person" ? "per guest" : "per table"} — adjusted against your final food and drink bill.`}
         </p>) : null}
 
       {estimate ? (<div className="tp-soft col-span-2 flex items-center justify-between gap-3 px-4 py-3 text-[14px]">

@@ -349,6 +349,7 @@ export const updateProfile = async (req, res) => {
         isNewsWriter: updatedUser.isNewsWriter,
         isEventWriter: updatedUser.isEventWriter,
         isPlaceWriter: updatedUser.isPlaceWriter,
+        hasDestinationComparisonAccess: updatedUser.hasDestinationComparisonAccess,
       },
     });
   } catch (error) {
@@ -457,7 +458,7 @@ export const changePassword = async (req, res) => {
 export const getContributorRoles = async (req, res, next) => {
   try {
     const user = await NomadUser.findById(req.userData?._id)
-      .select("isBlogger isNewsWriter isEventWriter isPlaceWriter").lean();
+      .select("isBlogger isNewsWriter isEventWriter isPlaceWriter hasDestinationComparisonAccess").lean();
     if (!user) return res.status(404).json({ message: "User not found" });
     return res.status(200).json({ user });
   } catch (error) {

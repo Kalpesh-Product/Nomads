@@ -3,7 +3,7 @@ import { Readable } from "stream";
 import csvParser from "csv-parser";
 import Blog from "../models/Blog.js";
 import TestBlog from "../models/TestBlog.js";
-import { uploadFileToS3 } from "../config/s3Config.js";
+import { uploadImageWithWebpCopy } from "../config/s3Config.js";
 
 const RSS2JSON_BASE = "https://api.rss2json.com/v1/api.json";
 
@@ -23,16 +23,6 @@ const sanitizeFileName = (value, fallback = "image") => {
         .trim();
 
     return cleaned || fallback;
-};
-
-const getS3KeyFromUrl = (fileUrl) => {
-    try {
-        if (!fileUrl) return "";
-        const url = new URL(fileUrl);
-        return decodeURIComponent(url.pathname.slice(1));
-    } catch {
-        return "";
-    }
 };
 
 const parseSections = (sections) => {
@@ -63,10 +53,10 @@ const buildBlogPayloadWithUploads = async (req) => {
     const mainImageFile = files.find((file) => file.fieldname === "mainImageFile");
 
     if (mainImageFile) {
-        const key =
-            getS3KeyFromUrl(payload.mainImage) ||
-            `${baseFolder}/Main Image/${sanitizeFileName(mainImageFile.originalname)}`;
-        const uploaded = await uploadFileToS3(key, mainImageFile);
+        // Always the blog's own folder: the old picture may be on another website, or be a
+        // WebP copy, so its address is never reused.
+        const key = `${baseFolder}/Main Image/${sanitizeFileName(mainImageFile.originalname)}`;
+        const uploaded = await uploadImageWithWebpCopy(key, mainImageFile);
         payload.mainImage = uploaded.url;
     }
 
@@ -83,12 +73,8 @@ const buildBlogPayloadWithUploads = async (req) => {
                 payload.sections[index] = { title: "", content: "", image: "" };
             }
 
-            const key =
-                getS3KeyFromUrl(payload.sections[index].image) ||
-                `${baseFolder}/Section ${index + 1} Image/${sanitizeFileName(
-                    file.originalname,
-                )}`;
-            const uploaded = await uploadFileToS3(key, file);
+            const key = `${baseFolder}/Section ${index + 1} Image/${sanitizeFileName(file.originalname)}`;
+            const uploaded = await uploadImageWithWebpCopy(key, file);
 
             payload.sections[index] = {
                 ...payload.sections[index],

@@ -101,6 +101,13 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Testing-phase gate for the Destination Comparison feature — staff turn
+    // this on per user in Master Panel until the feature is verified and
+    // made public. See AiSidebar.jsx's flag-gated menu items.
+    hasDestinationComparisonAccess: {
+      type: Boolean,
+      default: false,
+    },
     contributionsActivationEmailSentAt: {
       type: Date,
       default: null,

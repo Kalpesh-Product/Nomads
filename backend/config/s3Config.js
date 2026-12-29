@@ -5,6 +5,7 @@ import {
   paginateListObjectsV2,
 } from "@aws-sdk/client-s3";
 import { config } from "dotenv";
+import sharp from "sharp";
 
 config();
 
@@ -45,6 +46,68 @@ export async function uploadFileToS3(route, file, { createOnly = false } = {}) {
     };
   } catch (error) {
     throw new Error(error, { cause: error });
+  }
+}
+
+const WEBP_SOURCE_TYPES = new Set(["image/png", "image/jpeg", "image/jpg"]);
+
+// For pictures shown on the site (listing logos and photos; news, blog, event and place
+// pictures). Not for documents. Saves the original exactly as uploadFileToS3 does,
+// then (for PNG/JPEG) a smaller WebP copy in a "webp" sub-folder next to it, and returns
+// the copy's link with the original's id. The copy gets a unique name per upload: the
+// original keeps its uploaded file name, so re-uploading "logo.png" replaces it at the
+// same address, and a reused copy name could keep showing the old picture from browser
+// caches. If the copy can't be made, or isn't smaller, the original link is returned,
+// exactly as before.
+export async function uploadImageWithWebpCopy(route, file, options) {
+  const original = await uploadFileToS3(route, file, options);
+  if (!WEBP_SOURCE_TYPES.has(file?.mimetype)) return original;
+
+  try {
+    const slash = route.lastIndexOf("/");
+    const base = route.slice(slash + 1).replace(/\.[^.]+$/, "") || "image";
+    const webpRoute = `${route.slice(0, slash)}/webp/${base}-${Date.now()}.webp`;
+    // rotate() turns phone photos the right way up (from their orientation tag).
+    const webp = await sharp(file.buffer)
+      .rotate()
+      .webp({ quality: 85, effort: 4, smartSubsample: true })
+      .toBuffer();
+    if (webp.length >= file.buffer.length) return original;
+
+    const copy = await uploadFileToS3(webpRoute, {
+      buffer: webp,
+      mimetype: "image/webp",
+    });
+    return { id: original.id, url: copy.url };
+  } catch (error) {
+    console.error(`WebP copy failed for ${route}: ${error.message}`);
+    return original;
+  }
+}
+
+// Card-sized copy of a city/ranking picture: <folder>/card/<name>.webp next to the original.
+// The website works out this address from the original's link (frontend
+// src/utils/cardImageUrl.js), so nothing extra is stored in the database.
+export const cardKeyOf = (key) => {
+  const cut = key.lastIndexOf("/");
+  return `${key.slice(0, cut)}/card/${key.slice(cut + 1).replace(/\.[^./]+$/, "")}.webp`;
+};
+
+const CARD_WIDTH = 1000;
+
+// Saves the card copy for a picture just uploaded at `key`. Never throws: if it fails,
+// the website simply shows the full-size picture instead.
+export async function saveCardCopy(key, buffer) {
+  try {
+    let card = await sharp(buffer)
+      .rotate()
+      .resize({ width: CARD_WIDTH, withoutEnlargement: true })
+      .webp({ quality: 85, effort: 4, smartSubsample: true })
+      .toBuffer();
+    if (card.length >= buffer.length && /\.webp$/i.test(key)) card = buffer;
+    await uploadFileToS3(cardKeyOf(key), { buffer: card, mimetype: "image/webp" });
+  } catch (error) {
+    console.error(`Card copy failed for ${key}: ${error.message}`);
   }
 }
 

@@ -105,6 +105,9 @@ const NomadAiLayout = lazyPage(() => import("./pages/NomadAiLayout"));
 const AiHome = lazyPage(() => import("./pages/AiHome"));
 const AiSearch = lazyPage(() => import("./pages/AiSearch"));
 const AiSearchResults = lazyPage(() => import("./pages/AiSearchResults"));
+const AiDestinationComparisonResults = lazyPage(() =>
+  import("./pages/AiDestinationComparisonResults"),
+);
 const AiGlobalListings = lazyPage(() => import("./pages/AiGlobalListings"));
 const AiListings = lazyPage(() => import("./pages/AiListings"));
 const AiListingsListView = lazyPage(() => import("./pages/AiListingsListView"));
@@ -295,6 +298,10 @@ if (tenant === "main") {
             {
               path: "search/:goal/results/:loc?/:attr?",
               element: <AiSearchResults />,
+            },
+            {
+              path: "destination-comparison",
+              element: <AiDestinationComparisonResults />,
             },
             {
               path: "manual-search/:continent?/:country?",
@@ -616,6 +623,10 @@ if (tenant === "main") {
             {
               path: "search/:goal/results/:loc?/:attr?",
               element: <AiSearchResults />,
+            },
+            {
+              path: "destination-comparison",
+              element: <AiDestinationComparisonResults />,
             },
             {
               path: "manual-search/:continent?/:country?",

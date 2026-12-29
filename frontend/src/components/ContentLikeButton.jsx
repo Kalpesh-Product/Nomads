@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AiFillHeart, AiOutlineHeart, AiTwotoneHeart } from "react-icons/ai";
-import { useNavigate } from "react-router-dom";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import { useIsMutating } from "@tanstack/react-query";
 import Swal from "sweetalert2";
 import DetailIconButton from "./DetailIconButton";
@@ -17,7 +17,7 @@ export default function ContentLikeButton({
   placement = "image",
   onLikeBurst,
 }) {
-  const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { likes, userId, mutation, isPending, isError } = useContentLikes();
   const updating = useIsMutating({ mutationKey: ["contentLikes", userId] }) > 0;
   const isLiked = likes.some((like) => like.kind === kind && like.item._id === item._id);
@@ -40,7 +40,7 @@ export default function ContentLikeButton({
       onClick={async (event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!userId) return navigate("/login");
+        if (!userId) return redirectToLogin();
         if (showRemoveFavoriteIcon && isLiked) {
           const result = await Swal.fire({
             title: "Remove from liked?",

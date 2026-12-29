@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import { AiFillHeart, AiFillStar } from "react-icons/ai";
 import ContentSaveButton from "./ContentSaveButton";
 import ContentLikeButton from "./ContentLikeButton";
@@ -63,7 +63,7 @@ export const HighlightCard = ({
 }) => {
   const isLikeRemoveMode = removeFavoriteType === "like";
   const imageSrc = getHighlightImage(item.image);
-  const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const isLikeable = ["blog", "news", "place", "event"].includes(kind) && Boolean(item._id);
   const { likes, userId, mutation: likeMutation } = useContentLikes(isLikeable);
   const isLiked = isLikeable && likes.some((like) => like.kind === kind && like.item._id === item._id);
@@ -85,7 +85,7 @@ export const HighlightCard = ({
       clearTimeout(tapTimerRef.current);
       tapTimerRef.current = null;
       if (isLikeable) {
-        if (!userId) return navigate("/login");
+        if (!userId) return redirectToLogin();
         if (!isLiked) {
           likeMutation.mutate(
             { kind, item, isLiked: true },

@@ -6,6 +6,7 @@ import {
   getLabelForScore,
   ATTRIBUTE_QUICK_STATS_CONFIG,
   STATEWISE_WEIGHT_FORMULAS,
+  FACTOR_LABELS,
 } from "../controllers/stateWiseWeightCalculation.js";
 import {
   normalizeCountryKey,
@@ -14,6 +15,8 @@ import {
 import {
   deleteFileFromS3ByKey,
   uploadFileToS3,
+  saveCardCopy,
+  cardKeyOf,
 } from "../config/s3Config.js";
 import csvParser from "csv-parser";
 import { Readable } from "stream";
@@ -161,14 +164,36 @@ const buildScoresAndLabels = (weight) => {
   return { allScores, allLabels };
 };
 
+const buildFactorStat = (weight, attribute, factorKey, label) => {
+  const value = Number(weight?.[factorKey]) || 0;
+  return {
+    attribute: factorKey,
+    label,
+    value,
+    scoringWeight: STATEWISE_WEIGHT_FORMULAS[attribute]?.[factorKey],
+    ratingLabel: getLabelForScore(attribute, value),
+  };
+};
+
 const buildQuickStats = (weight, attribute) => {
   const config = ATTRIBUTE_QUICK_STATS_CONFIG[attribute];
   if (!config) return [];
-  return config.attributes.map((factorKey, index) => ({
-    attribute: factorKey,
-    label: config.labels[index],
-    value: Number(weight?.[factorKey]) || 0,
-  }));
+  return config.attributes.map((factorKey, index) =>
+    buildFactorStat(weight, attribute, factorKey, config.labels[index]),
+  );
+};
+
+// The rest of the attribute's own formula, beyond the 4 quickStats already
+// curate — e.g. bestForNomads has 8 factors total, so these are the other 4.
+const buildAdditionalFactors = (weight, attribute) => {
+  const formula = STATEWISE_WEIGHT_FORMULAS[attribute];
+  if (!formula) return [];
+  const quickStatsKeys = new Set(ATTRIBUTE_QUICK_STATS_CONFIG[attribute]?.attributes || []);
+  return Object.keys(formula)
+    .filter((factorKey) => !quickStatsKeys.has(factorKey))
+    .map((factorKey) =>
+      buildFactorStat(weight, attribute, factorKey, FACTOR_LABELS[factorKey] || factorKey),
+    );
 };
 
 const mapCsvRowToStateWiseWeightV2 = (rawRow = {}) => {
@@ -333,11 +358,13 @@ export const getStateWiseWeightV2 = async (req, res, next) => {
           rank: item.rank,
           isActive: item.isActive,
           weight: item.weight,
+          rawMetrics: item.rawMetrics,
           allScores,
           allLabels,
           [attribute]: scoreForSorting,
           label: allLabels[attribute] || "",
           quickStats: buildQuickStats(item.weight, attribute),
+          additionalFactors: buildAdditionalFactors(item.weight, attribute),
           imageUrl: resolvedImageUrl,
           imageUrls: resolvedImageUrls,
           images: resolvedImages,
@@ -485,7 +512,10 @@ export const createStateWiseWeightV2 = async (req, res, next) => {
             .replace(/[/\\?%*:|"<>]/g, "_")
             .replace(/\s+/g, "_");
           const fileKey = `nomads/states-v2/${createPayload.country}/${createPayload.state}/${newId}/${Date.now()}-${index}-${fileName}`;
-          return uploadFileToS3(fileKey, file);
+          return uploadFileToS3(fileKey, file).then(async (data) => {
+            await saveCardCopy(fileKey, file.buffer);
+            return data;
+          });
         }),
       );
       createPayload.images = uploadedImages.reduce((acc, img, index) => {
@@ -607,7 +637,10 @@ export const updateStateWiseWeightV2 = async (req, res, next) => {
             .replace(/[/\\?%*:|"<>]/g, "_")
             .replace(/\s+/g, "_");
           const fileKey = `nomads/states-v2/${updatePayload.country || existingStateWiseWeight.country}/${updatePayload.state || existingStateWiseWeight.state}/${id}/${Date.now()}-${index}-${fileName}`;
-          return uploadFileToS3(fileKey, file);
+          return uploadFileToS3(fileKey, file).then(async (data) => {
+            await saveCardCopy(fileKey, file.buffer);
+            return data;
+          });
         }),
       );
 
@@ -634,6 +667,7 @@ export const updateStateWiseWeightV2 = async (req, res, next) => {
     for (const oldImg of Object.values(existingImagesMap)) {
       if (oldImg.s3Key && !newS3Keys.includes(oldImg.s3Key)) {
         await deleteFileFromS3ByKey(oldImg.s3Key);
+        await deleteFileFromS3ByKey(cardKeyOf(oldImg.s3Key));
       }
     }
 

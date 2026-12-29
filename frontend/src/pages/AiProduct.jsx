@@ -54,6 +54,7 @@ import { FaCheck } from "react-icons/fa";
 import { HiOutlineQuestionMarkCircle } from "react-icons/hi";
 import TransparentModal from "../components/TransparentModal";
 import useAuth from "../hooks/useAuth";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import VerifyBusinessButton from "../components/verification/VerifyBusinessButton";
@@ -78,6 +79,7 @@ const PRODUCT_DISCLAIMER_TOUR_SELECTOR =
 const AiProduct = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { company } = useParams();
   const [searchParams] = useSearchParams();
   const locationState = location.state || {};
@@ -548,7 +550,7 @@ const AiProduct = () => {
 
   const handleWriteReviewClick = () => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
     setIsAddReviewOpen(true);
@@ -812,6 +814,44 @@ const AiProduct = () => {
     canonicalUrl: canonicalListingUrl,
   });
   const productSeoImage = companyDetails?.images?.[0]?.url;
+  const productJsonLd = companyDetails?.companyName
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: listingTitle,
+          image: productSeoImage,
+          address: mapAddressLabel || undefined,
+          url: canonicalListingUrl || undefined,
+          aggregateRating:
+            companyDetails?.ratings && reviewCount
+              ? {
+                  "@type": "AggregateRating",
+                  ratingValue: companyDetails.ratings,
+                  reviewCount,
+                }
+              : undefined,
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://wono.co/" },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: companyDetails.companyType,
+              item: `https://wono.co/listings-list?country=${encodeURIComponent(
+                companyDetails.country || "",
+              )}&location=${encodeURIComponent(
+                companyDetails.state || companyDetails.city || "",
+              )}&category=${encodeURIComponent(companyDetails.companyType || "")}`,
+            },
+            { "@type": "ListItem", position: 3, name: listingTitle, item: canonicalListingUrl },
+          ],
+        },
+      ]
+    : undefined;
   const { data: productSeoDetails } = useQuery({
     queryKey: [
       "productSeoData",
@@ -1083,7 +1123,7 @@ const AiProduct = () => {
 
   return (
     <div className="pb-4 pt-4 px-4 sm:px-0 sm:pt-0 ">
-      <Seo details={productSeoDetails} image={productSeoImage} />
+      <Seo details={productSeoDetails} image={productSeoImage} jsonLd={productJsonLd} />
       {/* Share Modal - Shared between both views */}
       <TransparentModal
         open={shareMenuOpen}
@@ -1273,7 +1313,7 @@ const AiProduct = () => {
                       },
                     })
                   }
-                  alt="Selected"
+                  alt={`${listingTitle || "Listing"} photo`}
                 />
               </div>
 
@@ -1300,7 +1340,7 @@ const AiProduct = () => {
                   >
                     <img
                       src={item.url}
-                      alt="company-thumbnail"
+                      alt={`${listingTitle || "Listing"} photo ${index + 2}`}
                       className="w-full h-full object-cover"
                     />
                     {showMore && index === 3 && (
@@ -1352,7 +1392,7 @@ const AiProduct = () => {
                         companyDetails.logo) ||
                       companyDetails?.logo?.url
                     }
-                    alt="company-logo"
+                    alt={`${listingTitle || "Listing"} logo`}
                     className="h-full w-full object-contain"
                   />
                 </div>
@@ -1387,7 +1427,7 @@ const AiProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -1413,7 +1453,7 @@ const AiProduct = () => {
                       aria-pressed={!!savedClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newSaved = !savedClicked;
@@ -2250,7 +2290,7 @@ const AiProduct = () => {
                         },
                       })
                     }
-                    alt="Selected"
+                    alt={`${listingTitle || "Listing"} photo`}
                   />
                 </div>
 
@@ -2277,7 +2317,7 @@ const AiProduct = () => {
                     >
                       <img
                         src={item.url}
-                        alt="company-thumbnail"
+                        alt={`${listingTitle || "Listing"} photo ${index + 2}`}
                         className="w-full h-full object-cover"
                       />
                       {showMore && index === 3 && (
@@ -2333,7 +2373,7 @@ const AiProduct = () => {
                     >
                       <img
                         src={item.url}
-                        alt={`product-img-${index}`}
+                        alt={`${listingTitle || "Listing"} photo ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -2379,7 +2419,7 @@ const AiProduct = () => {
                         companyDetails.logo) ||
                       companyDetails?.logo?.url
                     }
-                    alt="company-logo"
+                    alt={`${listingTitle || "Listing"} logo`}
                     className="h-full w-full object-contain"
                   />
                 </div>
@@ -2418,7 +2458,7 @@ const AiProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -2444,7 +2484,7 @@ const AiProduct = () => {
                       aria-pressed={!!savedClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newSaved = !savedClicked;

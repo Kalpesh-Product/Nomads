@@ -26,6 +26,7 @@ import MuiModal from "../components/Modal";
 import SecondaryButton from "../components/SecondaryButton";
 import { annualEvents, popularPlaces } from "../data/aiDestinationHighlights";
 import useAuth from "../hooks/useAuth";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import axios from "../utils/axios";
@@ -112,7 +113,7 @@ const RelatedDestinationCard = ({ item, type, onClick }) => (
     <span className="aspect-square overflow-hidden rounded-xl bg-slate-100">
       <img
         src={item.image}
-        alt=""
+        alt={item.title || "Related destination image"}
         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         loading="lazy"
       />
@@ -134,6 +135,7 @@ const RelatedDestinationCard = ({ item, type, onClick }) => (
 const AiDestinationDetail = ({ type }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { eventId, placeId, restaurantId } = useParams();
   const { auth } = useAuth();
   const axiosPrivate = useAxiosPrivate();
@@ -286,7 +288,7 @@ const AiDestinationDetail = ({ type }) => {
 
   const handleWriteReviewClick = () => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
 

@@ -163,7 +163,10 @@ export default function AiLogin() {
             ? `/search/${redirectGoal}/results`
             : "/";
 
-      navigate(redirectPath, { replace: true });
+      navigate(redirectPath, {
+        replace: true,
+        state: location.state?.redirectState,
+      });
     }
   }, [auth, location.state, navigate, redirectGoal]);
 
@@ -228,7 +231,7 @@ export default function AiLogin() {
           pathname,
           search: `?${nextParams.toString()}`,
         },
-        { replace: true },
+        { replace: true, state: location.state?.redirectState },
       );
     },
     onError: (error) => {

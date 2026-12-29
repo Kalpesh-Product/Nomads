@@ -43,6 +43,7 @@ import AmenitiesList from "../components/AmenitiesList";
 import { FaCheck } from "react-icons/fa";
 import TransparentModal from "../components/TransparentModal";
 import useAuth from "../hooks/useAuth";
+import useLoginRedirect from "../hooks/useLoginRedirect";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
 import { setFormValues } from "../features/locationSlice.js";
@@ -181,6 +182,7 @@ const normalizeRestaurantDetails = (restaurant = {}) => {
 const AiRestaurantProduct = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectToLogin = useLoginRedirect();
   const { company, restaurantId } = useParams();
   const [searchParams] = useSearchParams();
   const locationState = location.state || {};
@@ -597,7 +599,7 @@ const AiRestaurantProduct = () => {
 
   const handleWriteReviewClick = () => {
     if (!userId) {
-      navigate("/login");
+      redirectToLogin();
       return;
     }
     setIsAddReviewOpen(true);
@@ -1210,7 +1212,7 @@ const AiRestaurantProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
@@ -2141,7 +2143,7 @@ const AiRestaurantProduct = () => {
                       aria-pressed={!!heartClicked}
                       onClick={() => {
                         if (!userId) {
-                          navigate("/login");
+                          redirectToLogin();
                           return;
                         }
                         const newLiked = !heartClicked;
