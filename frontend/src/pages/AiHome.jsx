@@ -593,7 +593,7 @@ const SUPPORT_CARDS = [
   {
     title: "Jobs",
     text: "Explore location-independent opportunities.",
-    to: "/career-search",
+    comingSoon: true,
     image: "/images/home/support-jobs.jpg",
     column: "right",
     icon: (
@@ -914,22 +914,39 @@ const AiHome = () => {
     (card) => card.column === "right",
   );
 
-  const renderSupportCard = (card) => (
-    <Link key={card.title} to={card.to} className="wh-support-card">
-      <span className="wh-support-icon" aria-hidden="true">
-        {card.icon}
-      </span>
-      <span className="wh-support-divider" aria-hidden="true" />
-      <span className="wh-support-copy">
-        <span className="pw wh-support-card-title">{card.title}</span>
-        <span className="pw wh-support-card-text">{card.text}</span>
-      </span>
-      <img src={card.image} alt="" className="wh-support-thumb" loading="lazy" />
-      <span className="wh-support-arrow" aria-hidden="true">
-        {SUPPORT_ARROW}
-      </span>
-    </Link>
-  );
+  const renderSupportCard = (card) => {
+    const content = (
+      <>
+        <span className="wh-support-icon" aria-hidden="true">
+          {card.icon}
+        </span>
+        <span className="wh-support-divider" aria-hidden="true" />
+        <span className="wh-support-copy">
+          <span className="pw wh-support-card-title">
+            {card.title}
+            {card.comingSoon && (
+              <span className="wh-support-badge">Coming soon</span>
+            )}
+          </span>
+          <span className="pw wh-support-card-text">{card.text}</span>
+        </span>
+        <img src={card.image} alt="" className="wh-support-thumb" loading="lazy" />
+        <span className="wh-support-arrow" aria-hidden="true">
+          {SUPPORT_ARROW}
+        </span>
+      </>
+    );
+
+    return card.comingSoon ? (
+      <div key={card.title} className="wh-support-card is-coming-soon">
+        {content}
+      </div>
+    ) : (
+      <Link key={card.title} to={card.to} className="wh-support-card">
+        {content}
+      </Link>
+    );
+  };
 
   return (
     <>
