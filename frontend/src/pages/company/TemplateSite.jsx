@@ -36,6 +36,7 @@ import {
   resolveSectionFromSlug,
 } from "./utils/templateRouteUtils";
 import { mapTestimonialItem } from "./utils/pageTemplateUtils";
+import { keepShownFaqs } from "./utils/shownFaqs";
 import { NomadsSiteContext } from "./verticalTemplates/NomadsSiteContext";
 import { VERTICAL_TEMPLATES, isVerticalTemplate } from "./verticalTemplates";
 import TemplateIntroLoader from "./verticalTemplates/shared/TemplateIntroLoader";
@@ -92,6 +93,7 @@ const TemplateSite = () => {
       }
       return d;
     },
+    select: keepShownFaqs,
     enabled: !!tenant,
   });
 
