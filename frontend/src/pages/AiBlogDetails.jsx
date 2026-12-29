@@ -363,7 +363,7 @@ const AiBlogDetails = () => {
                 ? "Destination News"
                 : "Destination Blog"}
           </span>
-          <h1 className="max-w-[19ch] text-balance text-3xl font-bold leading-[1.15] tracking-[-0.03em] sm:text-4xl lg:text-5xl">
+          <h1 className="max-w-[100%] text-pretty text-3xl font-bold leading-[1.15] tracking-[-0.03em] sm:text-4xl lg:text-5xl">
             {content?.mainTitle || content?.title || "A new story from the WoNo community"}
           </h1>
           <div data-tour="content-meta-section" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/85 sm:text-sm">
@@ -378,7 +378,7 @@ const AiBlogDetails = () => {
       <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <main className="min-w-0">
           <Motion.div {...reveal} className="border-b border-slate-200 pb-9">
-            <p className="whitespace-pre-line text-content leading-7 text-black/80">
+            <p className="whitespace-pre-line text-[0.875rem] leading-7 text-black/80">
               {normalizeArticleText(content?.mainContent || content?.content || "Discover ideas, places and perspectives shared by the WoNo community.")}
             </p>
           </Motion.div>
@@ -406,7 +406,7 @@ const AiBlogDetails = () => {
                     />
                   </button>
                 )}
-                <div className="mt-4 whitespace-pre-line text-[1.05rem] leading-8 text-black/80">
+                <div className="mt-4 whitespace-pre-line text-[0.875rem] leading-8 text-black/80">
                   {normalizeArticleText(item.content)}
                 </div>
               </Motion.article>

@@ -255,6 +255,11 @@ const DestinationCards = ({ destinations, factors, overallMatchLabel }) => (
         );
       })}
     </div>
+    {factors.length > 0 && (
+      <p className="mt-3 text-[0.5rem] leading-relaxed text-gray-500">
+        <strong>Note:</strong> Your overall match combines several factors, each weighted for your chosen goal.
+      </p>
+    )}
   </section>
 );
 
@@ -687,7 +692,7 @@ const AiDestinationComparisonResults = () => {
       const nextLower = scores.find((score) => score < highest);
 
       return {
-        label,
+        label: label === "Internet Speed" ? "Internet Quality" : label,
         attribute: values.find((item) => item.attribute)?.attribute,
         scoringWeight: values.find((item) => item.scoringWeight !== null)?.scoringWeight,
         values: values.map((item) => ({

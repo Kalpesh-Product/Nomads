@@ -2650,7 +2650,7 @@ const AiSearchResults = () => {
                                         }}
                                       >
                                         <span className="font-light text-[0.6rem] sm:text-xs md:text-sm">
-                                          {stat.label}
+                                          {isDestinationComparisonMode && stat.label === "Internet Speed" ? "Internet Quality" : stat.label}
                                         </span>
                                       </div>
                                     ))}

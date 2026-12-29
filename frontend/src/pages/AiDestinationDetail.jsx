@@ -648,7 +648,7 @@ const AiDestinationDetail = ({ type }) => {
               <h2 className="text-2xl font-bold tracking-[-0.02em] text-black sm:text-3xl">
                 About this place
               </h2>
-              <p className="mt-5 max-w-[72ch] whitespace-pre-line text-[1.05rem] leading-8 text-black/75">
+              <p className="mt-5 whitespace-pre-line text-[0.875rem] leading-8 text-black/75">
                 {normalizeDetailText(item.description) ||
                   `Visitor information for ${item.title} is being prepared.`}
               </p>
@@ -751,7 +751,7 @@ const AiDestinationDetail = ({ type }) => {
             <h2 className="text-2xl font-bold tracking-[-0.02em] text-black sm:text-3xl">
               About this event
             </h2>
-            <p className="mt-5 max-w-[72ch] whitespace-pre-line text-[1.05rem] leading-8 text-black/75">
+            <p className="mt-5 whitespace-pre-line text-[0.875rem] leading-8 text-black/75">
               {normalizeDetailText(item.description) ||
                 `Event information for ${item.title} is being prepared.`}
             </p>
