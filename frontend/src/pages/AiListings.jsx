@@ -44,6 +44,8 @@ import {
 import { navigateBackWithinApp } from "../utils/navigationHistory.js";
 import { buildSearchResultsReturnTarget } from "../utils/aiSearchResultsNavigation.js";
 import Seo from "../components/Seo.jsx";
+import { getSeoDetailsByPath } from "../constants/seoDetails.js";
+import { buildCategorySeo } from "../utils/listingSeo.js";
 
 const ALL_LISTINGS_CATEGORY = "alllistings";
 const VALUE_ADDED_SERVICES_CATEGORY = "valueaddedservices";
@@ -423,6 +425,10 @@ const AiListings = ({ forceListView = false }) => {
   // ];
 
   const activeCategory = searchParams.get("category");
+  const destinationPath = `/verticals?${new URLSearchParams({
+    country: searchParams.get("country") || "",
+    location: searchParams.get("location") || searchParams.get("state") || "",
+  })}`;
 
 
   const { data: listingsData = [], isPending: isLisitingLoading } = useQuery({
@@ -1336,7 +1342,12 @@ const AiListings = ({ forceListView = false }) => {
 
   return (
     <div className="flex flex-col gap:2 lg:gap-6 ">
-      <Seo fallbackPath="/verticals" />
+      <Seo
+        details={buildCategorySeo(activeCategory, listingsData)}
+        fallbackPath={
+          getSeoDetailsByPath(destinationPath) ? destinationPath : "/verticals"
+        }
+      />
       <div
         className={`${forceListView ? "flex" : "hidden lg:flex"} flex-col gap-6 lg:px-0`}
       >

@@ -7,6 +7,7 @@ import {
 import { BsBookmarkFill, BsBookmark } from "react-icons/bs";
 import { MdVerified } from "react-icons/md";
 import Swal from "sweetalert2";
+import { Link } from "react-router-dom";
 
 import useLoginRedirect from "../hooks/useLoginRedirect";
 
@@ -17,6 +18,7 @@ import useAuth from "../hooks/useAuth";
 import { showErrorAlert } from "../utils/alerts";
 import CardImage from "./CardImage";
 import formatCount from "../utils/formatCount";
+import { buildListingPath } from "../utils/listingSeo";
 import RemoveFavoriteIcon from "./RemoveFavoriteIcon";
 
 const ListingCard = ({
@@ -346,7 +348,20 @@ const ListingCard = ({
               className="text-xs md:text-sm font-semibold truncate min-w-0"
               title={listingName}
             >
-              {listingName}
+              <Link
+                to={buildListingPath(item)}
+                className="text-inherit hover:text-inherit"
+                onClick={(event) => {
+                  // New-tab clicks use the href; plain clicks bubble to the card.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey) {
+                    event.stopPropagation();
+                  } else {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                {listingName}
+              </Link>
             </p>
             {item?.isVerified && (
               <MdVerified

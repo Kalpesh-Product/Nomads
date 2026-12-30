@@ -7,7 +7,7 @@ import { CiSearch } from "react-icons/ci";
 import { AiFillStar } from "react-icons/ai";
 import { AiOutlineHeart, AiFillHeart } from "react-icons/ai";
 import Container from "../components/Container";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import Map from "../components/Map";
 import { useDispatch, useSelector } from "react-redux";
@@ -25,6 +25,7 @@ import SearchBarCombobox from "../components/SearchBarCombobox.jsx";
 import AiSelectedBadgesSearchBar from "../components/AiSelectedBadgesSearchBar.jsx";
 import { AnimatePresence, motion } from "motion/react";
 import Seo from "../components/Seo.jsx";
+import { buildCategoryPath } from "../utils/listingSeo.js";
 import useAuth from "../hooks/useAuth.js";
 import useSpecialUserEmails from "../hooks/useSpecialUserEmails.js";
 import { HiOutlineQuestionMarkCircle, HiOutlineX } from "react-icons/hi";
@@ -1871,7 +1872,12 @@ const AiGlobalListingsList = () => {
                               } mb-6`}
                             >
                               <h2 className="text-subtitle font-semibold mb-5 text-secondary-dark">
-                                {sectionTitle}
+                                <Link
+                                  to={buildCategoryPath({ ...items[0], category: type })}
+                                  className="text-inherit hover:underline"
+                                >
+                                  {sectionTitle}
+                                </Link>
                               </h2>
                               <RevealGrid
                                 items={displayItems}
@@ -2341,7 +2347,14 @@ const AiGlobalListingsList = () => {
                         return (
                           <HorizontalScrollWrapper
                             key={type}
-                            title={sectionTitle}
+                            title={
+                              <Link
+                                to={buildCategoryPath({ ...items[0], category: type })}
+                                className="text-inherit hover:underline"
+                              >
+                                {sectionTitle}
+                              </Link>
+                            }
                           >
                             {itemsToShow.map((item) => (
                               <div

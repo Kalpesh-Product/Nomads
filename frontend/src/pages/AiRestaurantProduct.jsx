@@ -13,6 +13,7 @@ import { DesktopDatePicker } from "@mui/x-date-pickers";
 import dayjs from "dayjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import SecondaryButton from "../components/SecondaryButton";
+import Seo from "../components/Seo";
 import ReviewCard from "../components/ReviewCard";
 import LeafRatings from "../components/LeafRatings";
 import axios from "../utils/axios";
@@ -944,6 +945,16 @@ const AiRestaurantProduct = () => {
 
   return (
     <div className="pb-4 pt-4 px-4 sm:px-0 sm:pt-0 ">
+      {isRestaurantDetailPage && companyDetails && (
+        <Seo
+          image={companyDetails.images?.[0]?.url}
+          details={{
+            title: `${companyDetails.companyTitle}${companyDetails.destination ? `, ${companyDetails.destination}` : ""} | WONO`,
+            description: `${companyDetails.companyTitle}: restaurant details, location, ratings and reviews on WONO.`,
+            link: `https://wono.co/restaurants/${restaurantId}`,
+          }}
+        />
+      )}
       {/* Share Modal - Shared between both views */}
       <TransparentModal
         open={shareMenuOpen}

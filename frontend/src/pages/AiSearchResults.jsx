@@ -14,7 +14,7 @@ import {
 } from "react-icons/hi";
 import { AiFillHeart, AiTwotoneHeart } from "react-icons/ai";
 import { FaCheck, FaPlus, FaSyncAlt } from "react-icons/fa";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { aiDestinationCards } from "../constants/aiDestinationCards";
 import { AI_SEARCH_FRAME_CLASS } from "../constants/aiSearchLayout";
@@ -2574,7 +2574,22 @@ const AiSearchResults = () => {
 
                               <div className="pointer-events-none absolute inset-x-2 bottom-3 text-center text-white md:inset-x-4 md:bottom-4">
                                 <h3 className="text-lg uppercase font-medium tracking-wide md:text-3xl md:font-normal">
-                                  {destination.title}
+                                  {/* Gives crawlers a real link; the card handles clicks and focus. */}
+                                  <Link
+                                    to={`/verticals?${new URLSearchParams({
+                                      country: (
+                                        destination.routeCountry ||
+                                        destination.country
+                                      ).toLowerCase(),
+                                      state: (
+                                        destination.routeCity || destination.city
+                                      ).toLowerCase(),
+                                    })}`}
+                                    tabIndex={-1}
+                                    className="text-inherit"
+                                  >
+                                    {destination.title}
+                                  </Link>
                                   {/* {destination.displayCity || destination.city} */}
                                 </h3>
                                 <p className="text-sm font-light md:text-sm">

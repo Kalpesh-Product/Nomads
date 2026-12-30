@@ -5,25 +5,26 @@ const STORAGE_KEY = "nomad-login-query";
 
 const canUseStorage = () => typeof window !== "undefined";
 
-const storageValueIsTrue = (storage) => {
+// The property access itself throws when a browser blocks storage.
+const storageValueIsTrue = (name) => {
   try {
-    return storage.getItem(STORAGE_KEY) === "true";
+    return window[name].getItem(STORAGE_KEY) === "true";
   } catch {
     return false;
   }
 };
 
-const setStorageLoginState = (storage) => {
+const setStorageLoginState = (name) => {
   try {
-    storage.setItem(STORAGE_KEY, "true");
+    window[name].setItem(STORAGE_KEY, "true");
   } catch {
     // Storage can be unavailable in restricted browser modes.
   }
 };
 
-const removeStorageLoginState = (storage) => {
+const removeStorageLoginState = (name) => {
   try {
-    storage.removeItem(STORAGE_KEY);
+    window[name].removeItem(STORAGE_KEY);
   } catch {
     // Storage can be unavailable in restricted browser modes.
   }
@@ -35,8 +36,8 @@ export const readStoredLoginState = () => {
   }
 
   return (
-    storageValueIsTrue(window.localStorage) ||
-    storageValueIsTrue(window.sessionStorage)
+    storageValueIsTrue("localStorage") ||
+    storageValueIsTrue("sessionStorage")
   );
 };
 
@@ -45,8 +46,8 @@ export const storeLoginState = () => {
     return;
   }
 
-  setStorageLoginState(window.localStorage);
-  setStorageLoginState(window.sessionStorage);
+  setStorageLoginState("localStorage");
+  setStorageLoginState("sessionStorage");
 };
 
 export const clearStoredLoginState = () => {
@@ -54,8 +55,8 @@ export const clearStoredLoginState = () => {
     return;
   }
 
-  removeStorageLoginState(window.localStorage);
-  removeStorageLoginState(window.sessionStorage);
+  removeStorageLoginState("localStorage");
+  removeStorageLoginState("sessionStorage");
 };
 
 export default function useNomadLoginState() {

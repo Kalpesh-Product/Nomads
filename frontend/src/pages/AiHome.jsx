@@ -968,6 +968,7 @@ const AiHome = () => {
         />
         <meta property="og:image" content="https://wono.co/images/homepage.jpeg" />
         <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://wono.co/" />
         <link rel="canonical" href="https://wono.co/" />
       </Helmet>
 

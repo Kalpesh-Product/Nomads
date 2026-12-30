@@ -1,4 +1,4 @@
-const DEFAULT_FRONTEND_ORIGIN = "https://www.wono.co";
+const DEFAULT_FRONTEND_ORIGIN = "https://wono.co";
 const DEFAULT_IMAGE = "https://www.wono.co/email-logo-wono.png";
 const BRAND_NAME = "Nomads by WONO";
 
@@ -29,7 +29,11 @@ export const truncateShareDescription = (value = "", maxLength = 112) => {
 
 const resolveFrontendOrigin = (frontendOrigin) => {
   try {
-    return new URL(frontendOrigin || DEFAULT_FRONTEND_ORIGIN).origin;
+    // Listing pages canonicalise to the bare host, so shared links must too.
+    return new URL(frontendOrigin || DEFAULT_FRONTEND_ORIGIN).origin.replace(
+      "://www.wono.co",
+      "://wono.co",
+    );
   } catch {
     return DEFAULT_FRONTEND_ORIGIN;
   }

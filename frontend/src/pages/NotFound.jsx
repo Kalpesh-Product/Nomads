@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Helmet } from "@dr.pogodin/react-helmet";
 import { FaFacebookF, FaInstagram } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import PrimaryButton from "../components/PrimaryButton";
@@ -43,6 +44,11 @@ const NotFound = () => {
 
   return (
     <main className="min-h-[100lvh] flex flex-col justify-center items-center bg-white px-4">
+      {/* The server answers 200 for unknown URLs, so tell crawlers here. */}
+      <Helmet>
+        <title>Page not found | WONO</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
       <div className="flex min-h-[90lvh] w-full max-w-3xl flex-col items-center justify-center py-10">
         <figure className="flex flex-col w-full items-center justify-center gap-8">
           <img

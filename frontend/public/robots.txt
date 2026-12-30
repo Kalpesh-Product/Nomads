@@ -4,3 +4,4 @@ Disallow: /profile
 Disallow: /login
 
 Sitemap: https://wono.co/sitemap.xml
+Sitemap: https://wono.co/docs/sitemap.xml

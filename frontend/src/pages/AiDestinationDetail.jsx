@@ -15,6 +15,7 @@ import {
 import { motion as Motion } from "motion/react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Map from "../components/Map";
+import Seo from "../components/Seo";
 import LeafRatings from "../components/LeafRatings";
 import ReviewCard from "../components/ReviewCard";
 import renderStars from "../utils/renderStarts";
@@ -580,6 +581,21 @@ const AiDestinationDetail = ({ type }) => {
 
   return (
     <main className="mx-auto w-full max-w-[80rem] lg:max-w-none px-4 pb-8 lg:px-0">
+      {(eventDetails || placeDetails) && (
+        <Seo
+          image={item.image}
+          details={{
+            title: `${item.title}${relatedDestination ? `, ${relatedDestination}` : ""} | WONO`,
+            description: normalizeDetailText(
+              item.description ||
+                `${item.title} in ${item.location || relatedDestination}: details, location and reviews on WONO.`,
+            )
+              .replace(/\s+/g, " ")
+              .slice(0, 155),
+            link: `https://wono.co/${isEvent ? "events" : "places"}/${item.id}`,
+          }}
+        />
+      )}
       {type === "place" ? (
         <>
           <Motion.header

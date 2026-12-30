@@ -14,17 +14,21 @@ const normalizeDisplayValue = (value) =>
 const getDestinationClickSessionId = () => {
     if (typeof window === "undefined") return "";
 
-    const existingSessionId = window.localStorage.getItem(
-        DESTINATION_CLICK_SESSION_KEY,
-    );
-    if (existingSessionId) return existingSessionId;
+    try {
+        const existingSessionId = window.localStorage.getItem(
+            DESTINATION_CLICK_SESSION_KEY,
+        );
+        if (existingSessionId) return existingSessionId;
 
-    const sessionId =
-        typeof window.crypto?.randomUUID === "function"
-            ? window.crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    window.localStorage.setItem(DESTINATION_CLICK_SESSION_KEY, sessionId);
-    return sessionId;
+        const sessionId =
+            typeof window.crypto?.randomUUID === "function"
+                ? window.crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        window.localStorage.setItem(DESTINATION_CLICK_SESSION_KEY, sessionId);
+        return sessionId;
+    } catch {
+        return "";
+    }
 };
 
 export const persistSelectedDestination = ({ continent, country, city, title }) => {
@@ -49,16 +53,20 @@ export const persistSelectedDestination = ({ continent, country, city, title }) 
         now - lastDestinationClick.time < DESTINATION_CLICK_DEDUPE_MS;
     lastDestinationClick = { key: clickKey, time: now };
 
-    window.sessionStorage.setItem(
-        SELECTED_DESTINATION_SESSION_KEY,
-        JSON.stringify({
-            continent: normalizedContinent,
-            country: normalizedCountry,
-            city: normalizedCity,
-            title: normalizedTitle,
-            updatedAt: Date.now(),
-        }),
-    );
+    try {
+        window.sessionStorage.setItem(
+            SELECTED_DESTINATION_SESSION_KEY,
+            JSON.stringify({
+                continent: normalizedContinent,
+                country: normalizedCountry,
+                city: normalizedCity,
+                title: normalizedTitle,
+                updatedAt: Date.now(),
+            }),
+        );
+    } catch {
+        // Storage can be blocked; the destination still opens from its URL.
+    }
 
     if (isDuplicateClick) return;
 
@@ -81,13 +89,12 @@ export const persistSelectedDestination = ({ continent, country, city, title }) 
 export const readSelectedDestination = () => {
     if (typeof window === "undefined") return null;
 
-    const selectedDestination = window.sessionStorage.getItem(
-        SELECTED_DESTINATION_SESSION_KEY,
-    );
-
-    if (!selectedDestination) return null;
-
     try {
+        const selectedDestination = window.sessionStorage.getItem(
+            SELECTED_DESTINATION_SESSION_KEY,
+        );
+        if (!selectedDestination) return null;
+
         const parsed = JSON.parse(selectedDestination);
         if (!parsed || typeof parsed !== "object") return null;
 

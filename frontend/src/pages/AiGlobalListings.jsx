@@ -1,12 +1,14 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { destroyActiveGuide } from "../utils/driverGuide";
+import { resolveDestinationSearch } from "../utils/destinationAliases";
 
 const AiGlobalListingsMap = lazy(() => import("./AiGlobalListingsMap"));
 const AiGlobalListingsList = lazy(() => import("./AiGlobalListingsList"));
 
 const AiGlobalListings = () => {
-  const { search } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const resolvedSearch = resolveDestinationSearch(search);
   const params = new URLSearchParams(search);
   const view = params.get("view");
   const previousViewRef = useRef(view);
@@ -17,6 +19,12 @@ const AiGlobalListings = () => {
       previousViewRef.current = view;
     }
   }, [view]);
+
+  if (resolvedSearch) {
+    return (
+      <Navigate to={{ pathname, search: resolvedSearch }} state={state} replace />
+    );
+  }
 
   return (
     // <div className="pt-4 lg:pt-6">

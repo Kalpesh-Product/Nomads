@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 
 import { getSeoDetailsByPath } from "../constants/seoDetails";
 
+const SITE_ORIGIN = "https://wono.co";
+
 const Seo = ({ path, fallbackPath, image, details, jsonLd }) => {
   const location = useLocation();
   const lookupPath = path || `${location.pathname}${location.search}`;
@@ -10,16 +12,18 @@ const Seo = ({ path, fallbackPath, image, details, jsonLd }) => {
 
   if (!seo) return null;
 
+  const ogImage = new URL(image || "/wono-whatsapp-logo.png", SITE_ORIGIN).href;
   const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
   return (
     <Helmet>
       <title>{seo.title}</title>
       <meta name="description" content={seo.description} />
-      <meta name="keywords" content={seo.keywords} />
+      {seo.keywords ? <meta name="keywords" content={seo.keywords} /> : null}
       <meta property="og:title" content={seo.title} />
       <meta property="og:description" content={seo.description} />
-      {image ? <meta property="og:image" content={image} /> : null}
+      <meta property="og:url" content={seo.link} />
+      <meta property="og:image" content={ogImage} />
       <meta property="og:type" content="website" />
       <link rel="canonical" href={seo.link} />
       {jsonLdList.map((schema, index) => (

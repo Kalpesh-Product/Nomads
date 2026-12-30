@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import { lazy, Suspense } from "react";
+import RouteError from "./components/RouteError";
 
 const lazyPage = (loader, fallback = null) => {
   const Component = lazy(loader);
@@ -967,7 +968,12 @@ if (tenant === "main") {
   ];
 }
 
-const router = createBrowserRouter(routerConfig, {
+const routesWithErrorPage = routerConfig.map((route) => ({
+  ...route,
+  errorElement: <RouteError />,
+}));
+
+const router = createBrowserRouter(routesWithErrorPage, {
   future: {
     v7_startTransition: true,
     v7_relativeSplatPath: true,

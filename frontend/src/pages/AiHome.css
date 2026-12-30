@@ -86,6 +86,13 @@
     no-repeat;
 }
 
+/* Centre crop of the same image; phones never show the sides. */
+@media (max-width: 600px) {
+  .wh-hero {
+    background-image: url("/images/home/hero-bg-mobile.webp");
+  }
+}
+
 .wh-hero-inner {
   display: flex;
   flex-wrap: wrap;
