@@ -1,7 +1,9 @@
 import { Router } from "express";
 import upload from "../config/multerConfig.js";
+import { verifyAdminApiKey } from "../middlewares/verifyAdminApiKey.js";
 import {
   bulkInsertStateWiseWeightV2Csv,
+  bulkUpdateStateWiseWeightV2RawMetrics,
   bulkUpdateStateWiseWeightV2Weights,
   createStateWiseWeightV2,
   getAllStateWiseWeightV2,
@@ -23,6 +25,12 @@ router.post(
   "/bulk-update-weights",
   upload.single("state-wise-weight-file"),
   bulkUpdateStateWiseWeightV2Weights,
+);
+router.post(
+  "/bulk-update-raw-metrics",
+  verifyAdminApiKey,
+  upload.single("state-wise-weight-file"),
+  bulkUpdateStateWiseWeightV2RawMetrics,
 );
 router.patch("/:id", upload.array("images"), updateStateWiseWeightV2);
 

@@ -887,6 +887,141 @@ export const bulkUpdateStateWiseWeightV2Weights = async (req, res, next) => {
   }
 };
 
+// Display-only card values, never used for ranking. Keys are normalize()d
+// versions of the data team's sheet headers.
+const RAW_METRIC_COLUMNS = {
+  costofliving$: { field: "monthlyLivingCostUsd", label: "Cost of Living ($)", max: 20000 },
+  internetdownloadspeedmbps: {
+    field: "broadbandDownloadMbps",
+    label: "Internet Download Speed (Mbps)",
+    max: 10000,
+  },
+  safetyindex: { field: "safetyIndex", label: "Safety Index", max: 100 },
+  aqi: { field: "airQualityIndex", label: "AQI", max: 500 },
+};
+
+// Same contract as bulkUpdateStateWiseWeightV2Weights (match by _id, never
+// insert, ?dryRun=true previews). Blank keeps the saved value, N/A clears it.
+export const bulkUpdateStateWiseWeightV2RawMetrics = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        message: "Please upload a CSV file using field state-wise-weight-file.",
+      });
+    }
+
+    const isDryRun = String(req.query.dryRun || "").toLowerCase() === "true";
+    const rows = new Map();
+    const rowErrors = [];
+    let rowNumber = 1;
+
+    for await (const rawRow of Readable.from([req.file.buffer]).pipe(csvParser())) {
+      rowNumber += 1;
+      const row = normalize(rawRow);
+      const id = String(row["id"] || "").trim().toLowerCase();
+
+      if (!/^[0-9a-f]{24}$/.test(id)) {
+        rowErrors.push({ rowNumber, reason: "Missing or invalid _id" });
+        continue;
+      }
+      if (rows.has(id)) {
+        rowErrors.push({ rowNumber, id, reason: "Duplicate _id, first row used" });
+        continue;
+      }
+
+      const updates = {};
+      const invalid = [];
+      for (const [column, { field, label, max }] of Object.entries(RAW_METRIC_COLUMNS)) {
+        if (!hasValue(row[column])) continue;
+        const value = Number(row[column]);
+        if (/^n\/a$/i.test(row[column])) updates[field] = null;
+        else if (value > 0 && value <= max) updates[field] = value;
+        else invalid.push(`${label} "${row[column]}" must be a number above 0, up to ${max}, or N/A`);
+      }
+
+      if (invalid.length || !Object.keys(updates).length) {
+        rowErrors.push({
+          rowNumber,
+          id,
+          reason: invalid.length ? invalid.join("; ") : "No raw metric values found",
+        });
+        continue;
+      }
+      rows.set(id, { rowNumber, updates });
+    }
+
+    if (!rows.size) {
+      return res
+        .status(400)
+        .json({ message: "No valid rows were found in CSV.", rowErrors });
+    }
+
+    const docs = await StateWiseWeightV2.find(
+      { _id: { $in: [...rows.keys()] } },
+      "state country title rawMetrics",
+    ).lean();
+    const docById = new Map(docs.map((doc) => [String(doc._id), doc]));
+
+    const preview = [];
+    const notFound = [];
+    for (const [id, { rowNumber: row, updates }] of rows) {
+      const doc = docById.get(id);
+      if (!doc) {
+        notFound.push({ rowNumber: row, id });
+        continue;
+      }
+      const changedFields = Object.entries(updates)
+        .map(([field, newValue]) => ({
+          field,
+          oldValue: doc.rawMetrics?.[field] ?? null,
+          newValue,
+        }))
+        .filter((change) => change.oldValue !== change.newValue);
+      if (changedFields.length) {
+        preview.push({
+          rowNumber: row,
+          id,
+          state: doc.state,
+          country: doc.country,
+          title: doc.title,
+          changedFields,
+        });
+      }
+    }
+
+    let modifiedCount = 0;
+    if (!isDryRun && preview.length) {
+      const result = await StateWiseWeightV2.bulkWrite(
+        preview.map(({ id, changedFields }) => {
+          const update = {};
+          for (const { field, newValue } of changedFields) {
+            const operator = newValue === null ? "$unset" : "$set";
+            update[operator] = { ...update[operator], [`rawMetrics.${field}`]: newValue ?? "" };
+          }
+          return { updateOne: { filter: { _id: id }, update } };
+        }),
+        { ordered: false },
+      );
+      modifiedCount = result.modifiedCount;
+    }
+
+    return res.status(200).json({
+      dryRun: isDryRun,
+      message: isDryRun ? "Nothing was saved." : "Raw metrics updated from CSV.",
+      processedRows: rowNumber - 1,
+      willUpdateCount: preview.length,
+      modifiedCount,
+      unchangedCount: docs.length - preview.length,
+      notFoundCount: notFound.length,
+      notFound,
+      rowErrors,
+      preview,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const bulkInsertStateWiseWeightV2Csv = async (req, res, next) => {
   try {
     if (!req.file) {
