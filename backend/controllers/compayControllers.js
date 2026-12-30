@@ -19,6 +19,7 @@ import {
 } from "../utils/listingSharePage.js";
 import { fixedAmenitiesMap } from "../config/amenitiesMap.js";
 import { getProductSeoEntry } from "../utils/productSeoLookup.js";
+import { moveVerificationRequest } from "./verificationControllers.js";
 
 // Fields the growing "type it and it becomes an option for the next host"
 // dropdown is allowed to read distinct values from — whitelisted so the
@@ -3040,7 +3041,8 @@ export const applyToCompanyJob = async (req, res, next) => {
 // an existing company, the listings the host had already added under their
 // own companyId are folded into that company so host + transferred listings
 // live under one companyId — listings, ownership checks and leads all key off
-// it. Leads follow their listing via the `company` ref.
+// it. Leads follow their listing via the `company` ref, and the host's
+// verification request (the badge) moves with them.
 export const reassignListings = async (req, res, next) => {
   try {
     const fromCompanyId = String(req.body?.fromCompanyId || "").trim();
@@ -3061,17 +3063,17 @@ export const reassignListings = async (req, res, next) => {
       .select("_id businessId")
       .lean();
 
-    if (!listings.length) {
-      return res.status(200).json({ moved: 0, businessIds: [] });
+    if (listings.length) {
+      const ids = listings.map((l) => l._id);
+      await Company.updateMany({ _id: { $in: ids } }, { $set: { companyId: toCompanyId } });
+      await Lead.updateMany({ company: { $in: ids } }, { $set: { companyId: toCompanyId } });
     }
-
-    const ids = listings.map((l) => l._id);
-    await Company.updateMany({ _id: { $in: ids } }, { $set: { companyId: toCompanyId } });
-    await Lead.updateMany({ company: { $in: ids } }, { $set: { companyId: toCompanyId } });
+    const badge = await moveVerificationRequest(fromCompanyId, toCompanyId);
 
     return res.status(200).json({
       moved: listings.length,
       businessIds: listings.map((l) => l.businessId),
+      ...badge,
     });
   } catch (error) {
     next(error);

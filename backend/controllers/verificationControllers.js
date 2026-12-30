@@ -38,9 +38,9 @@ const sendFreeBadgeActiveEmail = async (request, startsAt, endsAt) => {
         ["Ends", formatLongDate(endsAt)],
       ],
       ctaButton: {
-        label: "Manage Verification",
-        href: `${hostPanelUrl()}/key-apps/verify-business`,
-        caption: "We'll remind you a month before it ends. Renew for 1 month or 1 year to keep it.",
+        label: "Turn On Auto-pay",
+        href: `${hostPanelUrl()}/key-apps/verify-business?action=renew`,
+        caption: "Pay $0 today. The first charge comes only when the free 3 months end, and you can cancel anytime. Prefer to pay by hand? We'll remind you a month before.",
       },
     }),
   });
@@ -330,7 +330,7 @@ export const getVerificationRequestByIdAdmin = async (req, res, next) => {
 export const markVerificationRequestPaid = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { tier, amountUsd, paidAt, paymentReference } = req.body;
+    const { tier, amountUsd, paidAt, paymentReference, minExpiresAt } = req.body;
 
     if (!VERIFICATION_TIER_MONTHS[tier]) {
       return res.status(400).json({ message: "Invalid tier" });
@@ -351,10 +351,15 @@ export const markVerificationRequestPaid = async (req, res, next) => {
       return res.status(200).json({ message: "Already applied", data: request });
     }
 
-    const newExpiry = computeExtendedExpiry(
+    let newExpiry = computeExtendedExpiry(
       request.verificationExpiresAt,
       tier,
     );
+    // Auto-pay asks for a few hours past its next charge date, so the badge
+    // doesn't switch off while Stripe is still collecting the renewal.
+    if (minExpiresAt && new Date(minExpiresAt) > newExpiry) {
+      newExpiry = new Date(minExpiresAt);
+    }
     // A renewal that extends a still-running period keeps the original start
     // (continuous coverage); a first payment or a restart after lapse starts now.
     const stillRunning =
@@ -396,6 +401,96 @@ export const markVerificationRequestPaid = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+// The badge time a request holds, and which notices were sent about it.
+const BADGE_PERIOD_FIELDS = [
+  "activeTier",
+  "activeAmountUsd",
+  "paidAt",
+  "paymentStatus",
+  "isFreePeriod",
+  "verificationStartsAt",
+  "verificationExpiresAt",
+  "trialEndingNoticeSentAt",
+  "renewalReminderSentAt",
+  "expiryNoticeSentAt",
+];
+
+// A host account was linked to an existing company: its request moves to that
+// company, keeping its _id because the auto-pay in Stripe points at it. A
+// company has one request, so when both had one the host's is kept unless only
+// the other is further along; the other goes back under the host's old id as
+// rejected. Safe to run again. The caller must stop the auto-pay of
+// retiredRequestId.
+export const moveVerificationRequest = async (fromCompanyId, toCompanyId) => {
+  const latest = (companyId) =>
+    BusinessVerificationRequest.findOne({ companyId }).sort({ createdAt: -1 }).lean();
+  const [own, target] = await Promise.all([latest(fromCompanyId), latest(toCompanyId)]);
+  if (!own) return { badgeMoved: false, retiredRequestId: null };
+
+  const keepOwn =
+    !target ||
+    own.status === "approved" ||
+    (own.status === "pending" && target.status !== "approved");
+  const kept = keepOwn ? own : target;
+  const retired = keepOwn ? target : own;
+
+  const changes = { companyId: toCompanyId };
+  if (retired) {
+    // The free months are given once per company.
+    changes.freePeriodGrantedAt = kept.freePeriodGrantedAt || retired.freePeriodGrantedAt || null;
+    // Both had a badge: keep whichever lasts longer, so no paid time is lost.
+    if (
+      kept.status === "approved" &&
+      retired.status === "approved" &&
+      new Date(retired.verificationExpiresAt || 0) > new Date(kept.verificationExpiresAt || 0)
+    ) {
+      for (const field of BADGE_PERIOD_FIELDS) changes[field] = retired[field] ?? null;
+    }
+  }
+
+  await BusinessVerificationRequest.bulkWrite([
+    { updateOne: { filter: { _id: kept._id }, update: { $set: changes } } },
+    ...(retired
+      ? [
+          {
+            updateOne: {
+              filter: { _id: retired._id },
+              update: {
+                $set: {
+                  companyId: fromCompanyId,
+                  status: "rejected",
+                  paymentStatus: "not_required",
+                  rejectionReason: "Merged with the request of the company this host was linked to.",
+                },
+              },
+            },
+          },
+        ]
+      : []),
+  ]);
+
+  // Verification is company-wide, exactly as in markVerificationRequestPaid.
+  const badge = { ...kept, ...changes };
+  if (
+    badge.status === "approved" &&
+    badge.paymentStatus === "paid" &&
+    new Date(badge.verificationExpiresAt) > new Date()
+  ) {
+    await Company.updateMany(
+      { companyId: toCompanyId },
+      {
+        $set: {
+          isVerified: true,
+          verificationTier: badge.activeTier,
+          verificationExpiresAt: badge.verificationExpiresAt,
+        },
+      },
+    );
+  }
+
+  return { badgeMoved: keepOwn, retiredRequestId: retired ? String(retired._id) : null };
 };
 
 // PATCH /api/admin/verification-requests/badge-visibility
