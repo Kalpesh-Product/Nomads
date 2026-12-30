@@ -13,7 +13,6 @@ import {
   HiOutlineUserGroup,
   HiOutlineViewGrid,
 } from "react-icons/hi";
-import Container from "../components/Container";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 
@@ -164,8 +163,7 @@ const AiValueAddedRequests = () => {
   };
 
   return (
-    <main className="w-full text-slate-900">
-      <Container padding={false} className="w-full">
+    <main className="w-full px-2 text-slate-900 sm:px-4 md:px-8 lg:px-0">
       <div className="mt-6 pb-10">
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(360px,0.8fr)]">
             <div className="relative overflow-hidden rounded-2xl border border-sky-200 bg-[#EDF8FF] p-5 sm:p-7">
@@ -285,7 +283,6 @@ const AiValueAddedRequests = () => {
           </div>
           </section>
       </div>
-      </Container>
     </main>
   );
 };

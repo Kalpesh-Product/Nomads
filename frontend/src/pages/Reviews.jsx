@@ -456,7 +456,7 @@ const Reviews = ({ fullWidth = false }) => {
     isRestaurantReviewsError
   ) {
     return (
-      <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
+      <Container padding={false} className={fullWidth ? "!max-w-none !px-0" : ""}>
         <div className="py-8 min-h-screen text-center text-red-500">
           {error?.response?.data?.message ||
             eventReviewsError?.response?.data?.message ||
@@ -469,8 +469,8 @@ const Reviews = ({ fullWidth = false }) => {
   }
 
   return (
-    <Container padding={false} className={fullWidth ? "lg:!max-w-none" : ""}>
-      <div className="p-6 min-h-screen bg-white rounded-xl ">
+    <Container padding={false} className={fullWidth ? "!max-w-none !px-0" : ""}>
+      <div className={`py-6 min-h-screen bg-white rounded-xl ${fullWidth ? "" : "px-6"}`}>
         <h1 className="text-xl font-semibold mb-6 text-secondary-dark">
           My Reviews - Nomad Listings
         </h1>

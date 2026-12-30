@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { FiAlertTriangle, FiBriefcase, FiCheck, FiCheckCircle, FiClock, FiExternalLink, FiFile, FiGlobe, FiLoader, FiMail, FiMapPin, FiPhone, FiSend, FiStar, FiTrash2, FiUploadCloud } from "react-icons/fi";
-import Container from "../components/Container";
 import VisaClientIntakeForm, { VisaClientIntakeSubmitted } from "../components/VisaClientIntakeForm";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { showErrorAlert, showSuccessAlert } from "../utils/alerts";
@@ -178,8 +177,7 @@ const VisaPaymentResult = ({ record, invoiceUrl, timedOut, onRetry, onContinue }
   const currency = paymentEvent?.metadata?.currency ?? record?.quoteVersions?.at?.(-1)?.currency ?? "USD";
 
   return (
-    <main className="w-full text-slate-900">
-      <Container padding={false} className="w-full">
+    <main className="w-full px-2 text-slate-900 sm:px-4 md:px-8 lg:px-0">
         <div className="flex min-h-[70vh] items-center justify-center py-10">
           <section className="w-full max-w-2xl overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-[0_18px_45px_rgba(30,61,115,0.12)]">
             <div className={`px-6 py-9 text-center sm:px-10 ${confirmed ? "bg-emerald-50" : timedOut ? "bg-amber-50" : "bg-[#EDF8FF]"}`}>
@@ -224,7 +222,6 @@ const VisaPaymentResult = ({ record, invoiceUrl, timedOut, onRetry, onContinue }
             </div>
           </section>
         </div>
-      </Container>
     </main>
   );
 };
@@ -631,8 +628,7 @@ const AiVisaSupportCase = () => {
   const statusLabel = String(record?.status || "pending").replaceAll("_", " ");
 
   return (
-    <main className="w-full text-slate-900">
-      <Container padding={false} className="w-full">
+    <main className="w-full px-2 text-slate-900 sm:px-4 md:px-8 lg:px-0">
       <div className="mt-6 pb-10">
           <section className="overflow-hidden rounded-2xl border border-sky-200 bg-white">
             <div className="bg-[#EDF8FF] p-5 sm:p-7 lg:p-8">
@@ -929,7 +925,6 @@ const AiVisaSupportCase = () => {
 
           {!partners.length && ["partner_selection", "partner_declined", "partner_response_expired", "quote_response_expired"].includes(record?.status) ?<div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center sm:p-10"><h2 className="text-xl font-semibold">No matching partner is available yet</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">The WONO team can still review your request and help find suitable coverage.</p></div> : null}
       </div>
-      </Container>
     </main>
   );
 };

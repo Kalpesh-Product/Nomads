@@ -6,7 +6,6 @@ import {
   FiExternalLink,
   FiLoader,
 } from "react-icons/fi";
-import Container from "../components/Container";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 
 const CONFIRMED_STATUSES = new Set(["payment_confirmed", "in_progress", "completed"]);
@@ -80,8 +79,7 @@ const AiVisaPaymentSuccess = () => {
   }
 
   return (
-    <main className="w-full text-slate-900">
-      <Container padding={false} className="w-full">
+    <main className="w-full px-2 text-slate-900 sm:px-4 md:px-8 lg:px-0">
         <div className="flex min-h-[70vh] items-center justify-center px-4 py-10">
           <section className="w-full max-w-2xl overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-[0_18px_45px_rgba(30,61,115,0.12)]">
             <div className={`px-6 py-9 text-center sm:px-10 ${confirmed ? "bg-emerald-50" : timedOut || error ? "bg-amber-50" : "bg-[#EDF8FF]"}`}>
@@ -124,7 +122,6 @@ const AiVisaPaymentSuccess = () => {
             </div>
           </section>
         </div>
-      </Container>
     </main>
   );
 };

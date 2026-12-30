@@ -59,7 +59,7 @@ export default function FavoritesHub({ initialSection = "destinations" }) {
       padding={false}
       className="!w-full !min-w-0 !max-w-none !px-0"
     >
-      <div className="min-h-screen rounded-xl bg-white p-4 font-sans text-[#364D59] sm:p-6">
+      <div className="min-h-screen rounded-xl bg-white py-4 font-sans text-[#364D59] sm:py-6">
         <div className="border-b border-gray-200">
           <div className="scrollbar-hide flex items-center justify-start gap-2 overflow-x-auto sm:justify-center sm:gap-8" role="tablist" aria-label="Favorites sections">
             {sections.map(({ id, label, icon }) => {
