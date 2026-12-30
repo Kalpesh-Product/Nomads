@@ -19,6 +19,7 @@ import {
   LuDatabase,
   LuFileText,
   LuGlobe,
+  LuHandHelping,
   LuHeart,
   LuHouse,
   LuKeyRound,
@@ -134,6 +135,11 @@ const profileItems = [
   { label: "My Profile", icon: LuUser, tab: "profile" },
   { label: "Favorites", icon: LuHeart, tab: "favorites" },
   { label: "Reviews", icon: LuStar, tab: "reviews" },
+  {
+    label: "Value Added Requests",
+    icon: LuHandHelping,
+    path: "/value-added-requests",
+  },
   { label: "Change Password", icon: LuKeyRound, tab: "password" },
 ];
 
@@ -159,6 +165,12 @@ const becomeContributorItem = {
 const normalizePath = (path) => path.replace(/\/$/, "") || "/";
 const isPathWithin = (path, base) =>
   path === base || path.startsWith(`${base}/`);
+// Visa cases live under /visa-support but belong to Value Added Requests.
+const isVisaCasePath = (path) => path.startsWith("/visa-support/case/");
+const isPartnerRequestPath = (path) =>
+  isPathWithin(path, "/value-added-requests") || isVisaCasePath(path);
+const isValueAdditionActive = (path, item) =>
+  Boolean(item.path) && !isVisaCasePath(path) && isPathWithin(path, item.path);
 
 const SidebarItem = ({ item, needsLogin, onClick }) => {
   const Icon = item.icon;
@@ -240,9 +252,10 @@ const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
     const isAiHomePage = normalizedPath === "/";
     const isProfilePage =
       normalizedPath === "/profile" ||
+      isPartnerRequestPath(normalizedPath) ||
       contributionPaths.some((path) => isPathWithin(normalizedPath, path));
-    const isValueAdditionPage = valueAdditionItems.some(
-      (item) => item.path && isPathWithin(normalizedPath, item.path),
+    const isValueAdditionPage = valueAdditionItems.some((item) =>
+      isValueAdditionActive(normalizedPath, item),
     );
 
     if (isAiHomePage) {
@@ -424,7 +437,9 @@ const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
     }));
   const profileTabItems = profileItems.map((item) => ({
     ...item,
-    active: normalizedPath === "/profile" && item.tab === profileTab,
+    active: item.path
+      ? isPartnerRequestPath(normalizedPath)
+      : normalizedPath === "/profile" && item.tab === profileTab,
   }));
   const visibleProfileItems = [
     ...profileTabItems.slice(0, 3),
@@ -464,10 +479,13 @@ const AiSidebar = ({ id, isOpen, isDrawer = false, onNavigate }) => {
           isOpen={isValueAdditionsOpen}
           onToggle={() => setIsValueAdditionsOpen((prev) => !prev)}
         >
-          {valueAdditionItems.map(withActivePath).map((item) => (
+          {valueAdditionItems.map((item) => (
             <SidebarItem
               key={item.label}
-              item={item}
+              item={{
+                ...item,
+                active: isValueAdditionActive(normalizedPath, item),
+              }}
               onClick={handleValueAdditionClick}
             />
           ))}

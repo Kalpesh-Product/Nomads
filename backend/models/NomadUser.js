@@ -101,6 +101,26 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isVisaPartner: {
+      type: Boolean,
+      default: false,
+    },
+    isCompanySetupPartner: {
+      type: Boolean,
+      default: false,
+    },
+    isActivationSupportPartner: {
+      type: Boolean,
+      default: false,
+    },
+    isConsultationSupportPartner: {
+      type: Boolean,
+      default: false,
+    },
+    isWorkationPartner: {
+      type: Boolean,
+      default: false,
+    },
     // Testing-phase gate for the Destination Comparison feature — staff turn
     // this on per user in Master Panel until the feature is verified and
     // made public. See AiSidebar.jsx's flag-gated menu items.

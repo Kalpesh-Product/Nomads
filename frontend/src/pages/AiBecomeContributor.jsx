@@ -11,7 +11,7 @@ import { Country } from "country-state-city";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import Container from "../components/Container";
-import axios from "../utils/axios";
+import { api as axios } from "../utils/axios";
 import useAuth from "../hooks/useAuth";
 import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import { HiCheck } from "react-icons/hi";
@@ -51,15 +51,20 @@ const getFlagIconUrl = (isoCode) =>
 const CONTRIBUTION_TYPE_OPTIONS = [
   "Become a Nomad Blog & News Writer",
   "Become a Content Creator",
-  "Add your Business Listing & Services",
-  "Become a Overall Destination Partner",
-  "Become a Local Experience Partner",
   "Become a Visa & Immigration Partner",
-  "Become a Tax & Financial Advisory Partner",
   "Become a Company Setup Services Partner",
-  "Become a Remote Jobs Posting Partner",
+  "Become a Activation Support Partner",
+  "Become a Consultation Support Partner",
+  "Become a Workation Support Partner",
   "Not Sure - Lets Connect & Explore",
 ];
+const PARTNER_CONTRIBUTION_OPTIONS = new Set([
+  "Become a Visa & Immigration Partner",
+  "Become a Company Setup Services Partner",
+  "Become a Activation Support Partner",
+  "Become a Consultation Support Partner",
+  "Become a Workation Support Partner",
+]);
 // Expand each displayed contributor choice into the existing API role options.
 const CONTRIBUTOR_ROLES_BY_OPTION = {
   "Become a Nomad Blog & News Writer": [
@@ -135,8 +140,14 @@ const AiBecomeContributor = () => {
   const [typedPageHeading, setTypedPageHeading] = useState("");
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [partnerEmailCheckState, setPartnerEmailCheckState] = useState({
+    checking: false,
+    exists: false,
+    error: "",
+  });
   const messageLimitAlertedRef = useRef(false);
   const pendingSubmissionHandledRef = useRef(false);
+  const partnerEmailCheckRequestRef = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
   const axiosPrivate = useAxiosPrivate();
@@ -148,6 +159,14 @@ const AiBecomeContributor = () => {
     defaultValues,
   });
   const selectedContributionTypes = watch("contributionType");
+  const enteredEmail = watch("email");
+  const hasSelectedPartnerService = useMemo(
+    () =>
+      (selectedContributionTypes || []).some((option) =>
+        PARTNER_CONTRIBUTION_OPTIONS.has(option),
+      ),
+    [selectedContributionTypes],
+  );
   const messagePrefix = isLoggedIn
     ? (auth?.user?.fullName?.split(" ")[0] || "User") + ", "
     : "Hey, ";
@@ -167,24 +186,22 @@ const AiBecomeContributor = () => {
     return { contributorOptions, normalizedValues };
   };
 
-  const { mutate: submitContributor } = useMutation({
+  const { mutate: requestContributorEmailVerification } = useMutation({
     mutationFn: async ({ formValues, contributorOptions }) => {
       const client = isLoggedIn && contributorOptions.length ? axiosPrivate : axios;
-      const response = await client.post("forms/add-new-b2c-form-submission", {
+      const response = await client.post("forms/contributor-email/send-link", {
         ...formValues,
         sheetName: "AI_Become_Contributor",
       });
       return response.data;
     },
     onSuccess: async (data) => {
-      if (data?.warning) {
-        console.warn(data.warning);
-      }
       clearPendingContributorSubmission();
       await showContributorSuccessAlert(
-        "We’ll review your details and get back to you soon.",
+        data?.message ||
+          "We sent a verification link to your email. Open it and enter the verification code to complete your submission.",
         {
-          title: "Thank You for Your Interest!",
+          title: "Verify Your Email",
         },
       );
       reset(defaultValues);
@@ -192,7 +209,7 @@ const AiBecomeContributor = () => {
     onError: (error) => {
       void showContributorErrorAlert(
         error?.response?.data?.message ||
-          "Something went wrong while submitting your request.",
+          "Something went wrong while sending your verification email.",
       );
     },
     onSettled: () => {
@@ -201,12 +218,67 @@ const AiBecomeContributor = () => {
   });
 
   const handleFormSubmit = (formValues) => {
+    if (
+      hasSelectedPartnerService &&
+      (partnerEmailCheckState.checking ||
+        partnerEmailCheckState.exists ||
+        partnerEmailCheckState.error)
+    ) {
+      void showContributorErrorAlert(
+        partnerEmailCheckState.exists
+          ? "This email already has a WONO Partner account. Please sign in to Partners Panel or use a different email."
+          : partnerEmailCheckState.error ||
+              "Please wait while we verify your email.",
+      );
+      return;
+    }
+
     const { contributorOptions, normalizedValues } =
       getContributorSubmissionPayload(formValues);
 
     setIsSubmitting(true);
-    submitContributor({ formValues: normalizedValues, contributorOptions });
+    requestContributorEmailVerification({
+      formValues: normalizedValues,
+      contributorOptions,
+    });
   };
+
+  useEffect(() => {
+    const requestId = ++partnerEmailCheckRequestRef.current;
+    const normalizedEmail = String(enteredEmail || "").trim().toLowerCase();
+
+    if (
+      !hasSelectedPartnerService ||
+      !/^\S+@\S+\.\S+$/.test(normalizedEmail)
+    ) {
+      setPartnerEmailCheckState({ checking: false, exists: false, error: "" });
+      return undefined;
+    }
+
+    setPartnerEmailCheckState({ checking: true, exists: false, error: "" });
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await axios.get("/forms/check-partner-user-email", {
+          params: { email: normalizedEmail },
+        });
+        if (requestId !== partnerEmailCheckRequestRef.current) return;
+        setPartnerEmailCheckState({
+          checking: false,
+          exists: Boolean(response.data?.exists),
+          error: "",
+        });
+      } catch {
+        if (requestId !== partnerEmailCheckRequestRef.current) return;
+        setPartnerEmailCheckState({
+          checking: false,
+          exists: false,
+          error: "Unable to verify this partner email right now. Please try again.",
+        });
+      }
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [enteredEmail, hasSelectedPartnerService]);
 
   const selectedContributorOptionsRequireLogin = (selectedOptions = []) =>
     getSelectedContributorOptions(selectedOptions).length > 0;
@@ -292,7 +364,7 @@ const AiBecomeContributor = () => {
 
         setIsFormVisible(true);
         setIsSubmitting(true);
-        submitContributor({
+        requestContributorEmailVerification({
           formValues: normalizedValues,
           contributorOptions,
         });
@@ -316,7 +388,13 @@ const AiBecomeContributor = () => {
         setValue("currentCountry", userCountry);
       }
     }
-  }, [isLoggedIn, auth, reset, setValue, submitContributor]);
+  }, [
+    isLoggedIn,
+    auth,
+    reset,
+    setValue,
+    requestContributorEmailVerification,
+  ]);
 
   useEffect(() => {
     const hasSeenTypingEffect =
@@ -565,6 +643,21 @@ const AiBecomeContributor = () => {
                 <ValidatedEmailField
                   control={control}
                   floatingLabelSx={floatingLabelSx}
+                  helperText={
+                    hasSelectedPartnerService
+                      ? partnerEmailCheckState.checking
+                        ? "Checking Partner account email..."
+                        : partnerEmailCheckState.exists
+                          ? "This email already has a WONO Partner account. Please sign in or use a different email."
+                          : partnerEmailCheckState.error
+                      : ""
+                  }
+                  externalError={
+                    hasSelectedPartnerService &&
+                    !partnerEmailCheckState.checking &&
+                    (partnerEmailCheckState.exists ||
+                      Boolean(partnerEmailCheckState.error))
+                  }
                 />
 
                 <div className="md:col-span-2">
@@ -620,7 +713,13 @@ const AiBecomeContributor = () => {
                   <Button
                     type="submit"
                     variant="contained"
-                    disabled={isSubmitting}
+                    disabled={
+                      isSubmitting ||
+                      (hasSelectedPartnerService &&
+                        (partnerEmailCheckState.checking ||
+                          partnerEmailCheckState.exists ||
+                          Boolean(partnerEmailCheckState.error)))
+                    }
                     sx={{
                       bgcolor: "black",
                       borderRadius: 20,

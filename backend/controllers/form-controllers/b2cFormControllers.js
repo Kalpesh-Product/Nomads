@@ -417,6 +417,18 @@ const aiVisaSupportSchema = yup.object({
     .required("Please provide your email address"),
   contactCode: yup.string().trim().required("Contact code is required"),
   contactNumber: yup.string().trim().required("Contact number is required"),
+  travelDate: yup
+    .date()
+    .typeError("Please provide a valid travel date")
+    .min(new Date(new Date().setHours(0, 0, 0, 0)), "Travel date cannot be in the past")
+    .required("Travel date is required"),
+  travellers: yup
+    .number()
+    .typeError("Number of people travelling is required")
+    .integer("Number of people travelling must be a whole number")
+    .min(1, "At least one traveller is required")
+    .max(50, "Please enter 50 travellers or fewer")
+    .required("Number of people travelling is required"),
   comments: yup.string().trim().nullable(),
   sheetName: yup.string().required("Please provide a sheet name"),
 });
@@ -504,7 +516,7 @@ const aiWorkationSchema = yup.object({
   sheetName: yup.string().required("Please provide a sheet name"),
 });
 
-const aiBecomeContributorSchema = yup.object({
+export const aiBecomeContributorSchema = yup.object({
   contributionType: yup
     .string()
     .trim()
@@ -926,6 +938,8 @@ export const addB2CformSubmission = async (req, res, next) => {
           email: d.email,
           contactCode: d.contactCode,
           contactNumber: d.contactNumber,
+          travelDate: d.travelDate,
+          travellers: d.travellers,
           comments: d.comments || "",
           sheetName: d.sheetName,
           submittedAt: new Date(),
@@ -948,6 +962,8 @@ export const addB2CformSubmission = async (req, res, next) => {
               ["Visa Type", data.visaType],
               ["Nationality", data.nationality],
               ["Travelling To", data.travellingCountry],
+              ["Travel Date", new Date(data.travelDate).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })],
+              ["People Travelling", data.travellers],
               ["Contact Number", `${data.contactCode || ""} ${data.contactNumber || ""}`.trim()],
             ],
           }),
@@ -1361,6 +1377,8 @@ export const addB2CformSubmission = async (req, res, next) => {
         email: payload.email,
         contactCode: payload.contactCode,
         contactNumber: payload.contactNumber,
+        travelDate: payload.travelDate,
+        travellers: payload.travellers,
         comments: payload.comments,
       });
     }

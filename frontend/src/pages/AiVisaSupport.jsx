@@ -14,6 +14,7 @@ import axios from "../utils/axios";
 import Container from "../components/Container";
 import { aiDestinationCards } from "../constants/aiDestinationCards";
 import useAuth from "../hooks/useAuth";
+import useAxiosPrivate from "../hooks/useAxiosPrivate";
 import {
   getCountryNameFromSelectedDestination,
   readSelectedDestination,
@@ -34,6 +35,8 @@ const defaultValues = {
   nationality: "",
   travellingCountry: "",
   travellingState: "",
+  travelDate: "",
+  travellers: 1,
   email: "",
   contactCode: "",
   contactNumber: "",
@@ -55,6 +58,8 @@ const VISA_SUPPORT_PROMPT =
   "tell us about your travel plans and we will help you navigate the visa process with confidence.";
 const VISA_SUPPORT_HEADING = "Visa Support";
 const VISA_SUPPORT_TYPING_SEEN_KEY = "wono-visa-support-typing-seen";
+const VISA_SUPPORT_PENDING_REQUEST_KEY = "wono-pending-visa-support-request";
+const VISA_SUPPORT_PENDING_REQUEST_MAX_AGE = 24 * 60 * 60 * 1000;
 const VISA_SUPPORT_QUERY_STALE_TIME = 10 * 60 * 1000;
 const VISA_SUPPORT_QUERY_GC_TIME = 30 * 60 * 1000;
 const getFlagIconUrl = (isoCode) =>
@@ -79,9 +84,6 @@ const formatTravellingCountry = (country, state) => {
   return `${trimmedCountry} - ${trimmedState}`;
 };
 
-const loadSweetAlert = () =>
-  import("sweetalert2").then((module) => module.default);
-
 const showVisaSupportErrorAlert = async (message) => {
   const { showErrorAlert } = await import("../utils/alerts");
   return showErrorAlert(message);
@@ -93,6 +95,7 @@ const AiVisaSupport = () => {
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { auth } = useAuth();
+  const axiosPrivate = useAxiosPrivate();
   const isLoggedIn = Boolean(auth?.user);
   const navigate = useNavigate();
   const location = useLocation();
@@ -185,37 +188,6 @@ const AiVisaSupport = () => {
     [countries, selectedNationality],
   );
 
-  const navigateToThankYou = (choice, travellingCountry, travellingState) => {
-    const selectedDestination = destinationOptions.find(
-      (option) =>
-        (travellingState ? option.state === travellingState : false) ||
-        option.state === travellingCountry ||
-        option.country.toLowerCase() === travellingCountry?.toLowerCase(),
-    );
-
-    // Fallback search: if no direct state match, check if any destination has this as its country to get continent
-    const countryFallback = !selectedDestination
-      ? aiDestinationCards.find(
-          (dest) =>
-            dest.country.toLowerCase() === travellingCountry?.toLowerCase(),
-        )
-      : null;
-
-    const destinationState = selectedDestination?.state?.toLowerCase() || "";
-    const destinationCountry =
-      selectedDestination?.country?.toLowerCase() ||
-      travellingCountry?.toLowerCase() ||
-      "";
-    const destinationContinent =
-      selectedDestination?.continent?.toLowerCase() ||
-      countryFallback?.continent?.toLowerCase() ||
-      "";
-
-    navigate(
-      `/visa-support/thank-you?choice=${choice}&state=${encodeURIComponent(destinationState)}&country=${encodeURIComponent(destinationCountry)}&continent=${encodeURIComponent(destinationContinent)}&destination=${encodeURIComponent(travellingCountry || "")}`,
-    );
-  };
-
   const { mutate: submitVisaSupport } = useMutation({
     mutationFn: async (formValues) => {
       const payload = {
@@ -226,6 +198,8 @@ const AiVisaSupport = () => {
           formValues.travellingCountry,
           formValues.travellingState,
         ),
+        travelDate: formValues.travelDate,
+        travellers: Number(formValues.travellers),
         email: formValues.email,
         contactCode: formValues.contactCode,
         contactNumber: formValues.contactNumber,
@@ -233,38 +207,22 @@ const AiVisaSupport = () => {
         sheetName: "AI_Visa_Support",
       };
 
-      const response = await axios.post(
-        "forms/add-new-b2c-form-submission",
-        payload,
-      );
+      const clientRequestId = globalThis.crypto?.randomUUID?.() || `visa-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const response = await axiosPrivate.post("visa-support/cases", { ...payload, clientRequestId });
       return response.data;
     },
-    onSuccess: async (_, formValues) => {
-      const Swal = await loadSweetAlert();
-      await Swal.fire({
-        title: "Visa Support Request Submitted!",
-        text: "Choose how you’d like to continue with your visa support.",
-        icon: "success",
-        showCancelButton: true,
-        confirmButtonText: "Need Custom Solution",
-        cancelButtonText: "Browse Options Yourself",
-        reverseButtons: true,
-        cancelButtonColor: "#000000",
-        confirmButtonColor: "#0BA9EF",
-        customClass: {
-          popup: "swal2-popup--rounded swal2-popup--visa-support",
-          title: "swal2-title--serif",
-          actions: "swal2-actions--visa-support",
-          confirmButton: "swal2-button--pill",
-          cancelButton: "swal2-button--pill",
-        },
-      });
-      navigateToThankYou(
-        "get-back-to-me",
-        formValues.travellingCountry || "",
-        formValues.travellingState || "",
+    onSuccess: async (result) => {
+      if (result?.data?.caseRef) {
+        if (typeof window !== "undefined") {
+          window.sessionStorage.removeItem(VISA_SUPPORT_PENDING_REQUEST_KEY);
+        }
+        reset(defaultValues);
+        navigate(`/visa-support/case/${result.data.caseRef}`);
+        return;
+      }
+      void showVisaSupportErrorAlert(
+        "Your request was received, but the case could not be opened. Refresh the page or contact support.",
       );
-      reset(defaultValues);
     },
     onError: (error) => {
       void showVisaSupportErrorAlert(
@@ -278,6 +236,24 @@ const AiVisaSupport = () => {
   });
 
   const handleFormSubmit = (formValues) => {
+    if (!isLoggedIn) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(VISA_SUPPORT_PENDING_REQUEST_KEY, JSON.stringify({
+          formValues,
+          createdAt: Date.now(),
+        }));
+      }
+      navigate("/login", {
+        state: {
+          redirectTo: `${location.pathname}${location.search}`,
+          loginContext: {
+            title: "Login to request Visa Support",
+            description: "Your completed request is saved. Login to submit it and track your Visa application.",
+          },
+        },
+      });
+      return;
+    }
     setIsSubmitting(true);
     submitVisaSupport(formValues);
   };
@@ -317,6 +293,26 @@ const AiVisaSupport = () => {
       }
     }
   }, [isLoggedIn, auth, setValue]);
+
+  useEffect(() => {
+    if (!isLoggedIn || typeof window === "undefined") return;
+    const pendingRequest = window.sessionStorage.getItem(VISA_SUPPORT_PENDING_REQUEST_KEY);
+    if (!pendingRequest) return;
+
+    try {
+      const parsed = JSON.parse(pendingRequest);
+      const isCurrent = Number(parsed?.createdAt) > Date.now() - VISA_SUPPORT_PENDING_REQUEST_MAX_AGE;
+      if (!isCurrent || !parsed?.formValues || typeof parsed.formValues !== "object") {
+        window.sessionStorage.removeItem(VISA_SUPPORT_PENDING_REQUEST_KEY);
+        return;
+      }
+      reset({ ...defaultValues, ...parsed.formValues });
+      setIsFormVisible(true);
+      window.localStorage.setItem(VISA_SUPPORT_TYPING_SEEN_KEY, "true");
+    } catch {
+      window.sessionStorage.removeItem(VISA_SUPPORT_PENDING_REQUEST_KEY);
+    }
+  }, [isLoggedIn, reset]);
 
   useEffect(() => {
     const queryParams = new URLSearchParams(location.search);
@@ -723,6 +719,50 @@ const AiVisaSupport = () => {
                     )}
                   />
                 </Box>
+
+                <Controller
+                  name="travelDate"
+                  control={control}
+                  rules={{ required: "Travel date is required" }}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      fullWidth
+                      label="Travel Date"
+                      variant="standard"
+                      type="date"
+                      error={!!fieldState.error}
+                      helperText={fieldState.error?.message}
+                      InputLabelProps={{ shrink: true, sx: floatingLabelSx }}
+                      inputProps={{
+                        min: new Date().toISOString().slice(0, 10),
+                      }}
+                    />
+                  )}
+                />
+
+                <Controller
+                  name="travellers"
+                  control={control}
+                  rules={{
+                    required: "Number of people travelling is required",
+                    min: { value: 1, message: "At least one traveller is required" },
+                    max: { value: 50, message: "Please enter 50 travellers or fewer" },
+                  }}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      fullWidth
+                      label="No. of People Travelling"
+                      variant="standard"
+                      type="number"
+                      error={!!fieldState.error}
+                      helperText={fieldState.error?.message}
+                      InputLabelProps={{ sx: floatingLabelSx }}
+                      inputProps={{ min: 1, max: 50, inputMode: "numeric" }}
+                    />
+                  )}
+                />
 
                 <Box sx={{ display: "flex", gap: 2, width: "100%" }}>
                   <Controller
