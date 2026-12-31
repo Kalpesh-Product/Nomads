@@ -37,6 +37,26 @@ export const VERTICAL_TEMPLATE_CATALOG = [
     heroImageMobile: "/hosts/themes/orchard-hero-mobile.jpg",
   },
   {
+    id: "realty",
+    name: "Realty",
+    tag: "hostel",
+    description:
+      "Bright, photo-led hostel style: a bento photo hero, soft grey cards, pill buttons and a room list guests can filter. Inspired by Realty, works for any service.",
+    swatch: { bg: "#ffffff", fg: "#2c2c2c", accent: "#2c2c2c", font: "'Plus Jakarta Sans', sans-serif" },
+    heroImage: "/hosts/themes/realty-hero.jpg",
+    heroImageMobile: "/hosts/themes/realty-hero-mobile.jpg",
+  },
+  {
+    id: "realsto",
+    name: "Realsto",
+    tag: "hostel",
+    description:
+      "Calm navy and lavender hostel style: a wide photo hero with a room finder, large room cards, rolling figures and steps over a photo. Inspired by Realsto, works for any service.",
+    swatch: { bg: "#fdfdfd", fg: "#030303", accent: "#1a2767", font: "'Urbanist', sans-serif" },
+    heroImage: "/hosts/themes/realsto-hero.jpg",
+    heroImageMobile: "/hosts/themes/realsto-hero-mobile.jpg",
+  },
+  {
     id: "destinflow",
     name: "DestinFlow",
     tag: "hostel",

@@ -7,6 +7,8 @@ import HuddleTemplate from "./huddle/HuddleTemplate";
 import TravigoTemplate from "./travigo/TravigoTemplate";
 import LodgeTemplate from "./lodge/LodgeTemplate";
 import OrchardTemplate from "./orchard/OrchardTemplate";
+import RealtyTemplate from "./realty/RealtyTemplate";
+import RealstoTemplate from "./realsto/RealstoTemplate";
 import DestinflowTemplate from "./destinflow/DestinflowTemplate";
 import CaliHostelTemplate from "./caliHostel/CaliHostelTemplate";
 import TastycTemplate from "./tastyc/TastycTemplate";
@@ -41,6 +43,8 @@ export const VERTICAL_TEMPLATES = {
   travigo: TravigoTemplate,
   lodge: LodgeTemplate,
   orchard: OrchardTemplate,
+  realty: RealtyTemplate,
+  realsto: RealstoTemplate,
   destinflow: DestinflowTemplate,
   "cali-hostel": CaliHostelTemplate,
   tastyc: TastycTemplate,

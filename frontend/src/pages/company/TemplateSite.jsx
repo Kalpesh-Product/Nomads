@@ -39,7 +39,7 @@ import { mapTestimonialItem } from "./utils/pageTemplateUtils";
 import { keepShownFaqs } from "./utils/shownFaqs";
 import { NomadsSiteContext } from "./verticalTemplates/NomadsSiteContext";
 import { VERTICAL_TEMPLATES, isVerticalTemplate } from "./verticalTemplates";
-import TemplateIntroLoader from "./verticalTemplates/shared/TemplateIntroLoader";
+import TemplateIntroLoader, { replaysIntro } from "./verticalTemplates/shared/TemplateIntroLoader";
 import TemplateBackToTop from "./verticalTemplates/shared/TemplateBackToTop";
 
 // The shared breadcrumb bar hard-codes light/dark text; on Fresh Studio and
@@ -298,6 +298,7 @@ const TemplateSite = () => {
   // driven by the published data, so they replace the shared chrome and routed sections below.
   if (isVerticalTemplate(themeVariant)) {
     const VerticalTemplate = VERTICAL_TEMPLATES[themeVariant];
+    const replayIntro = replaysIntro(themeVariant, location.pathname);
     if (isPending || !data) {
       return (
         <div className="fixed inset-0 z-[9999] bg-white flex items-center justify-center">
@@ -309,7 +310,8 @@ const TemplateSite = () => {
       <NomadsSiteContext.Provider value={{ data, approvedReviews }}>
         <ScrollToTop />
         <TemplateIntroLoader
-          key={themeVariant}
+          key={`${themeVariant}:${replayIntro}`}
+          replay={replayIntro}
           themeVariant={themeVariant}
           companyName={normalizedData?.companyName}
         />

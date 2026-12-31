@@ -429,12 +429,10 @@ const AiBlogDetails = () => {
             </div>
           </Motion.section>
 
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-5 border-y border-slate-200 py-6 text-sm text-black/70">
-            <div>
-              <p className="font-semibold text-black">{content?.author || "WoNo editorial"}</p>
-              <p className="mt-1">Published {humanDate(content?.date) || "recently"}</p>
-            </div>
-            <p className="max-w-xs text-right">
+          <footer className="mt-10 grid items-center gap-2 border-y border-slate-200 py-6 text-center text-sm text-black/70 sm:grid-cols-[1fr_auto_1fr] sm:gap-5">
+            <p className="sm:text-left">Author: {content?.author || "WoNo editorial"}</p>
+            <p>Published: {humanDate(content?.date) || "recently"}</p>
+            <p className="sm:text-right">
               Source: {typeof content?.source === "object" ? content?.source?.name || "WoNo community" : content?.source || "WoNo community"}
             </p>
           </footer>
