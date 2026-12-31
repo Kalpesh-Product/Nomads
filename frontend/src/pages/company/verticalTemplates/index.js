@@ -10,6 +10,7 @@ import OrchardTemplate from "./orchard/OrchardTemplate";
 import RealtyTemplate from "./realty/RealtyTemplate";
 import RealstoTemplate from "./realsto/RealstoTemplate";
 import FlexTemplate from "./flex/FlexTemplate";
+import SantaiTemplate from "./santai/SantaiTemplate";
 import DestinflowTemplate from "./destinflow/DestinflowTemplate";
 import CaliHostelTemplate from "./caliHostel/CaliHostelTemplate";
 import TastycTemplate from "./tastyc/TastycTemplate";
@@ -47,6 +48,7 @@ export const VERTICAL_TEMPLATES = {
   realty: RealtyTemplate,
   realsto: RealstoTemplate,
   flex: FlexTemplate,
+  santai: SantaiTemplate,
   destinflow: DestinflowTemplate,
   "cali-hostel": CaliHostelTemplate,
   tastyc: TastycTemplate,

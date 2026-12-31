@@ -381,6 +381,11 @@ body {
   /* Firefox */
 }
 
+/* A scrolling body stops position: sticky, which Santai needs for its booking steps and room photos. */
+body:has(.wf.sn) {
+  overflow: visible;
+}
+
 html:has([data-destination-comparison-layout]),
 body:has([data-destination-comparison-layout]) {
   overflow-y: hidden;

@@ -117,6 +117,16 @@ export const VERTICAL_TEMPLATE_CATALOG = [
     heroImageMobile: "/hosts/themes/flex-hero-mobile.jpg",
   },
   {
+    id: "santai",
+    name: "Santai",
+    tag: "meeting-rooms",
+    description:
+      "Calm black and white style: very round photos sliding past a large centred name, soft gradient cards, a room picker and booking steps that fly off a pile as you scroll. Inspired by Santai Space, works for any service.",
+    swatch: { bg: "#ffffff", fg: "#0d0d0d", accent: "#eccbbb", font: "'Inter Tight', sans-serif" },
+    heroImage: "/hosts/themes/santai-hero.jpg",
+    heroImageMobile: "/hosts/themes/santai-hero-mobile.jpg",
+  },
+  {
     id: "wavex",
     name: "WaveX Rooms",
     tag: "meeting-rooms",
