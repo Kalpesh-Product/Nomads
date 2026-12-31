@@ -107,6 +107,16 @@ export const VERTICAL_TEMPLATE_CATALOG = [
     heroImageMobile: "/hosts/themes/huddle-hero-mobile.jpg",
   },
   {
+    id: "flex",
+    name: "Flex",
+    tag: "meeting-rooms",
+    description:
+      "Elegant meeting room style: a light serif over a dark photo, clay bands, a mustard quote panel and a room search that fills in the booking form. Inspired by Flex by Grosvenor, works for any service.",
+    swatch: { bg: "#ffffff", fg: "#111111", accent: "#dd7659", font: "'Newsreader', serif" },
+    heroImage: "/hosts/themes/flex-hero.jpg",
+    heroImageMobile: "/hosts/themes/flex-hero-mobile.jpg",
+  },
+  {
     id: "wavex",
     name: "WaveX Rooms",
     tag: "meeting-rooms",
