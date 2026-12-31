@@ -127,6 +127,16 @@ export const VERTICAL_TEMPLATE_CATALOG = [
     heroImageMobile: "/hosts/themes/santai-hero-mobile.jpg",
   },
   {
+    id: "space128",
+    name: "Space 128",
+    tag: "meeting-rooms",
+    description:
+      "Bold orange, black and sand style built from squares: photos that assemble tile by tile, black name tabs, a highlighted sentence and a price list that works out the total for the hours you need. Inspired by Coworking 128, works for any service.",
+    swatch: { bg: "#ffffff", fg: "#0b0b0b", accent: "#ff8000", font: "'Albert Sans', sans-serif" },
+    heroImage: "/hosts/themes/space128-hero.jpg",
+    heroImageMobile: "/hosts/themes/space128-hero-mobile.jpg",
+  },
+  {
     id: "wavex",
     name: "WaveX Rooms",
     tag: "meeting-rooms",

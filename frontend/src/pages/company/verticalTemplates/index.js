@@ -11,6 +11,7 @@ import RealtyTemplate from "./realty/RealtyTemplate";
 import RealstoTemplate from "./realsto/RealstoTemplate";
 import FlexTemplate from "./flex/FlexTemplate";
 import SantaiTemplate from "./santai/SantaiTemplate";
+import Space128Template from "./space128/Space128Template";
 import DestinflowTemplate from "./destinflow/DestinflowTemplate";
 import CaliHostelTemplate from "./caliHostel/CaliHostelTemplate";
 import TastycTemplate from "./tastyc/TastycTemplate";
@@ -49,6 +50,7 @@ export const VERTICAL_TEMPLATES = {
   realsto: RealstoTemplate,
   flex: FlexTemplate,
   santai: SantaiTemplate,
+  space128: Space128Template,
   destinflow: DestinflowTemplate,
   "cali-hostel": CaliHostelTemplate,
   tastyc: TastycTemplate,
