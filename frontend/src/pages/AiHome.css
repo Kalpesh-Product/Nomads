@@ -26,12 +26,21 @@
 }
 
 .wono-home h1 {
-  font-size: 30px;
+  font-size: 36px;
   line-height: 1.55;
 }
 
 .wono-home h2 {
   line-height: 1.5;
+}
+
+/* One size for every section heading, a step below the hero. */
+.wh-section-title,
+.wh-intelligence-title,
+.wh-journey-title,
+.wh-support-title,
+.wh-host-copy h2 {
+  font-size: 30px;
 }
 
 .wono-home p {
@@ -451,7 +460,6 @@
 .wh-section-title {
   margin: 0 0 20px;
   color: #0b1a35;
-  font-size: 36px;
   line-height: 1.5;
 }
 
@@ -535,11 +543,10 @@
 .wh-intelligence-title {
   margin: 6px 0 0;
   color: #0b1a35;
-  font-size: 50px;
 }
 
 .wh-intelligence-sub {
-  margin: 4px 0 0;
+  margin: 14px 0 0;
   color: #1f2d44;
 }
 
@@ -781,7 +788,6 @@
 .wh-journey-title {
   margin: 0;
   color: #0b1a35;
-  font-size: 50px;
 }
 
 .wh-journey-visual {
@@ -851,11 +857,10 @@
 .wh-support-title {
   margin: 0;
   color: #0b1a35;
-  font-size: 52px;
 }
 
 .wono-home p.wh-support-sub {
-  margin: 2px 0 0;
+  margin: 14px 0 0;
   color: #1f2d44;
   font-size: 16px;
   line-height: 1.9;
@@ -1054,7 +1059,6 @@
 .wh-host-copy h2 {
   margin: 0;
   color: #fff;
-  font-size: 50px;
   line-height: 1.5;
 }
 
@@ -1064,18 +1068,18 @@
 }
 
 .wh-host-copy p {
-  margin: 14px 0 0;
+  margin: 24px 0 0;
   color: #f2f7fb;
 }
 
 .wh-host-cta {
   display: inline-block;
   margin-top: 24px;
-  padding: 16px 30px;
-  border-radius: 16px;
+  padding: 12px 18px;
+  border-radius: 10px;
   background: theme("colors.primary.blue");
   color: #fff;
-  font-size: 24px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   transition: background 0.15s ease;
@@ -1127,10 +1131,9 @@
 
 /* Small laptops: the same columns with less room. */
 @container (max-width: 1400px) {
-  .wh-intelligence-title,
-  .wh-journey-title,
-  .wh-support-title {
-    font-size: 42px;
+  /* At 36px the first line no longer fits beside the activation card. */
+  .wono-home h1 {
+    font-size: 30px;
   }
 
   .wh-intelligence-grid {
@@ -1223,14 +1226,6 @@
     max-width: 460px;
     padding: 32px 0 32px 32px;
   }
-
-  .wh-host-copy h2 {
-    font-size: 40px;
-  }
-
-  .wh-host-cta {
-    font-size: 20px;
-  }
 }
 
 /* 13-inch laptops with the sidebar open: keep the shortlist to one row of tags. */
@@ -1289,11 +1284,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .wh-intelligence-title,
-  .wh-journey-title {
-    font-size: 40px;
-  }
-
   .wh-intelligence-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
@@ -1340,12 +1330,6 @@
 }
 
 @container (max-width: 960px) {
-  .wh-intelligence-title,
-  .wh-journey-title,
-  .wh-support-title {
-    font-size: 34px;
-  }
-
   .wh-activation {
     flex-basis: 100%;
     width: 100%;
@@ -1445,8 +1429,11 @@
     padding-bottom: 32px;
   }
 
-  .wh-section-title {
-    font-size: 28px;
+  .wh-section-title,
+  .wh-intelligence-title,
+  .wh-journey-title,
+  .wh-support-title {
+    font-size: 26px;
   }
 
   .wh-goals-grid {
@@ -1462,11 +1449,6 @@
 
   .wh-intelligence-eyebrow {
     font-size: 19px;
-  }
-
-  .wh-intelligence-title,
-  .wh-journey-title {
-    font-size: 30px;
   }
 
   .wh-intelligence-grid {
@@ -1534,10 +1516,6 @@
     padding-bottom: 34px;
   }
 
-  .wh-support-title {
-    font-size: 30px;
-  }
-
   .wh-support-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -1600,18 +1578,17 @@
 
   /* Shrinks on narrow phones so "Welcome the world." stays on one line. */
   .wh-host-copy h2 {
-    font-size: min(30px, 7.5cqi);
+    font-size: min(26px, 7.5cqi);
   }
 
   .wh-host-copy p {
     max-width: none;
+    margin-top: 14px;
     font-size: 16px;
     line-height: 1.9;
   }
 
   .wh-host-cta {
     margin-top: 18px;
-    padding: 12px 22px;
-    font-size: 18px;
   }
 }

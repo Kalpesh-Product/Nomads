@@ -705,7 +705,7 @@ const AiHome = () => {
   const [isTrendingLoading, setIsTrendingLoading] = useState(true);
   const [trendingError, setTrendingError] = useState(false);
 
-  const totalDestinations = trendingDestinations.length || 25;
+  const totalDestinations = trendingDestinations.length || 30;
   const totalPages = Math.ceil(totalDestinations / cardsPerView);
   const trendingUnavailable = isTrendingLoading || !trendingDestinations.length;
 
@@ -744,7 +744,7 @@ const AiHome = () => {
           : [];
         const topDestinations = items
           .filter((item) => item && item.isActive !== false)
-          .slice(0, 25)
+          .slice(0, 30)
           .map((item, index) => ({
             id: item._id || `${item.state}-${item.country}-${index}`,
             rank: index + 1,
@@ -1084,7 +1084,7 @@ const AiHome = () => {
             <div className="wh-section wh-trending-inner">
               <div className="wh-trending-head">
                 <div className="wh-trending-title">
-                  TOP 25 TRENDING GLOBAL NOMAD DESTINATIONS
+                  TOP 30 TRENDING GLOBAL NOMAD DESTINATIONS
                 </div>
                 <div className="wh-carousel-controls">
                   <span className="wh-range-label">

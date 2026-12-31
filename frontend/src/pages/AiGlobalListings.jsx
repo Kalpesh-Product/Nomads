@@ -1,7 +1,10 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { destroyActiveGuide } from "../utils/driverGuide";
-import { resolveDestinationSearch } from "../utils/destinationAliases";
+import {
+  resolveDestinationSearch,
+  resolveDestinationState,
+} from "../utils/destinationAliases";
 
 const AiGlobalListingsMap = lazy(() => import("./AiGlobalListingsMap"));
 const AiGlobalListingsList = lazy(() => import("./AiGlobalListingsList"));
@@ -22,7 +25,11 @@ const AiGlobalListings = () => {
 
   if (resolvedSearch) {
     return (
-      <Navigate to={{ pathname, search: resolvedSearch }} state={state} replace />
+      <Navigate
+        to={{ pathname, search: resolvedSearch }}
+        state={resolveDestinationState(state, resolvedSearch)}
+        replace
+      />
     );
   }
 

@@ -374,16 +374,16 @@ const AiHeader = ({
     >
       <AiContainer
         padding={false}
-        className="!mx-0 !min-w-0 !max-w-none !px-4 md:!px-20"
+        className="!mx-0 !min-w-0 !max-w-none !px-4 md:!pl-6 md:!pr-20"
       >
         {/* One fixed height, so the header never jumps between pages. */}
         <div className="relative flex h-16 items-center justify-between">
-          {/* Logo */}
+          {/* Icon lines up with the sidebar text; the logo starts at the 80px page gutter. */}
           <div className="flex items-center">
             <button
               type="button"
               onClick={onMenuToggle}
-              className="-ml-[13px] mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
+              className="-ml-[13px] mr-2 md:mr-[25px] grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#0b1a35] transition-colors hover:bg-[#eef7fd] hover:text-[#0877b3]"
               aria-label={isMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMenuOpen}
               aria-controls={menuId}

@@ -32,3 +32,18 @@ export const resolveDestinationSearch = (search = "") => {
 
   return changed ? `?${params.toString()}` : null;
 };
+
+// Pages read breadcrumbFilters before the URL, so it needs the same correction.
+export const resolveDestinationState = (state, resolvedSearch) => {
+  if (!state?.breadcrumbFilters) return state;
+
+  const params = new URLSearchParams(resolvedSearch);
+  return {
+    ...state,
+    breadcrumbFilters: {
+      ...state.breadcrumbFilters,
+      country: params.get("country"),
+      location: params.get("state") || params.get("location"),
+    },
+  };
+};
