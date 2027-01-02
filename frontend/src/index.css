@@ -382,7 +382,7 @@ body {
 }
 
 /* A scrolling body stops position: sticky, which Santai needs for its booking steps and room photos. */
-body:has(.wf.sn) {
+body:has(:is(.wf.sn, .wf.hk)) {
   overflow: visible;
 }
 
